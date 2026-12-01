@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Turf - V68 Rattrapage Uniquement Après Gain & Plafonds</title>
+    <title>Turf - V69 Mise Fixe & Coupe-Circuit Après 3 Pertes</title>
     
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -27,14 +27,14 @@
         <div class="max-w-3xl mx-auto flex justify-between items-center">
             <div class="flex items-center space-x-2">
                 <h1 class="text-base sm:text-lg font-black uppercase tracking-wider text-amber-400 flex items-center bg-zinc-800/80 px-3 py-1.5 rounded-xl border border-zinc-700">
-                    <i class="fa-solid fa-horse-head mr-2 text-amber-500"></i><span class="hidden sm:inline">Turf</span> <span class="text-[10px] ml-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.5 rounded font-bold">V68</span>
+                    <i class="fa-solid fa-horse-head mr-2 text-amber-500"></i><span class="hidden sm:inline">Turf</span> <span class="text-[10px] ml-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.5 rounded font-bold">V69</span>
                 </h1>
                 <input type="date" id="raceDate" class="bg-zinc-800 text-white text-[11px] sm:text-xs px-2.5 py-1.5 rounded-xl border border-zinc-700 cursor-pointer focus:outline-none focus:border-amber-500 shadow" onchange="onDateChange()">
             </div>
             
             <div class="flex items-center space-x-1.5 sm:space-x-2">
                 <div class="text-xs bg-zinc-800 px-2 py-1 rounded-lg border border-emerald-500/30 text-emerald-400 font-bold flex flex-col items-end shadow mr-1">
-                    <span class="text-[8px] text-zinc-400 font-normal uppercase tracking-wide">Base (Mart | Prop)</span>
+                    <span class="text-[8px] text-zinc-400 font-normal uppercase tracking-wide">Base (Fixe | Prop)</span>
                     <span id="headerNextStake">8€ | 8€</span>
                 </div>
                 
@@ -118,9 +118,9 @@
                         <span id="weekDatesLabel" class="text-[10px] text-zinc-400 font-mono"></span>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-zinc-950/70 p-2.5 rounded-lg border border-zinc-800 mb-2.5 text-[11px]">
-                        <div class="text-zinc-300">Base Mart. : <span id="weekBaseMart" class="text-cyan-400 font-bold block text-xs mt-0.5">0.00 €</span></div>
+                        <div class="text-zinc-300">Base Fixe : <span id="weekBaseMart" class="text-cyan-400 font-bold block text-xs mt-0.5">0.00 €</span></div>
                         <div class="text-zinc-300">Base Prop. : <span id="weekBase" class="text-emerald-400 font-bold block text-xs mt-0.5">0.00 €</span></div>
-                        <div class="text-zinc-300">Pép. Mart. : <span id="weekPepiteMart" class="text-yellow-300 font-bold block text-xs mt-0.5">0.00 €</span></div>
+                        <div class="text-zinc-300">Pép. Fixe : <span id="weekPepiteMart" class="text-yellow-300 font-bold block text-xs mt-0.5">0.00 €</span></div>
                         <div class="text-zinc-300">Pép. Prop. : <span id="weekPepite" class="text-amber-400 font-bold block text-xs mt-0.5">0.00 €</span></div>
                         <div class="text-zinc-300">Perso : <span id="weekManual" class="text-orange-400 font-bold block text-xs mt-0.5">0.00 €</span></div>
                     </div>
@@ -133,9 +133,9 @@
                         <span id="yearDaysCountLabel" class="text-[10px] text-indigo-300 font-mono">0 jour calculé</span>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-zinc-950/70 p-2.5 rounded-lg border border-indigo-500/30 mb-3 text-[11px]">
-                        <div class="text-zinc-300">Base Mart. : <span id="yearBaseMart" class="text-cyan-400 font-bold block text-xs mt-0.5">0.00 €</span></div>
+                        <div class="text-zinc-300">Base Fixe : <span id="yearBaseMart" class="text-cyan-400 font-bold block text-xs mt-0.5">0.00 €</span></div>
                         <div class="text-zinc-300">Base Prop. : <span id="yearBase" class="text-emerald-400 font-bold block text-xs mt-0.5">0.00 €</span></div>
-                        <div class="text-zinc-300">Pép. Mart. : <span id="yearPepiteMart" class="text-yellow-300 font-bold block text-xs mt-0.5">0.00 €</span></div>
+                        <div class="text-zinc-300">Pép. Fixe : <span id="yearPepiteMart" class="text-yellow-300 font-bold block text-xs mt-0.5">0.00 €</span></div>
                         <div class="text-zinc-300">Pép. Prop. : <span id="yearPepite" class="text-amber-400 font-bold block text-xs mt-0.5">0.00 €</span></div>
                         <div class="text-zinc-300">Perso : <span id="yearManual" class="text-orange-400 font-bold block text-xs mt-0.5">0.00 €</span></div>
                     </div>
@@ -186,7 +186,7 @@
             <div class="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-800 pb-2">
                 <div>
                     <h2 class="text-xs font-bold uppercase text-amber-400 tracking-wider">Bilan du Jour (Vrais Rapports PMU • Hors Annulées)</h2>
-                    <p id="bilanSubtitle" class="text-[10px] text-zinc-400">Base +50€ • Pép. sans plafond • Rattrapage uniquement après gain</p>
+                    <p id="bilanSubtitle" class="text-[10px] text-zinc-400">Base +50€ • Pép. sans plafond • Mise fixe + coupe-circuit 3 pertes</p>
                     <p id="scanDetailLine" class="text-[10px] text-zinc-400 font-mono mt-0.5">Chargées: 0 | Jouées Base: 0 | Jouées Pépite: 0</p>
                 </div>
                 <div class="flex items-center space-x-1.5">
@@ -199,7 +199,7 @@
 
             <div class="grid grid-cols-2 gap-2.5 bg-zinc-950/90 border border-emerald-500/30 rounded-xl p-2.5 text-xs">
                 <div class="flex justify-between items-center px-2 border-r border-zinc-800">
-                    <span class="text-[10px] uppercase font-bold text-cyan-400">Cumul Net Mart.</span>
+                    <span class="text-[10px] uppercase font-bold text-cyan-400">Cumul Net Fixe</span>
                     <strong id="comboGainMart" class="text-sm font-black text-zinc-500">0.00 €</strong>
                 </div>
                 <div class="flex justify-between items-center px-2">
@@ -229,15 +229,15 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div class="bg-zinc-950 p-3 rounded-xl border border-emerald-500/40 relative flex flex-col justify-between">
                     <div id="badgeBaseStake" class="absolute -top-2 -right-2 bg-emerald-500 text-zinc-900 text-[8px] font-black px-1.5 py-0.5 rounded shadow">FAVORI PLACÉ (8€)</div>
-                    <div class="text-[10px] text-zinc-400 uppercase font-bold mb-2">Chevaux Base (Favori)</div>
+                    <div class="text-[10px] text-zinc-400 uppercase font-bold mb-2">Chevaux Base (Coupe-Circuit 3x)</div>
                     <div class="grid grid-cols-2 gap-2">
                         <div class="bg-zinc-900/60 p-2 rounded border border-cyan-500/30 text-center flex flex-col justify-center">
-                            <span class="text-[8px] text-cyan-400 block uppercase font-bold">Placé (Fixe + Gain)</span>
+                            <span class="text-[8px] text-cyan-400 block uppercase font-bold">Placé (Fixe A)</span>
                             <span id="statBaseMart" class="text-[9px] text-cyan-500/70 font-bold my-0.5">0 / 0</span>
                             <span id="gainBaseMart" class="font-bold text-cyan-300 mt-0.5">0.00 €</span>
                         </div>
                         <div class="bg-zinc-900/60 p-2 rounded border border-emerald-500/30 text-center flex flex-col justify-center shadow-inner">
-                            <span class="text-[8px] text-emerald-400 block uppercase font-bold">Placé (Prop. + Gain)</span>
+                            <span class="text-[8px] text-emerald-400 block uppercase font-bold">Placé (Fixe B)</span>
                             <span id="statBasePla" class="text-[9px] text-emerald-500/70 font-bold my-0.5">0 / 0</span>
                             <span id="gainBasePla" class="font-bold text-emerald-400 mt-0.5">0.00 €</span>
                         </div>
@@ -245,16 +245,16 @@
                 </div>
 
                 <div class="bg-zinc-950 p-3 rounded-xl border border-amber-500/40 relative flex flex-col justify-between">
-                    <div id="badgePepiteStake" class="absolute -top-2 -right-2 bg-amber-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded shadow">PÉPITE + GAIN (2€)</div>
-                    <div class="text-[10px] text-zinc-400 uppercase font-bold mb-2">Chevaux Pépite (Rattrapage Gain)</div>
+                    <div id="badgePepiteStake" class="absolute -top-2 -right-2 bg-amber-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded shadow">PÉPITE FIXE (2€)</div>
+                    <div class="text-[10px] text-zinc-400 uppercase font-bold mb-2">Chevaux Pépite (Coupe-Circuit 3x)</div>
                     <div class="grid grid-cols-2 gap-2">
                         <div class="bg-zinc-900/60 p-2 rounded border border-yellow-500/30 text-center flex flex-col justify-center">
-                            <span class="text-[8px] text-yellow-300 block uppercase font-bold">Placé (Fixe + Gain)</span>
+                            <span class="text-[8px] text-yellow-300 block uppercase font-bold">Placé (Fixe A)</span>
                             <span id="statPepiteMart" class="text-[9px] text-yellow-500/70 font-bold my-0.5">0 / 0</span>
                             <span id="gainPepiteMart" class="font-bold text-yellow-300 mt-0.5">0.00 €</span>
                         </div>
                         <div class="bg-zinc-900/60 p-2 rounded border border-amber-500/30 text-center flex flex-col justify-center shadow-inner">
-                            <span class="text-[8px] text-amber-400 block uppercase font-bold">Placé (Prop. + Gain)</span>
+                            <span class="text-[8px] text-amber-400 block uppercase font-bold">Placé (Fixe B)</span>
                             <span id="statPepitePla" class="text-[9px] text-amber-500/70 font-bold my-0.5">0 / 0</span>
                             <span id="gainPepitePla" class="font-bold text-amber-400 mt-0.5">0.00 €</span>
                         </div>
@@ -265,23 +265,23 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] bg-zinc-800/60 p-3 rounded-xl border border-zinc-700/50 text-zinc-300">
                 <div class="flex flex-col space-y-1 sm:border-r border-zinc-700/50 sm:pr-3">
                     <span id="investBaseTitle" class="text-[9px] uppercase text-emerald-400 font-bold mb-0.5">Investissement Base (8€)</span>
-                    <span class="flex justify-between">Volume Joué (Fixe | Prop.): <strong class="text-white"><span id="totalSpentBaseMartText" class="text-cyan-300">0.00 €</span> | <span id="totalSpentText" class="text-emerald-300">0.00 €</span></strong></span>
-                    <span class="flex justify-between">Mise Max (Fixe | Prop.): <strong class="text-zinc-300"><span id="maxStakeBaseMartText" class="text-cyan-300">0.00 €</span> | <span id="maxStakeBaseText" class="text-emerald-300">0.00 €</span></strong></span>
-                    <span class="flex justify-between">Déficit Prop.: <strong id="deficitBaseText" class="text-red-400">0.00 €</strong></span>
+                    <span class="flex justify-between">Volume Joué (A | B): <strong class="text-white"><span id="totalSpentBaseMartText" class="text-cyan-300">0.00 €</span> | <span id="totalSpentText" class="text-emerald-300">0.00 €</span></strong></span>
+                    <span class="flex justify-between">Mise Max (A | B): <strong class="text-zinc-300"><span id="maxStakeBaseMartText" class="text-cyan-300">0.00 €</span> | <span id="maxStakeBaseText" class="text-emerald-300">0.00 €</span></strong></span>
+                    <span class="flex justify-between">Séries Noires Base: <strong id="deficitBaseText" class="text-red-400">0 / 3</strong></span>
                     <div class="grid grid-cols-2 gap-1.5 pt-1.5">
-                        <strong id="nextStakeBaseMartText" class="text-cyan-300 bg-zinc-900 px-1.5 py-1 rounded border border-cyan-500/30 font-black text-[10px] shadow-md block text-center">Fixe: 8.00 €</strong>
-                        <strong id="nextStakeBaseText" class="text-emerald-400 bg-zinc-900 px-1.5 py-1 rounded border border-emerald-500/30 font-black text-[10px] shadow-md block text-center">Prop: 8.00 €</strong>
+                        <strong id="nextStakeBaseMartText" class="text-cyan-300 bg-zinc-900 px-1.5 py-1 rounded border border-cyan-500/30 font-black text-[10px] shadow-md block text-center">Fixe A: 8.00 €</strong>
+                        <strong id="nextStakeBaseText" class="text-emerald-400 bg-zinc-900 px-1.5 py-1 rounded border border-emerald-500/30 font-black text-[10px] shadow-md block text-center">Fixe B: 8.00 €</strong>
                     </div>
                 </div>
 
                 <div class="flex flex-col space-y-1 sm:pl-1">
                     <span id="investPepiteTitle" class="text-[9px] uppercase text-amber-400 font-bold mb-0.5">Investissement Pépite (2€)</span>
-                    <span class="flex justify-between">Volume Joué (Fixe | Prop.): <strong class="text-white"><span id="totalSpentPepiteMartText" class="text-yellow-300">0.00 €</span> | <span id="totalSpentPepiteText" class="text-amber-300">0.00 €</span></strong></span>
-                    <span class="flex justify-between">Mise Max (Fixe | Prop.): <strong class="text-zinc-300"><span id="maxStakePepiteMartText" class="text-yellow-300">0.00 €</span> | <span id="maxStakePepiteText" class="text-amber-300">0.00 €</span></strong></span>
-                    <span class="flex justify-between">Déficit Prop.: <strong id="deficitPepiteText" class="text-red-400">0.00 €</strong></span>
+                    <span class="flex justify-between">Volume Joué (A | B): <strong class="text-white"><span id="totalSpentPepiteMartText" class="text-yellow-300">0.00 €</span> | <span id="totalSpentPepiteText" class="text-amber-300">0.00 €</span></strong></span>
+                    <span class="flex justify-between">Mise Max (A | B): <strong class="text-zinc-300"><span id="maxStakePepiteMartText" class="text-yellow-300">0.00 €</span> | <span id="maxStakePepiteText" class="text-amber-300">0.00 €</span></strong></span>
+                    <span class="flex justify-between">Séries Noires Pép.: <strong id="deficitPepiteText" class="text-red-400">0 / 3</strong></span>
                     <div class="grid grid-cols-2 gap-1.5 pt-1.5">
-                        <strong id="nextStakePepiteMartText" class="text-yellow-300 bg-zinc-900 px-1.5 py-1 rounded border border-yellow-500/30 font-black text-[10px] shadow-md block text-center">Fixe: 2.00 €</strong>
-                        <strong id="nextStakePepiteText" class="text-amber-400 bg-zinc-900 px-1.5 py-1 rounded border border-amber-500/30 font-black text-[10px] shadow-md block text-center">Prop: 2.00 €</strong>
+                        <strong id="nextStakePepiteMartText" class="text-yellow-300 bg-zinc-900 px-1.5 py-1 rounded border border-yellow-500/30 font-black text-[10px] shadow-md block text-center">Fixe A: 2.00 €</strong>
+                        <strong id="nextStakePepiteText" class="text-amber-400 bg-zinc-900 px-1.5 py-1 rounded border border-amber-500/30 font-black text-[10px] shadow-md block text-center">Fixe B: 2.00 €</strong>
                     </div>
                 </div>
             </div>
@@ -435,6 +435,7 @@
     <script>
         const CACHE_VERSION = "v55";
         const STATS_VERSION = "v61";
+        const MAX_CONSECUTIVE_LOSSES = 3;
         
         let currentDisciplineMode = 'TROT';
 
@@ -492,7 +493,7 @@
 
         function updateStrategyLabelsUI() {
             let mLbl = getModeLabel();
-            let capTxt = MAX_UNIT_STAKE > 0 ? `Max/c ${MAX_UNIT_STAKE}€` : 'Max 2x mise';
+            let capTxt = MAX_UNIT_STAKE > 0 ? `Max/c ${MAX_UNIT_STAKE}€` : `Coupe ${MAX_CONSECUTIVE_LOSSES}x`;
             let volTxt = MAX_DAILY_VOLUME > 0 ? `Vol. max ${MAX_DAILY_VOLUME}€/j` : 'Volume libre';
             let baseSwTxt = DAILY_STOP_WIN > 0 ? `Base +${DAILY_STOP_WIN}€` : 'Base libre';
             let pepSwTxt = DAILY_STOP_WIN_PEPITE > 0 ? `Pép. +${DAILY_STOP_WIN_PEPITE}€` : 'Pép. libre';
@@ -501,7 +502,7 @@
             if (mb) mb.textContent = mLbl;
 
             document.getElementById('badgeBaseStake').textContent = `FAVORI PLACÉ (${STAKE_BASE}€)`;
-            document.getElementById('badgePepiteStake').textContent = `PÉPITE + GAIN (${STAKE_PEPITE}€)`;
+            document.getElementById('badgePepiteStake').textContent = `PÉPITE FIXE (${STAKE_PEPITE}€)`;
             document.getElementById('top1TitleLabel').textContent = `Favori Base (${STAKE_BASE}€)`;
             document.getElementById('top2TitleLabel').textContent = `Pépite / Coup de Cœur (${STAKE_PEPITE}€)`;
             document.getElementById('investBaseTitle').textContent = `Investissement Base (${STAKE_BASE}€ • ${volTxt})`;
@@ -735,14 +736,14 @@
                 document.getElementById('maxStakePepiteMartText').textContent = "0.00 €";
                 document.getElementById('maxStakePepiteText').textContent = "0.00 €";
                 
-                document.getElementById('deficitBaseText').textContent = "0.00 €";
-                document.getElementById('deficitPepiteText').textContent = "0.00 €";
+                document.getElementById('deficitBaseText').textContent = `0 / ${MAX_CONSECUTIVE_LOSSES}`;
+                document.getElementById('deficitPepiteText').textContent = `0 / ${MAX_CONSECUTIVE_LOSSES}`;
                 
                 document.getElementById('headerNextStake').textContent = `${STAKE_BASE.toFixed(0)}€ | ${STAKE_BASE.toFixed(0)}€`;
-                document.getElementById('nextStakeBaseMartText').textContent = `Fixe: ${STAKE_BASE.toFixed(2)} €`;
-                document.getElementById('nextStakeBaseText').textContent = `Prop: ${STAKE_BASE.toFixed(2)} €`;
-                document.getElementById('nextStakePepiteMartText').textContent = `Fixe: ${STAKE_PEPITE.toFixed(2)} €`;
-                document.getElementById('nextStakePepiteText').textContent = `Prop: ${STAKE_PEPITE.toFixed(2)} €`;
+                document.getElementById('nextStakeBaseMartText').textContent = `Fixe A: ${STAKE_BASE.toFixed(2)} €`;
+                document.getElementById('nextStakeBaseText').textContent = `Fixe B: ${STAKE_BASE.toFixed(2)} €`;
+                document.getElementById('nextStakePepiteMartText').textContent = `Fixe A: ${STAKE_PEPITE.toFixed(2)} €`;
+                document.getElementById('nextStakePepiteText').textContent = `Fixe B: ${STAKE_PEPITE.toFixed(2)} €`;
 
                 let dl = document.getElementById('scanDetailLine');
                 if (dl) dl.textContent = "Chargées: 0 | Jouées Base: 0 | Jouées Pépite: 0";
@@ -1746,14 +1747,10 @@
             return hasRealPaidPlaceReport;
         }
 
-        // V68 : RATTRAPAGE UNIQUEMENT APRÈS GAIN
-        // Tant qu'il n'y a pas eu de gain depuis une perte, la mise reste à baseStakeVal.
-        // Quand un gain survient, on réduit une partie du déficit (recoveryShare) et on applique un rattrapage borné (max 2x mise de base).
-        function computePostWinStake(deficitSerie, pendingRecovery, baseStakeVal, recoveryRatio = 0.4) {
-            if (deficitSerie <= 0 || pendingRecovery <= 0) return applyUnitCap(baseStakeVal);
-            let extra = Math.min(pendingRecovery, deficitSerie * recoveryRatio);
-            let maxCap = baseStakeVal * 2;
-            return applyUnitCap(Math.min(maxCap, Math.max(baseStakeVal, Math.ceil(baseStakeVal + extra))));
+        // V69 : MISE FIXE + COUPE-CIRCUIT APRÈS 3 PERTES CONSÉCUTIVES
+        function getFixedCircuitStake(consecutiveLosses, baseStakeVal, currentSpent) {
+            if (consecutiveLosses >= MAX_CONSECUTIVE_LOSSES) return 0;
+            return getEffectiveStakeWithVolume(baseStakeVal, currentSpent, baseStakeVal);
         }
 
         function getStopWinFlags(profitBaseMart, profitPepMart, profitBaseProp, profitPepProp) {
@@ -2228,10 +2225,10 @@
                     row.innerHTML = `
                         <span class="font-semibold">${statusDot}${dayNames[i]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}</span>
                         <div class="space-x-2 font-mono text-[10px]">
-                            <span>B.Fixe: <strong>${formatMoneyHTML(s.baseMartProfit)}</strong></span>
-                            <span>B.Prop: <strong>${formatMoneyHTML(s.baseProfit)}</strong></span>
-                            <span>P.Fixe: <strong>${formatMoneyHTML(s.pepiteMartProfit)}</strong></span>
-                            <span>P.Prop: <strong>${formatMoneyHTML(s.pepiteProfit)}</strong></span>
+                            <span>B.Fixe A: <strong>${formatMoneyHTML(s.baseMartProfit)}</strong></span>
+                            <span>B.Fixe B: <strong>${formatMoneyHTML(s.baseProfit)}</strong></span>
+                            <span>P.Fixe A: <strong>${formatMoneyHTML(s.pepiteMartProfit)}</strong></span>
+                            <span>P.Fixe B: <strong>${formatMoneyHTML(s.pepiteProfit)}</strong></span>
                         </div>
                     `;
                     weekBreakdownEl.appendChild(row);
@@ -2286,10 +2283,10 @@
                     div.innerHTML = `
                         <span class="font-bold ${isCurrentViewMonth ? 'text-white' : 'text-zinc-300'}">${monthNames[m]} <span class="text-[10px] font-normal text-zinc-500">(${mDays}j)</span></span>
                         <div class="space-x-2 text-[10px] font-mono">
-                            <span>B.Fixe: ${formatMoneyHTML(mBaseMart)}</span>
-                            <span>B.Prop: ${formatMoneyHTML(mBase)}</span>
-                            <span>P.Fixe: ${formatMoneyHTML(mPepMart)}</span>
-                            <span>P.Prop: ${formatMoneyHTML(mPep)}</span>
+                            <span>B.Fixe A: ${formatMoneyHTML(mBaseMart)}</span>
+                            <span>B.Fixe B: ${formatMoneyHTML(mBase)}</span>
+                            <span>P.Fixe A: ${formatMoneyHTML(mPepMart)}</span>
+                            <span>P.Fixe B: ${formatMoneyHTML(mPep)}</span>
                         </div>
                     `;
                     monthsGrid.appendChild(div);
@@ -2432,10 +2429,8 @@
             let totalSpentBase = 0, totalSpentBaseMart = 0;
             let totalSpentPepite = 0, totalSpentPepiteMart = 0;
 
-            let deficitBaseProp = 0, pendingRecoveryBaseProp = 0;
-            let deficitBaseFixe = 0, pendingRecoveryBaseFixe = 0;
-            let deficitPepProp = 0, pendingRecoveryPepProp = 0;
-            let deficitPepFixe = 0, pendingRecoveryPepFixe = 0;
+            let lossStreakBaseA = 0, lossStreakBaseB = 0;
+            let lossStreakPepA = 0, lossStreakPepB = 0;
 
             let coursesValidees = 0;
 
@@ -2478,40 +2473,34 @@
                     let gPla = extractGainFromRapports(raceData.rapportsList, baseH.num, 'PLACE');
 
                     if (!flags.stopBaseMart) {
-                        let desiredFixeB = computePostWinStake(deficitBaseFixe, pendingRecoveryBaseFixe, STAKE_BASE, 0.35);
-                        let stakeFixeB = getEffectiveStakeWithVolume(desiredFixeB, totalSpentBaseMart, STAKE_BASE);
-                        if (stakeFixeB > 0) {
-                            totalSpentBaseMart += stakeFixeB;
+                        let stakeA = getFixedCircuitStake(lossStreakBaseA, STAKE_BASE, totalSpentBaseMart);
+                        if (stakeA > 0) {
+                            totalSpentBaseMart += stakeA;
                             if (gPla > 0) {
-                                let net = (gPla * stakeFixeB) - stakeFixeB;
-                                totalProfitBaseMart = capProfitAtLimit(totalProfitBaseMart + net, DAILY_STOP_WIN);
-                                let rec = net * 0.35;
-                                deficitBaseFixe = Math.max(0, deficitBaseFixe - rec);
-                                pendingRecoveryBaseFixe = deficitBaseFixe > 0 ? rec : 0;
+                                totalProfitBaseMart = capProfitAtLimit(totalProfitBaseMart + ((gPla * stakeA) - stakeA), DAILY_STOP_WIN);
+                                lossStreakBaseA = 0;
                             } else {
-                                totalProfitBaseMart -= stakeFixeB;
-                                deficitBaseFixe += stakeFixeB;
-                                pendingRecoveryBaseFixe = 0;
+                                totalProfitBaseMart -= stakeA;
+                                lossStreakBaseA++;
                             }
+                        } else if (gPla > 0) {
+                            lossStreakBaseA = 0;
                         }
                     }
 
                     if (!flags.stopBaseProp) {
-                        let desiredPropB = computePostWinStake(deficitBaseProp, pendingRecoveryBaseProp, STAKE_BASE, 0.45);
-                        let stakePropB = getEffectiveStakeWithVolume(desiredPropB, totalSpentBase, STAKE_BASE);
-                        if (stakePropB > 0) {
-                            totalSpentBase += stakePropB;
+                        let stakeB = getFixedCircuitStake(lossStreakBaseB, STAKE_BASE, totalSpentBase);
+                        if (stakeB > 0) {
+                            totalSpentBase += stakeB;
                             if (gPla > 0) {
-                                let net = (gPla * stakePropB) - stakePropB;
-                                totalProfitBasePla = capProfitAtLimit(totalProfitBasePla + net, DAILY_STOP_WIN);
-                                let rec = net * 0.45;
-                                deficitBaseProp = Math.max(0, deficitBaseProp - rec);
-                                pendingRecoveryBaseProp = deficitBaseProp > 0 ? rec : 0;
+                                totalProfitBasePla = capProfitAtLimit(totalProfitBasePla + ((gPla * stakeB) - stakeB), DAILY_STOP_WIN);
+                                lossStreakBaseB = 0;
                             } else {
-                                totalProfitBasePla -= stakePropB;
-                                deficitBaseProp += stakePropB;
-                                pendingRecoveryBaseProp = 0;
+                                totalProfitBasePla -= stakeB;
+                                lossStreakBaseB++;
                             }
+                        } else if (gPla > 0) {
+                            lossStreakBaseB = 0;
                         }
                     }
                 }
@@ -2520,40 +2509,34 @@
                     let gPla = extractGainFromRapports(raceData.rapportsList, nuggetH.num, 'PLACE');
 
                     if (!flags.stopPepMart) {
-                        let desiredFixeP = computePostWinStake(deficitPepFixe, pendingRecoveryPepFixe, STAKE_PEPITE, 0.30);
-                        let stakeFixeP = getEffectiveStakeWithVolume(desiredFixeP, totalSpentPepiteMart, STAKE_PEPITE);
-                        if (stakeFixeP > 0) {
-                            totalSpentPepiteMart += stakeFixeP;
+                        let stakePA = getFixedCircuitStake(lossStreakPepA, STAKE_PEPITE, totalSpentPepiteMart);
+                        if (stakePA > 0) {
+                            totalSpentPepiteMart += stakePA;
                             if (gPla > 0) {
-                                let net = (gPla * stakeFixeP) - stakeFixeP;
-                                totalProfitPepiteMart = capProfitAtLimit(totalProfitPepiteMart + net, DAILY_STOP_WIN_PEPITE);
-                                let rec = net * 0.30;
-                                deficitPepFixe = Math.max(0, deficitPepFixe - rec);
-                                pendingRecoveryPepFixe = deficitPepFixe > 0 ? rec : 0;
+                                totalProfitPepiteMart = capProfitAtLimit(totalProfitPepiteMart + ((gPla * stakePA) - stakePA), DAILY_STOP_WIN_PEPITE);
+                                lossStreakPepA = 0;
                             } else {
-                                totalProfitPepiteMart -= stakeFixeP;
-                                deficitPepFixe += stakeFixeP;
-                                pendingRecoveryPepFixe = 0;
+                                totalProfitPepiteMart -= stakePA;
+                                lossStreakPepA++;
                             }
+                        } else if (gPla > 0) {
+                            lossStreakPepA = 0;
                         }
                     }
 
                     if (!flags.stopPepProp) {
-                        let desiredPropP = computePostWinStake(deficitPepProp, pendingRecoveryPepProp, STAKE_PEPITE, 0.35);
-                        let stakePropP = getEffectiveStakeWithVolume(desiredPropP, totalSpentPepite, STAKE_PEPITE);
-                        if (stakePropP > 0) {
-                            totalSpentPepite += stakePropP;
+                        let stakePB = getFixedCircuitStake(lossStreakPepB, STAKE_PEPITE, totalSpentPepite);
+                        if (stakePB > 0) {
+                            totalSpentPepite += stakePB;
                             if (gPla > 0) {
-                                let net = (gPla * stakePropP) - stakePropP;
-                                totalProfitPepitePla = capProfitAtLimit(totalProfitPepitePla + net, DAILY_STOP_WIN_PEPITE);
-                                let rec = net * 0.35;
-                                deficitPepProp = Math.max(0, deficitPepProp - rec);
-                                pendingRecoveryPepProp = deficitPepProp > 0 ? rec : 0;
+                                totalProfitPepitePla = capProfitAtLimit(totalProfitPepitePla + ((gPla * stakePB) - stakePB), DAILY_STOP_WIN_PEPITE);
+                                lossStreakPepB = 0;
                             } else {
-                                totalProfitPepitePla -= stakePropP;
-                                deficitPepProp += stakePropP;
-                                pendingRecoveryPepProp = 0;
+                                totalProfitPepitePla -= stakePB;
+                                lossStreakPepB++;
                             }
+                        } else if (gPla > 0) {
+                            lossStreakPepB = 0;
                         }
                     }
                 }
@@ -2622,10 +2605,8 @@
                 let totalProfitPepitePla = 0, totalProfitPepiteMart = 0;
                 let coursesValidees = 0, networkFailedCount = 0;
 
-                let deficitBaseProp = 0, pendingRecoveryBaseProp = 0;
-                let deficitBaseFixe = 0, pendingRecoveryBaseFixe = 0;
-                let deficitPepProp = 0, pendingRecoveryPepProp = 0;
-                let deficitPepFixe = 0, pendingRecoveryPepFixe = 0;
+                let lossStreakBaseA = 0, lossStreakBaseB = 0;
+                let lossStreakPepA = 0, lossStreakPepB = 0;
 
                 let auditRows = [];
                 let mLbl = getModeLabel();
@@ -2703,113 +2684,105 @@
                     let baseAuditHtml = '-';
                     let pepAuditHtml = '-';
 
-                    // 1. BASE PLACÉ (RATTRAPAGE UNIQUEMENT APRÈS GAIN)
+                    // 1. BASE PLACÉ (MISE FIXE + COUPE-CIRCUIT 3 PERTES)
                     if (baseH) {
                         let gPla = extractGainFromRapports(raceData.rapportsList, baseH.num, 'PLACE');
 
                         if (!flags.stopBaseMart) {
-                            let desiredFixeB = computePostWinStake(deficitBaseFixe, pendingRecoveryBaseFixe, STAKE_BASE, 0.35);
-                            let stakeFixeB = getEffectiveStakeWithVolume(desiredFixeB, totalSpentBaseMart, STAKE_BASE);
-                            if (stakeFixeB > 0) {
+                            let stakeA = getFixedCircuitStake(lossStreakBaseA, STAKE_BASE, totalSpentBaseMart);
+                            if (stakeA > 0) {
                                 basePlayedMart++;
-                                totalSpentBaseMart += stakeFixeB;
-                                if (stakeFixeB > maxStakeBaseMart) maxStakeBaseMart = stakeFixeB;
+                                totalSpentBaseMart += stakeA;
+                                if (stakeA > maxStakeBaseMart) maxStakeBaseMart = stakeA;
                                 if (gPla > 0) {
                                     baseWinsMart++;
-                                    let net = (gPla * stakeFixeB) - stakeFixeB;
-                                    totalProfitBaseMart = capProfitAtLimit(totalProfitBaseMart + net, DAILY_STOP_WIN);
-                                    let rec = net * 0.35;
-                                    deficitBaseFixe = Math.max(0, deficitBaseFixe - rec);
-                                    pendingRecoveryBaseFixe = deficitBaseFixe > 0 ? rec : 0;
+                                    totalProfitBaseMart = capProfitAtLimit(totalProfitBaseMart + ((gPla * stakeA) - stakeA), DAILY_STOP_WIN);
+                                    lossStreakBaseA = 0;
                                 } else {
-                                    totalProfitBaseMart -= stakeFixeB;
-                                    deficitBaseFixe += stakeFixeB;
-                                    pendingRecoveryBaseFixe = 0;
+                                    totalProfitBaseMart -= stakeA;
+                                    lossStreakBaseA++;
                                 }
+                            } else if (gPla > 0) {
+                                lossStreakBaseA = 0;
                             }
                         }
 
                         if (flags.stopBaseProp) {
                             baseAuditHtml = `<span class="text-emerald-400">🏆 STOP (+${DAILY_STOP_WIN}€)</span>`;
+                        } else if (lossStreakBaseB >= MAX_CONSECUTIVE_LOSSES) {
+                            baseAuditHtml = gPla > 0
+                                ? `<span class="text-amber-300">⚡ Réactivé (${gPla.toFixed(2)}€)</span>`
+                                : `<span class="text-red-400">⚡ Coupe-circuit (0€)</span>`;
+                            if (gPla > 0) lossStreakBaseB = 0;
                         } else {
-                            let desiredPropB = computePostWinStake(deficitBaseProp, pendingRecoveryBaseProp, STAKE_BASE, 0.45);
-                            let actualStakeBase = getEffectiveStakeWithVolume(desiredPropB, totalSpentBase, STAKE_BASE);
-                            if (actualStakeBase <= 0) {
+                            let stakeB = getFixedCircuitStake(lossStreakBaseB, STAKE_BASE, totalSpentBase);
+                            if (stakeB <= 0) {
                                 baseAuditHtml = `<span class="text-purple-400">🛑 Vol. Max (${MAX_DAILY_VOLUME}€)</span>`;
                             } else {
                                 basePlayedProp++;
-                                totalSpentBase += actualStakeBase;
-                                if (actualStakeBase > maxStakeBase) maxStakeBase = actualStakeBase;
-                                let stakeWarn = actualStakeBase >= 100 ? 'text-amber-300 font-black' : 'text-zinc-300';
+                                totalSpentBase += stakeB;
+                                if (stakeB > maxStakeBase) maxStakeBase = stakeB;
                                 if (gPla > 0) {
                                     baseWinsPla++; 
-                                    let netBasePla = (gPla * actualStakeBase) - actualStakeBase;
+                                    let netBasePla = (gPla * stakeB) - stakeB;
                                     totalProfitBasePla = capProfitAtLimit(totalProfitBasePla + netBasePla, DAILY_STOP_WIN);
-                                    let rec = netBasePla * 0.45;
-                                    deficitBaseProp = Math.max(0, deficitBaseProp - rec);
-                                    pendingRecoveryBaseProp = deficitBaseProp > 0 ? rec : 0;
-                                    baseAuditHtml = `N°${baseH.num} · <span class="${stakeWarn}">${actualStakeBase}€</span> · ${gPla.toFixed(2)}€ → ${formatMoneyHTML(netBasePla)}`;
+                                    lossStreakBaseB = 0;
+                                    baseAuditHtml = `N°${baseH.num} · ${stakeB}€ · ${gPla.toFixed(2)}€ → ${formatMoneyHTML(netBasePla)}`;
                                 } else {
-                                    totalProfitBasePla -= actualStakeBase;
-                                    deficitBaseProp += actualStakeBase;
-                                    pendingRecoveryBaseProp = 0;
-                                    baseAuditHtml = `N°${baseH.num} · <span class="${stakeWarn}">${actualStakeBase}€</span> · ❌ → ${formatMoneyHTML(-actualStakeBase)}`;
+                                    totalProfitBasePla -= stakeB;
+                                    lossStreakBaseB++;
+                                    baseAuditHtml = `N°${baseH.num} · ${stakeB}€ · ❌ → ${formatMoneyHTML(-stakeB)}`;
                                 }
                             }
                         }
                     }
 
-                    // 2. PÉPITE PLACÉ (RATTRAPAGE UNIQUEMENT APRÈS GAIN)
+                    // 2. PÉPITE PLACÉ (MISE FIXE + COUPE-CIRCUIT 3 PERTES)
                     if (nuggetH) {
                         let gPla = extractGainFromRapports(raceData.rapportsList, nuggetH.num, 'PLACE');
 
                         if (!flags.stopPepMart) {
-                            let desiredFixeP = computePostWinStake(deficitPepFixe, pendingRecoveryPepFixe, STAKE_PEPITE, 0.30);
-                            let stakeFixeP = getEffectiveStakeWithVolume(desiredFixeP, totalSpentPepiteMart, STAKE_PEPITE);
-                            if (stakeFixeP > 0) {
+                            let stakePA = getFixedCircuitStake(lossStreakPepA, STAKE_PEPITE, totalSpentPepiteMart);
+                            if (stakePA > 0) {
                                 pepPlayedMart++;
-                                totalSpentPepiteMart += stakeFixeP;
-                                if (stakeFixeP > maxStakePepiteMart) maxStakePepiteMart = stakeFixeP;
+                                totalSpentPepiteMart += stakePA;
+                                if (stakePA > maxStakePepiteMart) maxStakePepiteMart = stakePA;
                                 if (gPla > 0) {
                                     pepiteWinsMart++;
-                                    let net = (gPla * stakeFixeP) - stakeFixeP;
-                                    totalProfitPepiteMart = capProfitAtLimit(totalProfitPepiteMart + net, DAILY_STOP_WIN_PEPITE);
-                                    let rec = net * 0.30;
-                                    deficitPepFixe = Math.max(0, deficitPepFixe - rec);
-                                    pendingRecoveryPepFixe = deficitPepFixe > 0 ? rec : 0;
+                                    totalProfitPepiteMart = capProfitAtLimit(totalProfitPepiteMart + ((gPla * stakePA) - stakePA), DAILY_STOP_WIN_PEPITE);
+                                    lossStreakPepA = 0;
                                 } else {
-                                    totalProfitPepiteMart -= stakeFixeP;
-                                    deficitPepFixe += stakeFixeP;
-                                    pendingRecoveryPepFixe = 0;
+                                    totalProfitPepiteMart -= stakePA;
+                                    lossStreakPepA++;
                                 }
+                            } else if (gPla > 0) {
+                                lossStreakPepA = 0;
                             }
                         }
 
                         if (flags.stopPepProp) {
                             pepAuditHtml = `<span class="text-yellow-300">🏆 STOP (+${DAILY_STOP_WIN_PEPITE}€)</span>`;
+                        } else if (lossStreakPepB >= MAX_CONSECUTIVE_LOSSES) {
+                            pepAuditHtml = `<span class="text-red-400">⚡ Coupe-circuit (0€)</span>`;
+                            if (gPla > 0) lossStreakPepB = 0;
                         } else {
-                            let desiredPropP = computePostWinStake(deficitPepProp, pendingRecoveryPepProp, STAKE_PEPITE, 0.35);
-                            let simStakePepite = getEffectiveStakeWithVolume(desiredPropP, totalSpentPepite, STAKE_PEPITE);
-                            if (simStakePepite <= 0) {
+                            let stakePB = getFixedCircuitStake(lossStreakPepB, STAKE_PEPITE, totalSpentPepite);
+                            if (stakePB <= 0) {
                                 pepAuditHtml = `<span class="text-purple-400">🛑 Vol. Max (${MAX_DAILY_VOLUME}€)</span>`;
                             } else {
                                 pepPlayedProp++;
-                                totalSpentPepite += simStakePepite;
-                                if (simStakePepite > maxStakePepite) maxStakePepite = simStakePepite;
-                                let stakeWarnP = simStakePepite >= 100 ? 'text-amber-300 font-black' : 'text-zinc-300';
+                                totalSpentPepite += stakePB;
+                                if (stakePB > maxStakePepite) maxStakePepite = stakePB;
                                 if (gPla > 0) { 
                                     pepiteWinsPla++; 
-                                    let netPepitePla = (gPla * simStakePepite) - simStakePepite;
+                                    let netPepitePla = (gPla * stakePB) - stakePB;
                                     totalProfitPepitePla = capProfitAtLimit(totalProfitPepitePla + netPepitePla, DAILY_STOP_WIN_PEPITE);
-                                    let rec = netPepitePla * 0.35;
-                                    deficitPepProp = Math.max(0, deficitPepProp - rec);
-                                    pendingRecoveryPepProp = deficitPepProp > 0 ? rec : 0;
-                                    pepAuditHtml = `N°${nuggetH.num} · <span class="${stakeWarnP}">${simStakePepite}€</span> · ${gPla.toFixed(2)}€ → ${formatMoneyHTML(netPepitePla)}`;
+                                    lossStreakPepB = 0;
+                                    pepAuditHtml = `N°${nuggetH.num} · ${stakePB}€ · ${gPla.toFixed(2)}€ → ${formatMoneyHTML(netPepitePla)}`;
                                 } else { 
-                                    totalProfitPepitePla -= simStakePepite; 
-                                    deficitPepProp += simStakePepite;
-                                    pendingRecoveryPepProp = 0;
-                                    pepAuditHtml = `N°${nuggetH.num} · <span class="${stakeWarnP}">${simStakePepite}€</span> · ❌ → ${formatMoneyHTML(-simStakePepite)}`;
+                                    totalProfitPepitePla -= stakePB; 
+                                    lossStreakPepB++;
+                                    pepAuditHtml = `N°${nuggetH.num} · ${stakePB}€ · ❌ → ${formatMoneyHTML(-stakePB)}`;
                                 }
                             }
                         }
@@ -2841,34 +2814,34 @@
                     document.getElementById('totalSpentText').textContent = `${totalSpentBase.toFixed(2)} €`;
                     document.getElementById('maxStakeBaseMartText').textContent = `${maxStakeBaseMart.toFixed(2)} €`;
                     document.getElementById('maxStakeBaseText').textContent = `${maxStakeBase.toFixed(2)} €`;
-                    document.getElementById('deficitBaseText').textContent = `${deficitBaseProp.toFixed(2)} €`;
+                    document.getElementById('deficitBaseText').textContent = `${lossStreakBaseB} / ${MAX_CONSECUTIVE_LOSSES}`;
                     
                     document.getElementById('totalSpentPepiteMartText').textContent = `${totalSpentPepiteMart.toFixed(2)} €`;
                     document.getElementById('totalSpentPepiteText').textContent = `${totalSpentPepite.toFixed(2)} €`;
                     document.getElementById('maxStakePepiteMartText').textContent = `${maxStakePepiteMart.toFixed(2)} €`;
                     document.getElementById('maxStakePepiteText').textContent = `${maxStakePepite.toFixed(2)} €`;
-                    document.getElementById('deficitPepiteText').textContent = `${deficitPepProp.toFixed(2)} €`;
+                    document.getElementById('deficitPepiteText').textContent = `${lossStreakPepB} / ${MAX_CONSECUTIVE_LOSSES}`;
 
-                    let nextStakeBase = getEffectiveStakeWithVolume(computePostWinStake(deficitBaseProp, pendingRecoveryBaseProp, STAKE_BASE, 0.45), totalSpentBase, STAKE_BASE);
-                    let nextStakePepite = getEffectiveStakeWithVolume(computePostWinStake(deficitPepProp, pendingRecoveryPepProp, STAKE_PEPITE, 0.35), totalSpentPepite, STAKE_PEPITE);
-                    let nextFixeBase = getEffectiveStakeWithVolume(computePostWinStake(deficitBaseFixe, pendingRecoveryBaseFixe, STAKE_BASE, 0.35), totalSpentBaseMart, STAKE_BASE);
-                    let nextFixePep = getEffectiveStakeWithVolume(computePostWinStake(deficitPepFixe, pendingRecoveryPepFixe, STAKE_PEPITE, 0.30), totalSpentPepiteMart, STAKE_PEPITE);
+                    let nextStakeB = getFixedCircuitStake(lossStreakBaseB, STAKE_BASE, totalSpentBase);
+                    let nextStakeP = getFixedCircuitStake(lossStreakPepB, STAKE_PEPITE, totalSpentPepite);
+                    let nextStakeA = getFixedCircuitStake(lossStreakBaseA, STAKE_BASE, totalSpentBaseMart);
+                    let nextStakePA = getFixedCircuitStake(lossStreakPepA, STAKE_PEPITE, totalSpentPepiteMart);
 
-                    let volHitBaseProp = (MAX_DAILY_VOLUME > 0 && nextStakeBase <= 0);
-                    let volHitBaseMart = (MAX_DAILY_VOLUME > 0 && nextFixeBase <= 0);
-                    let volHitPepProp = (MAX_DAILY_VOLUME > 0 && nextStakePepite <= 0);
-                    let volHitPepMart = (MAX_DAILY_VOLUME > 0 && nextFixePep <= 0);
+                    let volHitBaseB = (MAX_DAILY_VOLUME > 0 && nextStakeB <= 0 && lossStreakBaseB < MAX_CONSECUTIVE_LOSSES);
+                    let volHitBaseA = (MAX_DAILY_VOLUME > 0 && nextStakeA <= 0 && lossStreakBaseA < MAX_CONSECUTIVE_LOSSES);
+                    let volHitPepB = (MAX_DAILY_VOLUME > 0 && nextStakeP <= 0 && lossStreakPepB < MAX_CONSECUTIVE_LOSSES);
+                    let volHitPepA = (MAX_DAILY_VOLUME > 0 && nextStakePA <= 0 && lossStreakPepA < MAX_CONSECUTIVE_LOSSES);
                     
-                    document.getElementById('nextStakeBaseMartText').textContent = postFlags.stopBaseMart ? `🏆 STOP (+${DAILY_STOP_WIN}€)` : (volHitBaseMart ? `🛑 VOL. MAX` : `Fixe: ${nextFixeBase.toFixed(2)} €`);
-                    document.getElementById('nextStakeBaseText').textContent = postFlags.stopBaseProp ? `🏆 STOP (+${DAILY_STOP_WIN}€)` : (volHitBaseProp ? `🛑 VOL. MAX` : `Prop: ${nextStakeBase.toFixed(2)} €`);
-                    document.getElementById('nextStakePepiteMartText').textContent = postFlags.stopPepMart ? `🏆 STOP (+${DAILY_STOP_WIN_PEPITE}€)` : (volHitPepMart ? `🛑 VOL. MAX` : `Fixe: ${nextFixePep.toFixed(2)} €`);
-                    document.getElementById('nextStakePepiteText').textContent = postFlags.stopPepProp ? `🏆 STOP (+${DAILY_STOP_WIN_PEPITE}€)` : (volHitPepProp ? `🛑 VOL. MAX` : `Prop: ${nextStakePepite.toFixed(2)} €`);
+                    document.getElementById('nextStakeBaseMartText').textContent = postFlags.stopBaseMart ? `🏆 STOP (+${DAILY_STOP_WIN}€)` : (lossStreakBaseA >= MAX_CONSECUTIVE_LOSSES ? `⚡ PAUSE (0€)` : (volHitBaseA ? `🛑 VOL. MAX` : `Fixe A: ${nextStakeA.toFixed(2)} €`));
+                    document.getElementById('nextStakeBaseText').textContent = postFlags.stopBaseProp ? `🏆 STOP (+${DAILY_STOP_WIN}€)` : (lossStreakBaseB >= MAX_CONSECUTIVE_LOSSES ? `⚡ PAUSE (0€)` : (volHitBaseB ? `🛑 VOL. MAX` : `Fixe B: ${nextStakeB.toFixed(2)} €`));
+                    document.getElementById('nextStakePepiteMartText').textContent = postFlags.stopPepMart ? `🏆 STOP (+${DAILY_STOP_WIN_PEPITE}€)` : (lossStreakPepA >= MAX_CONSECUTIVE_LOSSES ? `⚡ PAUSE (0€)` : (volHitPepA ? `🛑 VOL. MAX` : `Fixe A: ${nextStakePA.toFixed(2)} €`));
+                    document.getElementById('nextStakePepiteText').textContent = postFlags.stopPepProp ? `🏆 STOP (+${DAILY_STOP_WIN_PEPITE}€)` : (lossStreakPepB >= MAX_CONSECUTIVE_LOSSES ? `⚡ PAUSE (0€)` : (volHitPepB ? `🛑 VOL. MAX` : `Fixe B: ${nextStakeP.toFixed(2)} €`));
 
-                    let hdrMart = postFlags.stopBaseMart ? 'STOP' : (volHitBaseMart ? 'MAX' : nextFixeBase.toFixed(0)+'€');
-                    let hdrProp = postFlags.stopBaseProp ? 'STOP' : (volHitBaseProp ? 'MAX' : nextStakeBase.toFixed(0)+'€');
+                    let hdrA = postFlags.stopBaseMart ? 'STOP' : (lossStreakBaseA >= MAX_CONSECUTIVE_LOSSES ? 'OFF' : (volHitBaseA ? 'MAX' : nextStakeA.toFixed(0)+'€'));
+                    let hdrB = postFlags.stopBaseProp ? 'STOP' : (lossStreakBaseB >= MAX_CONSECUTIVE_LOSSES ? 'OFF' : (volHitBaseB ? 'MAX' : nextStakeB.toFixed(0)+'€'));
                     document.getElementById('headerNextStake').textContent = (postFlags.stopBaseMart && postFlags.stopBaseProp)
                         ? `🏆 STOP`
-                        : `${hdrMart} | ${hdrProp}`;
+                        : `${hdrA} | ${hdrB}`;
 
                     let dl = document.getElementById('scanDetailLine');
                     if (dl) {
@@ -2879,21 +2852,25 @@
                     let stopText = document.getElementById('stopReasonText');
                     let anyBaseStop = postFlags.stopBaseProp || postFlags.stopBaseMart;
                     let anyPepStop = postFlags.stopPepProp || postFlags.stopPepMart;
+                    let anyCircuitOn = (lossStreakBaseB >= MAX_CONSECUTIVE_LOSSES) || (lossStreakPepB >= MAX_CONSECUTIVE_LOSSES);
 
                     if (stopBanner && stopText) {
-                        if (anyBaseStop || anyPepStop || volHitBaseProp) {
+                        if (anyBaseStop || anyPepStop || anyCircuitOn || volHitBaseB) {
                             stopBanner.style.display = 'flex';
                             if (anyBaseStop || anyPepStop) {
                                 stopBanner.className = "bg-emerald-950/70 border border-emerald-500/50 text-emerald-200 text-[11px] px-3 py-2 rounded-xl flex justify-between items-center font-semibold";
                                 let partsMsg = [];
-                                if (postFlags.stopBaseProp) partsMsg.push(`Base Prop. (${totalProfitBasePla.toFixed(2)}€ / +${DAILY_STOP_WIN}€)`);
-                                if (postFlags.stopBaseMart) partsMsg.push(`Base Fixe (${totalProfitBaseMart.toFixed(2)}€ / +${DAILY_STOP_WIN}€)`);
-                                if (postFlags.stopPepProp) partsMsg.push(`Pép. Prop. (${totalProfitPepitePla.toFixed(2)}€ / +${DAILY_STOP_WIN_PEPITE}€)`);
-                                if (postFlags.stopPepMart) partsMsg.push(`Pép. Fixe (${totalProfitPepiteMart.toFixed(2)}€ / +${DAILY_STOP_WIN_PEPITE}€)`);
+                                if (postFlags.stopBaseProp) partsMsg.push(`Base B (${totalProfitBasePla.toFixed(2)}€ / +${DAILY_STOP_WIN}€)`);
+                                if (postFlags.stopBaseMart) partsMsg.push(`Base A (${totalProfitBaseMart.toFixed(2)}€ / +${DAILY_STOP_WIN}€)`);
+                                if (postFlags.stopPepProp) partsMsg.push(`Pép. B (${totalProfitPepitePla.toFixed(2)}€ / +${DAILY_STOP_WIN_PEPITE}€)`);
+                                if (postFlags.stopPepMart) partsMsg.push(`Pép. A (${totalProfitPepiteMart.toFixed(2)}€ / +${DAILY_STOP_WIN_PEPITE}€)`);
                                 stopText.textContent = `🏆 PLAFOND GAINS ATTEINT (${mLbl}) [${partsMsg.join(' • ')}]`;
+                            } else if (anyCircuitOn) {
+                                stopBanner.className = "bg-amber-950/70 border border-amber-500/50 text-amber-200 text-[11px] px-3 py-2 rounded-xl flex justify-between items-center font-semibold";
+                                stopText.textContent = `⚡ COUPE-CIRCUIT ACTIF (${MAX_CONSECUTIVE_LOSSES} pertes d'affilée) — Mise en pause jusqu'au prochain gain.`;
                             } else {
                                 stopBanner.className = "bg-purple-950/70 border border-purple-500/50 text-purple-200 text-[11px] px-3 py-2 rounded-xl flex justify-between items-center font-semibold";
-                                stopText.textContent = `🛑 VOLUME MAX JOURNALIER (${MAX_DAILY_VOLUME}€) ATTEINT (${mLbl}) SUR LA BASE PROP. (${totalSpentBase.toFixed(0)}€ joués).`;
+                                stopText.textContent = `🛑 VOLUME MAX JOURNALIER (${MAX_DAILY_VOLUME}€) ATTEINT (${mLbl}) SUR LA BASE (${totalSpentBase.toFixed(0)}€ joués).`;
                             }
                         } else {
                             stopBanner.style.display = 'none';
@@ -2911,7 +2888,10 @@
                         } else if (postFlags.stopPepProp) {
                             sb.textContent = `🏆 STOP Pép. +${DAILY_STOP_WIN_PEPITE}€`;
                             sb.className = "text-[9px] font-bold px-2 py-1 rounded border border-yellow-500/60 bg-yellow-900/60 text-yellow-300";
-                        } else if (volHitBaseProp) {
+                        } else if (anyCircuitOn) {
+                            sb.textContent = `⚡ Pause 3x`;
+                            sb.className = "text-[9px] font-bold px-2 py-1 rounded border border-amber-500/60 bg-amber-900/60 text-amber-300";
+                        } else if (volHitBaseB) {
                             sb.textContent = `🛑 Vol. Max ${MAX_DAILY_VOLUME}€`;
                             sb.className = "text-[9px] font-bold px-2 py-1 rounded border border-purple-500/60 bg-purple-900/60 text-purple-300";
                         } else {
