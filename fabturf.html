@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Turf - V65 Formule Adoucie & Plafonds Gains Base/Pépite</title>
+    <title>Turf - V66 Rattrapage Plafonné & Gains Stop-Win Strict</title>
     
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -27,7 +27,7 @@
         <div class="max-w-3xl mx-auto flex justify-between items-center">
             <div class="flex items-center space-x-2">
                 <h1 class="text-base sm:text-lg font-black uppercase tracking-wider text-amber-400 flex items-center bg-zinc-800/80 px-3 py-1.5 rounded-xl border border-zinc-700">
-                    <i class="fa-solid fa-horse-head mr-2 text-amber-500"></i><span class="hidden sm:inline">Turf</span> <span class="text-[10px] ml-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.5 rounded font-bold">V65</span>
+                    <i class="fa-solid fa-horse-head mr-2 text-amber-500"></i><span class="hidden sm:inline">Turf</span> <span class="text-[10px] ml-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.5 rounded font-bold">V66</span>
                 </h1>
                 <input type="date" id="raceDate" class="bg-zinc-800 text-white text-[11px] sm:text-xs px-2.5 py-1.5 rounded-xl border border-zinc-700 cursor-pointer focus:outline-none focus:border-amber-500 shadow" onchange="onDateChange()">
             </div>
@@ -84,7 +84,6 @@
             </div>
         </div>
 
-        <!-- HISTORIQUE CUMULÉ : SEMAINE, MOIS, ANNÉE & BOUTON VIDER À LA DEMANDE -->
         <div id="historyBlock" style="display: none;" class="bg-zinc-900 border border-emerald-500/40 rounded-2xl p-4 shadow-xl mb-2 space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-800 pb-2.5">
                 <h2 class="text-xs font-bold uppercase text-zinc-200 tracking-wider flex items-center">
@@ -145,7 +144,6 @@
             </div>
         </div>
 
-        <!-- RÉGLAGES PAR MODE : MISES, VOLUME MAX & PLAFONDS BASE ET PÉPITE -->
         <div class="bg-zinc-900 border border-emerald-500/40 rounded-2xl p-3.5 shadow-xl space-y-2.5">
             <div class="flex flex-wrap justify-between items-center gap-2">
                 <h2 class="text-[11px] font-bold uppercase text-emerald-400 tracking-wider flex items-center">
@@ -199,7 +197,6 @@
                 </div>
             </div>
 
-            <!-- CUMUL TOTAL NET BASE + PÉPITE (INFORMATIF) -->
             <div class="grid grid-cols-2 gap-2.5 bg-zinc-950/90 border border-emerald-500/30 rounded-xl p-2.5 text-xs">
                 <div class="flex justify-between items-center px-2 border-r border-zinc-800">
                     <span class="text-[10px] uppercase font-bold text-cyan-400">Cumul Net Mart.</span>
@@ -211,12 +208,10 @@
                 </div>
             </div>
 
-            <!-- BANDEAU STOP-WIN BASE / PÉPITE / VOLUME MAX ATTEINT -->
             <div id="stopReasonBanner" style="display: none;" class="bg-emerald-950/70 border border-emerald-500/50 text-emerald-200 text-[11px] px-3 py-2 rounded-xl flex justify-between items-center font-semibold">
                 <span id="stopReasonText"></span>
             </div>
 
-            <!-- JOURNAL AUDIT COMPLET -->
             <div id="auditLogContainer" style="display: none;" class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 max-h-72 overflow-y-auto text-[10px] font-mono">
                 <table class="w-full text-left">
                     <thead>
@@ -242,7 +237,7 @@
                             <span id="gainBaseMart" class="font-bold text-cyan-300 mt-0.5">0.00 €</span>
                         </div>
                         <div class="bg-zinc-900/60 p-2 rounded border border-emerald-500/30 text-center flex flex-col justify-center shadow-inner">
-                            <span class="text-[8px] text-emerald-400 block uppercase font-bold">Placé (Prop. Doux)</span>
+                            <span class="text-[8px] text-emerald-400 block uppercase font-bold">Placé (Prop. 50%/3x)</span>
                             <span id="statBasePla" class="text-[9px] text-emerald-500/70 font-bold my-0.5">0 / 0</span>
                             <span id="gainBasePla" class="font-bold text-emerald-400 mt-0.5">0.00 €</span>
                         </div>
@@ -250,8 +245,8 @@
                 </div>
 
                 <div class="bg-zinc-950 p-3 rounded-xl border border-amber-500/40 relative flex flex-col justify-between">
-                    <div id="badgePepiteStake" class="absolute -top-2 -right-2 bg-amber-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded shadow">PÉPITE ADOUCIE (2€)</div>
-                    <div class="text-[10px] text-zinc-400 uppercase font-bold mb-2">Chevaux Pépite (Multi. Doux)</div>
+                    <div id="badgePepiteStake" class="absolute -top-2 -right-2 bg-amber-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded shadow">PÉPITE PLAFONNÉE (2€)</div>
+                    <div class="text-[10px] text-zinc-400 uppercase font-bold mb-2">Chevaux Pépite (Palier 3x)</div>
                     <div class="grid grid-cols-2 gap-2">
                         <div class="bg-zinc-900/60 p-2 rounded border border-yellow-500/30 text-center flex flex-col justify-center">
                             <span class="text-[8px] text-yellow-300 block uppercase font-bold">Placé (Mart. x1.4)</span>
@@ -259,7 +254,7 @@
                             <span id="gainPepiteMart" class="font-bold text-yellow-300 mt-0.5">0.00 €</span>
                         </div>
                         <div class="bg-zinc-900/60 p-2 rounded border border-amber-500/30 text-center flex flex-col justify-center shadow-inner">
-                            <span class="text-[8px] text-amber-400 block uppercase font-bold">Placé (Prop. x0.35)</span>
+                            <span class="text-[8px] text-amber-400 block uppercase font-bold">Placé (Prop. 50%/3x)</span>
                             <span id="statPepitePla" class="text-[9px] text-amber-500/70 font-bold my-0.5">0 / 0</span>
                             <span id="gainPepitePla" class="font-bold text-amber-400 mt-0.5">0.00 €</span>
                         </div>
@@ -373,7 +368,6 @@
         </div>
     </main>
 
-    <!-- TICKET FLOTTANT POUR LES PARIS MANUELS -->
     <div id="betSlipBar" class="hidden fixed bottom-0 left-0 right-0 md:left-auto md:right-8 md:bottom-8 md:w-[400px] md:rounded-2xl z-50 bg-zinc-900 border-t-2 md:border-2 border-emerald-500 shadow-[0_-10px_40px_rgba(0,0,0,0.9)] flex-col max-h-[85vh] md:max-h-[75vh] transition-all duration-300">
         <div class="p-4 w-full flex justify-between items-center cursor-pointer hover:bg-zinc-800/50 transition md:rounded-t-2xl" onclick="toggleTicket()">
             <div class="flex items-center space-x-4">
@@ -439,18 +433,17 @@
     </div>
 
     <script>
-        const CACHE_VERSION = "v55"; // Réutilise le cache courses PMU déjà téléchargé
-        const STATS_VERSION = "v61"; // Conserve vos réglages et historiques existants
+        const CACHE_VERSION = "v55";
+        const STATS_VERSION = "v61";
         
         let currentDisciplineMode = 'TROT';
 
-        // PARAMÈTRES MODIFIABLES INDÉPENDAMMENT POUR 100% TROT ET TOUTES COURSES
         let STAKE_BASE = 8.0;
         let STAKE_PEPITE = 2.0;
-        let MAX_UNIT_STAKE = 0;          // 0 = sans limite ; sinon plafonne la mise unitaire sur une course
-        let MAX_DAILY_VOLUME = 0;        // 0 = sans limite ; sinon limite le volume cumulé joué par jour
-        let DAILY_STOP_WIN = 50.0;       // 0 = sans limite ; sinon bloque et plafonne les gains Base dès ce gain net
-        let DAILY_STOP_WIN_PEPITE = 0;   // 0 = sans limite ; sinon bloque et plafonne les gains Pépite dès ce gain net
+        let MAX_UNIT_STAKE = 0;
+        let MAX_DAILY_VOLUME = 0;
+        let DAILY_STOP_WIN = 50.0;
+        let DAILY_STOP_WIN_PEPITE = 0;
 
         const BASE_STAKE = 2.0;
 
@@ -499,7 +492,7 @@
 
         function updateStrategyLabelsUI() {
             let mLbl = getModeLabel();
-            let capTxt = MAX_UNIT_STAKE > 0 ? `Max/c ${MAX_UNIT_STAKE}€` : 'Mise libre';
+            let capTxt = MAX_UNIT_STAKE > 0 ? `Max/c ${MAX_UNIT_STAKE}€` : 'Max 3x mise';
             let volTxt = MAX_DAILY_VOLUME > 0 ? `Vol. max ${MAX_DAILY_VOLUME}€/j` : 'Volume libre';
             let baseSwTxt = DAILY_STOP_WIN > 0 ? `Base +${DAILY_STOP_WIN}€` : 'Base libre';
             let pepSwTxt = DAILY_STOP_WIN_PEPITE > 0 ? `Pép. +${DAILY_STOP_WIN_PEPITE}€` : 'Pép. libre';
@@ -508,7 +501,7 @@
             if (mb) mb.textContent = mLbl;
 
             document.getElementById('badgeBaseStake').textContent = `FAVORI PLACÉ (${STAKE_BASE}€)`;
-            document.getElementById('badgePepiteStake').textContent = `PÉPITE ADOUCIE (${STAKE_PEPITE}€)`;
+            document.getElementById('badgePepiteStake').textContent = `PÉPITE PLAFONNÉE (${STAKE_PEPITE}€)`;
             document.getElementById('top1TitleLabel').textContent = `Favori Base (${STAKE_BASE}€)`;
             document.getElementById('top2TitleLabel').textContent = `Pépite / Coup de Cœur (${STAKE_PEPITE}€)`;
             document.getElementById('investBaseTitle').textContent = `Investissement Base (${STAKE_BASE}€ • ${volTxt})`;
@@ -550,7 +543,6 @@
             calculateDailyStats(false);
         }
 
-        // BOUTON VIDER À LA DEMANDE POUR L'HISTORIQUE SEMAINE / MOIS / ANNÉE
         function clearHistoryStats() {
             if (isSyncingPeriod) cancelSyncFlag = true;
             let statsPrefix = `pmu_stats_unified_${STATS_VERSION}_${currentDisciplineMode}_`;
@@ -1754,30 +1746,30 @@
             return hasRealPaidPlaceReport;
         }
 
-        // FORMULE ADOUCIE (V65) : RATTRAPAGE PROGRESSIF PAR PALIERS
+        // NOUVELLE FORMULE V66 : RATTRAPAGE 50% PLAFONNÉ À 3X LA MISE DE BASE
         function computeSmartStake(deficitSerie, baseStakeVal = STAKE_BASE) {
+            let maxDefaultCap = baseStakeVal * 3;
             if (deficitSerie <= 0) return applyUnitCap(baseStakeVal);
-            let ratio = 0.65;
-            if (deficitSerie <= baseStakeVal * 2) ratio = 1.15;
-            else if (deficitSerie <= baseStakeVal * 6) ratio = 0.95;
-            else if (deficitSerie <= baseStakeVal * 15) ratio = 0.80;
-
-            let stake = Math.ceil((deficitSerie * ratio) + baseStakeVal);
-            return applyUnitCap(Math.max(baseStakeVal + 1, stake));
+            let target = baseStakeVal + (deficitSerie * 0.5);
+            let bounded = Math.min(maxDefaultCap, Math.ceil(target));
+            return applyUnitCap(Math.max(baseStakeVal, bounded));
         }
 
         function computePepiteSmartStake(deficitSerie, baseStakeVal = STAKE_PEPITE) {
+            let maxDefaultCap = baseStakeVal * 3;
             if (deficitSerie <= 0) return applyUnitCap(baseStakeVal);
-            let stake = Math.ceil((deficitSerie * 0.35) + baseStakeVal);
-            return applyUnitCap(Math.max(baseStakeVal, stake));
+            let target = baseStakeVal + (deficitSerie * 0.5);
+            let bounded = Math.min(maxDefaultCap, Math.ceil(target));
+            return applyUnitCap(Math.max(baseStakeVal, bounded));
         }
 
         function computePepiteNextMartStake(currentStake) {
+            let maxDefaultCap = STAKE_PEPITE * 4;
             let next = Math.ceil(currentStake * 1.4);
-            return applyUnitCap(next <= currentStake ? currentStake + 1 : next);
+            let bounded = Math.min(maxDefaultCap, next <= currentStake ? currentStake + 1 : next);
+            return applyUnitCap(bounded);
         }
 
-        // PLAFONDS DE GAINS INDÉPENDANTS POUR LA BASE ET LA PÉPITE
         function getStopWinFlags(profitBaseMart, profitPepMart, profitBaseProp, profitPepProp) {
             return {
                 stopBaseMart: DAILY_STOP_WIN > 0 && profitBaseMart >= DAILY_STOP_WIN,
@@ -1787,7 +1779,6 @@
             };
         }
 
-        // Plafonne strictement un gain net positif au seuil max fixé
         function capProfitAtLimit(currentProfit, capLimit) {
             if (capLimit > 0 && currentProfit > capLimit) {
                 return capLimit;
@@ -2505,7 +2496,7 @@
                                 currentMartStakeBase = STAKE_BASE;
                             } else {
                                 totalProfitBaseMart -= martStakeB;
-                                currentMartStakeBase = applyUnitCap(martStakeB * 2);
+                                currentMartStakeBase = applyUnitCap(Math.min(STAKE_BASE * 4, martStakeB * 2));
                             }
                         }
                     }
@@ -2702,7 +2693,6 @@
                     let baseAuditHtml = '-';
                     let pepAuditHtml = '-';
 
-                    // 1. BASE PLACÉ
                     if (baseH) {
                         let gPla = extractGainFromRapports(raceData.rapportsList, baseH.num, 'PLACE');
 
@@ -2718,7 +2708,7 @@
                                     currentMartStakeBase = STAKE_BASE;
                                 } else {
                                     totalProfitBaseMart -= martStakeB;
-                                    currentMartStakeBase = applyUnitCap(martStakeB * 2);
+                                    currentMartStakeBase = applyUnitCap(Math.min(STAKE_BASE * 4, martStakeB * 2));
                                 }
                             }
                         }
@@ -2750,7 +2740,6 @@
                         }
                     }
 
-                    // 2. PÉPITE PLACÉ (AVEC PLAFOND GAINS PÉPITE STRICT ET ARRÊT IMMÉDIAT)
                     if (nuggetH) {
                         let gPla = extractGainFromRapports(raceData.rapportsList, nuggetH.num, 'PLACE');
 
