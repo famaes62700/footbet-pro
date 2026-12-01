@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Turf - V64 Plafond Gains Pépite Strict & Calcul Année</title>
+    <title>Turf - V65 Formule Adoucie & Plafonds Gains Base/Pépite</title>
     
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -27,7 +27,7 @@
         <div class="max-w-3xl mx-auto flex justify-between items-center">
             <div class="flex items-center space-x-2">
                 <h1 class="text-base sm:text-lg font-black uppercase tracking-wider text-amber-400 flex items-center bg-zinc-800/80 px-3 py-1.5 rounded-xl border border-zinc-700">
-                    <i class="fa-solid fa-horse-head mr-2 text-amber-500"></i><span class="hidden sm:inline">Turf</span> <span class="text-[10px] ml-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.5 rounded font-bold">V64</span>
+                    <i class="fa-solid fa-horse-head mr-2 text-amber-500"></i><span class="hidden sm:inline">Turf</span> <span class="text-[10px] ml-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.5 rounded font-bold">V65</span>
                 </h1>
                 <input type="date" id="raceDate" class="bg-zinc-800 text-white text-[11px] sm:text-xs px-2.5 py-1.5 rounded-xl border border-zinc-700 cursor-pointer focus:outline-none focus:border-amber-500 shadow" onchange="onDateChange()">
             </div>
@@ -242,7 +242,7 @@
                             <span id="gainBaseMart" class="font-bold text-cyan-300 mt-0.5">0.00 €</span>
                         </div>
                         <div class="bg-zinc-900/60 p-2 rounded border border-emerald-500/30 text-center flex flex-col justify-center shadow-inner">
-                            <span class="text-[8px] text-emerald-400 block uppercase font-bold">Placé (Prop. Auto)</span>
+                            <span class="text-[8px] text-emerald-400 block uppercase font-bold">Placé (Prop. Doux)</span>
                             <span id="statBasePla" class="text-[9px] text-emerald-500/70 font-bold my-0.5">0 / 0</span>
                             <span id="gainBasePla" class="font-bold text-emerald-400 mt-0.5">0.00 €</span>
                         </div>
@@ -259,7 +259,7 @@
                             <span id="gainPepiteMart" class="font-bold text-yellow-300 mt-0.5">0.00 €</span>
                         </div>
                         <div class="bg-zinc-900/60 p-2 rounded border border-amber-500/30 text-center flex flex-col justify-center shadow-inner">
-                            <span class="text-[8px] text-amber-400 block uppercase font-bold">Placé (Prop. x0.55)</span>
+                            <span class="text-[8px] text-amber-400 block uppercase font-bold">Placé (Prop. x0.35)</span>
                             <span id="statPepitePla" class="text-[9px] text-amber-500/70 font-bold my-0.5">0 / 0</span>
                             <span id="gainPepitePla" class="font-bold text-amber-400 mt-0.5">0.00 €</span>
                         </div>
@@ -1754,23 +1754,22 @@
             return hasRealPaidPlaceReport;
         }
 
-        // RATTRAPAGES AUTOMATIQUES
+        // FORMULE ADOUCIE (V65) : RATTRAPAGE PROGRESSIF PAR PALIERS
         function computeSmartStake(deficitSerie, baseStakeVal = STAKE_BASE) {
             if (deficitSerie <= 0) return applyUnitCap(baseStakeVal);
-            let mult = 1.05;
-            if (deficitSerie <= baseStakeVal * 1.5) mult = 1.65;
-            else if (deficitSerie <= baseStakeVal * 5) mult = 1.50;
-            else if (deficitSerie <= baseStakeVal * 15) mult = 1.35;
-            else if (deficitSerie <= baseStakeVal * 35) mult = 1.20;
+            let ratio = 0.65;
+            if (deficitSerie <= baseStakeVal * 2) ratio = 1.15;
+            else if (deficitSerie <= baseStakeVal * 6) ratio = 0.95;
+            else if (deficitSerie <= baseStakeVal * 15) ratio = 0.80;
 
-            let stake = Math.ceil((deficitSerie * mult) + baseStakeVal);
-            return applyUnitCap(Math.max(baseStakeVal + 2, stake));
+            let stake = Math.ceil((deficitSerie * ratio) + baseStakeVal);
+            return applyUnitCap(Math.max(baseStakeVal + 1, stake));
         }
 
         function computePepiteSmartStake(deficitSerie, baseStakeVal = STAKE_PEPITE) {
             if (deficitSerie <= 0) return applyUnitCap(baseStakeVal);
-            let stake = Math.ceil((deficitSerie * 0.55) + baseStakeVal);
-            return applyUnitCap(Math.max(baseStakeVal + 1, stake));
+            let stake = Math.ceil((deficitSerie * 0.35) + baseStakeVal);
+            return applyUnitCap(Math.max(baseStakeVal, stake));
         }
 
         function computePepiteNextMartStake(currentStake) {
@@ -1788,7 +1787,7 @@
             };
         }
 
-        // Plafonne strictement un gain net positif au seuil max fixé (ex: +6.80€ plafonné à +5.00€)
+        // Plafonne strictement un gain net positif au seuil max fixé
         function capProfitAtLimit(currentProfit, capLimit) {
             if (capLimit > 0 && currentProfit > capLimit) {
                 return capLimit;
