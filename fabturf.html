@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Turf - V63 Plafond Gains Pépite & Calcul Année</title>
+    <title>Turf - V63 Modes Trot / Trot, Plat & Obstacle / Plat & Obstacle</title>
     
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -59,14 +59,17 @@
 
     <main class="flex-grow max-w-3xl w-full mx-auto p-4 space-y-4">
         
-        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-2 flex items-center justify-between text-xs">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span class="text-zinc-400 font-bold ml-2"><i class="fa-solid fa-filter mr-1.5 text-amber-400"></i> Mode :</span>
-            <div class="flex space-x-2">
+            <div class="flex flex-wrap gap-1.5">
                 <button id="btnFilterTrot" onclick="setDisciplineMode('TROT')" class="bg-amber-500 text-zinc-950 px-3 py-1.5 rounded-lg font-black transition shadow cursor-pointer">
-                    100% Trot
+                    Trot
                 </button>
-                <button id="btnFilterAll" onclick="setDisciplineMode('ALL')" class="bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">
-                    Toutes Courses (Monde)
+                <button id="btnFilterTrotPlatObstacle" onclick="setDisciplineMode('TROT_PLAT_OBSTACLE')" class="bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">
+                    Trot, Plat &amp; Obstacle
+                </button>
+                <button id="btnFilterPlatObstacle" onclick="setDisciplineMode('PLAT_OBSTACLE')" class="bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">
+                    Plat &amp; Obstacle
                 </button>
             </div>
         </div>
@@ -88,7 +91,7 @@
         <div id="historyBlock" style="display: none;" class="bg-zinc-900 border border-emerald-500/40 rounded-2xl p-4 shadow-xl mb-2 space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-800 pb-2.5">
                 <h2 class="text-xs font-bold uppercase text-zinc-200 tracking-wider flex items-center">
-                    <i class="fa-solid fa-vault mr-1.5 text-emerald-400"></i> Vos Gains Cumulés (<span id="histModeLabel" class="text-amber-400 ml-1">100% Trot</span>)
+                    <i class="fa-solid fa-vault mr-1.5 text-emerald-400"></i> Vos Gains Cumulés (<span id="histModeLabel" class="text-amber-400 ml-1">Trot</span>)
                 </h2>
                 <div class="flex flex-wrap items-center gap-1.5">
                     <button id="btnSyncWeek" onclick="syncPeriodHistory('WEEK')" class="bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 px-2 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer flex items-center">
@@ -150,7 +153,7 @@
             <div class="flex flex-wrap justify-between items-center gap-2">
                 <h2 class="text-[11px] font-bold uppercase text-emerald-400 tracking-wider flex items-center">
                     <i class="fa-solid fa-sliders mr-1.5"></i> Mes Mises, Volume &amp; Plafonds
-                    <span id="settingsModeBadge" class="ml-2 text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded font-bold normal-case">100% Trot</span>
+                    <span id="settingsModeBadge" class="ml-2 text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded font-bold normal-case">Trot</span>
                 </h2>
                 <button onclick="applyStrategySettings()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black uppercase px-3 py-1 rounded-lg shadow transition cursor-pointer">
                     Recalculer
@@ -188,7 +191,7 @@
             <div class="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-800 pb-2">
                 <div>
                     <h2 class="text-xs font-bold uppercase text-amber-400 tracking-wider">Bilan du Jour (Vrais Rapports PMU • Hors Annulées)</h2>
-                    <p id="bilanSubtitle" class="text-[10px] text-zinc-400">Stop-Win Base +50€ • Pép. sans plafond • Mises &amp; Volume sans plafond</p>
+                    <p id="bilanSubtitle" class="text-[10px] text-zinc-400">Base +50€ • Pép. sans plafond • Mises &amp; Volume sans plafond</p>
                     <p id="scanDetailLine" class="text-[10px] text-zinc-400 font-mono mt-0.5">Chargées: 0 | Jouées Base: 0 | Jouées Pépite: 0</p>
                 </div>
                 <div class="flex items-center space-x-1.5">
@@ -374,7 +377,7 @@
     </main>
 
     <!-- TICKET FLOTTANT POUR LES PARIS MANUELS -->
-    <div id="betSlipBar" class="hidden fixed bottom-0 left-0 right-0 md:left-auto md:right-8 md:bottom-8 md:w-[400px] md:rounded-2xl z-50 bg-zinc-900 border-t-2 md:border-2 border-emerald-500 shadow-[0_-10px_40px_rgba(0,0,0,9)] flex-col max-h-[85vh] md:max-h-[75vh] transition-all duration-300">
+    <div id="betSlipBar" class="hidden fixed bottom-0 left-0 right-0 md:left-auto md:right-8 md:bottom-8 md:w-[400px] md:rounded-2xl z-50 bg-zinc-900 border-t-2 md:border-2 border-emerald-500 shadow-[0_-10px_40px_rgba(0,0,0,0.9)] flex-col max-h-[85vh] md:max-h-[75vh] transition-all duration-300">
         <div class="p-4 w-full flex justify-between items-center cursor-pointer hover:bg-zinc-800/50 transition md:rounded-t-2xl" onclick="toggleTicket()">
             <div class="flex items-center space-x-4">
                 <div class="relative">
@@ -439,18 +442,18 @@
     </div>
 
     <script>
-        const CACHE_VERSION = "v55"; // Réutilise le cache courses PMU déjà téléchargé
-        const STATS_VERSION = "v61"; // Conserve vos réglages et historiques existants
+        const CACHE_VERSION = "v55";
+        const STATS_VERSION = "v61";
         
+        // 3 Modes : 'TROT', 'TROT_PLAT_OBSTACLE', 'PLAT_OBSTACLE'
         let currentDisciplineMode = 'TROT';
 
-        // PARAMÈTRES MODIFIABLES INDÉPENDAMMENT POUR 100% TROT ET TOUTES COURSES
         let STAKE_BASE = 8.0;
         let STAKE_PEPITE = 2.0;
-        let MAX_UNIT_STAKE = 0;          // 0 = sans limite ; sinon plafonne la mise unitaire sur une course
-        let MAX_DAILY_VOLUME = 0;        // 0 = sans limite ; sinon limite le volume cumulé joué par jour
-        let DAILY_STOP_WIN = 50.0;       // 0 = sans limite ; sinon stop UNIQUEMENT la Base dès ce gain net
-        let DAILY_STOP_WIN_PEPITE = 0;   // 0 = sans limite ; sinon stop UNIQUEMENT la Pépite dès ce gain net
+        let MAX_UNIT_STAKE = 0;
+        let MAX_DAILY_VOLUME = 0;
+        let DAILY_STOP_WIN = 50.0;
+        let DAILY_STOP_WIN_PEPITE = 0;
 
         const BASE_STAKE = 2.0;
 
@@ -460,7 +463,41 @@
         let stopWinToastShownForDate = {};
 
         function getModeLabel() {
-            return currentDisciplineMode === 'TROT' ? '100% Trot' : 'Toutes Courses';
+            if (currentDisciplineMode === 'TROT') return 'Trot';
+            if (currentDisciplineMode === 'TROT_PLAT_OBSTACLE') return 'Trot, Plat & Obstacle';
+            if (currentDisciplineMode === 'PLAT_OBSTACLE') return 'Plat & Obstacle';
+            return 'Trot';
+        }
+
+        function classifyRaceDiscipline(course) {
+            let d = String(course.discipline || '').toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            let s = String(course.specialite || '').toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            let combined = `${d} ${s}`;
+
+            if (combined.includes('TROT') || combined.includes('ATTEL') || combined.includes('MONTE')) {
+                return 'TROT';
+            }
+            if (combined.includes('PLAT')) {
+                return 'PLAT';
+            }
+            if (combined.includes('HAIE') || combined.includes('STEEPLE') || combined.includes('OBST') || combined.includes('CROSS')) {
+                return 'OBSTACLE';
+            }
+            return 'OTHER';
+        }
+
+        function isTargetDisciplineRace(course) {
+            let cat = classifyRaceDiscipline(course);
+            if (currentDisciplineMode === 'TROT') {
+                return cat === 'TROT';
+            }
+            if (currentDisciplineMode === 'TROT_PLAT_OBSTACLE') {
+                return cat === 'TROT' || cat === 'PLAT' || cat === 'OBSTACLE' || cat === 'OTHER';
+            }
+            if (currentDisciplineMode === 'PLAT_OBSTACLE') {
+                return cat === 'PLAT' || cat === 'OBSTACLE';
+            }
+            return cat === 'TROT';
         }
 
         function loadStrategySettings() {
@@ -474,6 +511,9 @@
             try {
                 let modeKey = `fabturf_${STATS_VERSION}_settings_${currentDisciplineMode}`;
                 let raw = localStorage.getItem(modeKey);
+                if (!raw && currentDisciplineMode === 'TROT_PLAT_OBSTACLE') {
+                    raw = localStorage.getItem(`fabturf_${STATS_VERSION}_settings_ALL`);
+                }
                 if (!raw && currentDisciplineMode === 'TROT') {
                     raw = localStorage.getItem('fabturf_v60_settings')
                        || localStorage.getItem('fabturf_v59_settings')
@@ -550,7 +590,6 @@
             calculateDailyStats(false);
         }
 
-        // BOUTON VIDER À LA DEMANDE POUR L'HISTORIQUE SEMAINE / MOIS / ANNÉE
         function clearHistoryStats() {
             if (isSyncingPeriod) cancelSyncFlag = true;
             let statsPrefix = `pmu_stats_unified_${STATS_VERSION}_${currentDisciplineMode}_`;
@@ -835,21 +874,16 @@
 
         function setDisciplineMode(mode) {
             currentDisciplineMode = mode;
-            let btnTrot = document.getElementById('btnFilterTrot');
-            let btnAll = document.getElementById('btnFilterAll');
-            let histLabel = document.getElementById('histModeLabel');
+            const activeClass = "bg-amber-500 text-zinc-950 px-3 py-1.5 rounded-lg font-black transition shadow cursor-pointer";
+            const inactiveClass = "bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer";
 
-            if (mode === 'TROT') {
-                btnTrot.className = "bg-amber-500 text-zinc-950 px-3 py-1.5 rounded-lg font-black transition shadow cursor-pointer";
-                btnAll.className = "bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer";
-                if (histLabel) histLabel.textContent = "100% Trot";
-                showToast("Mode 100% Trot activé");
-            } else {
-                btnAll.className = "bg-amber-500 text-zinc-950 px-3 py-1.5 rounded-lg font-black transition shadow cursor-pointer";
-                btnTrot.className = "bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer";
-                if (histLabel) histLabel.textContent = "Toutes Courses";
-                showToast("Mode Toutes Courses activé");
-            }
+            document.getElementById('btnFilterTrot').className = (mode === 'TROT') ? activeClass : inactiveClass;
+            document.getElementById('btnFilterTrotPlatObstacle').className = (mode === 'TROT_PLAT_OBSTACLE') ? activeClass : inactiveClass;
+            document.getElementById('btnFilterPlatObstacle').className = (mode === 'PLAT_OBSTACLE') ? activeClass : inactiveClass;
+
+            let histLabel = document.getElementById('histModeLabel');
+            if (histLabel) histLabel.textContent = getModeLabel();
+            showToast(`Mode ${getModeLabel()} activé`);
 
             loadStrategySettings();
 
@@ -1023,16 +1057,6 @@
             if (!isSyncingPeriod) calculateDailyStats(true);
             checkStartAlarm();
         }, 10000);
-
-        function isTargetDisciplineRace(course) {
-            let d = String(course.discipline || '').toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            let s = String(course.specialite || '').toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            if (currentDisciplineMode === 'TROT') {
-                return d.includes('TROT') || d.includes('ATTEL') || d.includes('MONTE') || 
-                       s.includes('TROT') || s.includes('ATTEL') || s.includes('MONTE');
-            }
-            return true; 
-        }
 
         function toggleHistoryStats() {
             let historyBlock = document.getElementById('historyBlock');
@@ -1754,7 +1778,7 @@
             return hasRealPaidPlaceReport;
         }
 
-        // RATTRAPAGES AUTOMATIQUES
+        // RATTRAPAGES AUTOMATIQUES V63
         function computeSmartStake(deficitSerie, baseStakeVal = STAKE_BASE) {
             if (deficitSerie <= 0) return applyUnitCap(baseStakeVal);
             let mult = 1.05;
@@ -1778,7 +1802,6 @@
             return applyUnitCap(next <= currentStake ? currentStake + 1 : next);
         }
 
-        // PLAFONDS DE GAINS INDÉPENDANTS POUR LA BASE ET LA PÉPITE
         function getStopWinFlags(profitBaseMart, profitPepMart, profitBaseProp, profitPepProp) {
             return {
                 stopBaseMart: DAILY_STOP_WIN > 0 && profitBaseMart >= DAILY_STOP_WIN,
@@ -2187,6 +2210,9 @@
             let ddmmyyyy = `${String(d.getDate()).padStart(2, '0')}${String(d.getMonth()+1).padStart(2, '0')}${d.getFullYear()}`;
             let key = `pmu_stats_unified_${STATS_VERSION}_${currentDisciplineMode}_${ddmmyyyy}`;
             let saved = localStorage.getItem(key);
+            if (!saved && currentDisciplineMode === 'TROT_PLAT_OBSTACLE') {
+                saved = localStorage.getItem(`pmu_stats_unified_${STATS_VERSION}_ALL_${ddmmyyyy}`);
+            }
             if (saved) {
                 try {
                     let parsed = JSON.parse(saved);
@@ -2743,7 +2769,7 @@
                         }
                     }
 
-                    // 2. PÉPITE PLACÉ (AVEC PLAFOND GAINS PÉPITE INDÉPENDANT)
+                    // 2. PÉPITE PLACÉ
                     if (nuggetH) {
                         let gPla = extractGainFromRapports(raceData.rapportsList, nuggetH.num, 'PLACE');
 
