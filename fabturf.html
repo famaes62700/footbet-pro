@@ -98,7 +98,6 @@
             </div>
         </div>
 
-        <!-- HISTORIQUE CUMULÉ : SEMAINE, MOIS, ANNÉE & BOUTON VIDER À LA DEMANDE -->
         <div id="historyBlock" style="display: none;" class="bg-zinc-900 border border-emerald-500/40 rounded-2xl p-4 shadow-xl mb-2 space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-800 pb-2.5">
                 <h2 class="text-xs font-bold uppercase text-zinc-200 tracking-wider flex items-center">
@@ -159,7 +158,6 @@
             </div>
         </div>
 
-        <!-- RÉGLAGES PAR MODE : MISES, VOLUME MAX & PLAFONDS BASE ET PÉPITE -->
         <div class="bg-zinc-900 border border-emerald-500/40 rounded-2xl p-3.5 shadow-xl space-y-2.5">
             <div class="flex flex-wrap justify-between items-center gap-2">
                 <h2 class="text-[11px] font-bold uppercase text-emerald-400 tracking-wider flex items-center">
@@ -213,7 +211,6 @@
                 </div>
             </div>
 
-            <!-- CUMUL TOTAL NET BASE + PÉPITE (INFORMATIF) -->
             <div class="grid grid-cols-2 gap-2.5 bg-zinc-950/90 border border-emerald-500/30 rounded-xl p-2.5 text-xs">
                 <div class="flex justify-between items-center px-2 border-r border-zinc-800">
                     <span class="text-[10px] uppercase font-bold text-cyan-400">Cumul Net Mart.</span>
@@ -225,12 +222,10 @@
                 </div>
             </div>
 
-            <!-- BANDEAU STOP-WIN BASE / PÉPITE / VOLUME MAX ATTEINT -->
             <div id="stopReasonBanner" style="display: none;" class="bg-emerald-950/70 border border-emerald-500/50 text-emerald-200 text-[11px] px-3 py-2 rounded-xl flex justify-between items-center font-semibold">
                 <span id="stopReasonText"></span>
             </div>
 
-            <!-- JOURNAL AUDIT COMPLET -->
             <div id="auditLogContainer" style="display: none;" class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 max-h-72 overflow-y-auto text-[10px] font-mono">
                 <table class="w-full text-left">
                     <thead>
@@ -387,7 +382,6 @@
         </div>
     </main>
 
-    <!-- TICKET FLOTTANT POUR LES PARIS MANUELS -->
     <div id="betSlipBar" class="hidden fixed bottom-0 left-0 right-0 md:left-auto md:right-8 md:bottom-8 md:w-[400px] md:rounded-2xl z-50 bg-zinc-900 border-t-2 md:border-2 border-emerald-500 shadow-[0_-10px_40px_rgba(0,0,0,0.9)] flex-col max-h-[85vh] md:max-h-[75vh] transition-all duration-300">
         <div class="p-4 w-full flex justify-between items-center cursor-pointer hover:bg-zinc-800/50 transition md:rounded-t-2xl" onclick="toggleTicket()">
             <div class="flex items-center space-x-4">
@@ -456,9 +450,7 @@
         const CACHE_VERSION = "v55";
         const STATS_VERSION = "v61";
         
-        // 3 Modes : 'TROT', 'TROT_PLAT_OBSTACLE', 'PLAT_OBSTACLE'
         let currentDisciplineMode = 'TROT';
-        // Zone géographique : 'FR' (France uniquement) ou 'WORLD' (Toutes courses Monde)
         let currentRegionMode = 'FR';
 
         let STAKE_BASE = 8.0;
@@ -489,13 +481,36 @@
 
         function isFrenchMeeting(meeting) {
             if (!meeting || typeof meeting !== 'object') return false;
-            let codePays = String(meeting.codePays || meeting.hippodrome?.codePays || '').trim().toUpperCase();
+            let rawCode = meeting.codePays ?? meeting.hippodrome?.codePays ?? meeting.pays?.code ?? '';
+            let codePays = String(rawCode).trim().toUpperCase();
             if (codePays === 'FR' || codePays === 'FRA') return true;
-            if (codePays && codePays !== 'FR' && codePays !== 'FRA') return false;
+            if (codePays.length > 0) return false;
 
-            let hipName = String(meeting.hippodrome?.libelleLong || meeting.hippodrome?.libelleCourt || meeting.hippodrome?.nom || '').toUpperCase();
-            let foreignHints = ['VINCENNES' === '' ? '' : 'BELGI', 'SUEDE', 'NORVEG', 'DANEMARK', 'ALLEMAGN', 'ITALI', 'ESPAGn', 'ROYAUME-UNI', 'IRLANDE', 'ETATS-UNIS', 'USA', 'AUSTRAL', 'NOUVELLE-ZELANDE', 'AFRIQUE DU SUD', 'JAPON', 'EMIRATS', 'DUBAI', 'HONG KONG', 'SUISSE'];
-            return !foreignHints.some(h => h && hipName.includes(h));
+            let hipName = String(meeting.hippodrome?.libelleLong || meeting.hippodrome?.libelleCourt || meeting.hippodrome?.nom || '').trim().toUpperCase();
+            if (!hipName) return false;
+
+            const frenchTracks = [
+                'VINCENNES', 'ENGHIEN', 'LONGCHAMP', 'PARISLONGCHAMP', 'CHANTILLY', 'AUTEUIL',
+                'SAINT-CLOUD', 'MAISONS-LAFFITTE', 'DEAUVILLE', 'CABOURG', 'CAEN', 'ARGENTAN',
+                'LISIEUX', 'VIRE', 'GRAIGNES', 'CHERBOURG', 'LAVAL', 'LE MANS', 'NANTES',
+                'ANGERS', 'CHOLET', 'PORNICHET', 'MACHECOUL', 'SABLE-SUR-SARTHE', 'CRAON',
+                'CHATEAUBRIANT', 'RENNES', 'SAINT-MALO', 'VITRE', 'MAURE-DE-BRETAGNE', 'PONTCHATEAU',
+                'BORDEAUX', 'LA TESTE', 'DAX', 'PAU', 'MONT-DE-MARSAN', 'AGEN', 'TOULOUSE',
+                'BEAUMONT-DE-LOMAGNE', 'TARBES', 'BIARRITZ', 'LANNEMEZAN', 'VICHY', 'MOULINS',
+                'LYON-PARILLY', 'LYON-LA SOIE', 'FEURS', 'SAINT-GALMIER', 'CLERMONT-FERRAND',
+                'MARSEILLE-BORELY', 'PONT-DE-VIVAUX', 'CAGNES-SUR-MER', 'HYERES', 'SALON-DE-PROVENCE',
+                'CARPENTRAS', 'AVIGNON', 'CAVAILLON', 'NANCY', 'STRASBOURG', 'REIMS', 'AMIENS',
+                'COMPIEGNE', 'FONTAINEBLEAU', 'RAMBOUILLET', 'ARGENTEUIL', 'CROIX-DE-NORD',
+                'LE CROISE-LAROCHE', 'ARRAS', 'ABBEVILLE', 'DIEPPE', 'CLAIREFONTAINE', 'LA CAPELLE',
+                'MAUQUENCHY', 'BERNAY', 'ALENCON', 'FLERS', 'BAGNOLES-DE-L\'ORNE', 'GRANVILLE',
+                'AVRANCHES', 'PONTIVY', 'SAINT-BRIEUC', 'DINAN', 'CORLAY', 'GOUAREC', 'MONTMIRAIL',
+                'ROYAN', 'SAINTES', 'POMPADOUR', 'LIMOGES', 'AURILLAC', 'MONTLUCON', 'CHATILLON',
+                'PARAY-LE-MONIAL', 'MACON', 'CHALON-SUR-SAONE', 'DIJON', 'AUTUN', 'BEAUNE',
+                'GARCHIZY', 'COSNE-SUR-LOIRE', 'MOULINS-ENGILBERT', 'SAUMUR', 'SEGRE', 'BAUGE',
+                'CARENTAN', 'SAINT-LO', 'SAINT-PIERRE-SUR-DIVES', 'L\'AIGLE', 'MESLAY-DU-MAINE',
+                'REDON', 'PLOUESCAT', 'CARHAIX', 'QUIMPER', 'LANDIVISIAU', 'MORLAIX', 'LAMBALLE'
+            ];
+            return frenchTracks.some(track => hipName.includes(track));
         }
 
         function isTargetRegionMeeting(meeting) {
@@ -544,8 +559,10 @@
 
             try {
                 let scopedKey = `fabturf_${STATS_VERSION}_settings_${getScopeKey()}`;
-                let legacyModeKey = `fabturf_${STATS_VERSION}_settings_${currentDisciplineMode}`;
-                let raw = localStorage.getItem(scopedKey) || localStorage.getItem(legacyModeKey);
+                let raw = localStorage.getItem(scopedKey);
+                if (!raw && currentRegionMode === 'WORLD') {
+                    raw = localStorage.getItem(`fabturf_${STATS_VERSION}_settings_${currentDisciplineMode}`);
+                }
                 if (!raw && currentDisciplineMode === 'TROT_PLAT_OBSTACLE') {
                     raw = localStorage.getItem(`fabturf_${STATS_VERSION}_settings_ALL`);
                 }
@@ -2780,7 +2797,6 @@
                     let baseAuditHtml = '-';
                     let pepAuditHtml = '-';
 
-                    // 1. BASE PLACÉ
                     if (baseH) {
                         let gPla = extractGainFromRapports(raceData.rapportsList, baseH.num, 'PLACE');
 
@@ -2828,7 +2844,6 @@
                         }
                     }
 
-                    // 2. PÉPITE PLACÉ
                     if (nuggetH) {
                         let gPla = extractGainFromRapports(raceData.rapportsList, nuggetH.num, 'PLACE');
 
@@ -2948,10 +2963,10 @@
                             if (anyBaseStop || anyPepStop) {
                                 stopBanner.className = "bg-emerald-950/70 border border-emerald-500/50 text-emerald-200 text-[11px] px-3 py-2 rounded-xl flex justify-between items-center font-semibold";
                                 let partsMsg = [];
-                                if (postFlags.stopBaseProp) partsMsg.push(`Base Prop. (+${totalProfitBasePla.toFixed(2)}€ / +${DAILY_STOP_WIN}€)`);
-                                if (postFlags.stopBaseMart) partsMsg.push(`Base Mart. (+${totalProfitBaseMart.toFixed(2)}€ / +${DAILY_STOP_WIN}€)`);
-                                if (postFlags.stopPepProp) partsMsg.push(`Pép. Prop. (+${totalProfitPepitePla.toFixed(2)}€ / +${DAILY_STOP_WIN_PEPITE}€)`);
-                                if (postFlags.stopPepMart) partsMsg.push(`Pép. Mart. (+${totalProfitPepiteMart.toFixed(2)}€ / +${DAILY_STOP_WIN_PEPITE}€)`);
+                                if (postFlags.stopBaseProp) partsMsg.push(`Base Prop. (${totalProfitBasePla.toFixed(2)}€ / +${DAILY_STOP_WIN}€)`);
+                                if (postFlags.stopBaseMart) partsMsg.push(`Base Mart. (${totalProfitBaseMart.toFixed(2)}€ / +${DAILY_STOP_WIN}€)`);
+                                if (postFlags.stopPepProp) partsMsg.push(`Pép. Prop. (${totalProfitPepitePla.toFixed(2)}€ / +${DAILY_STOP_WIN_PEPITE}€)`);
+                                if (postFlags.stopPepMart) partsMsg.push(`Pép. Mart. (${totalProfitPepiteMart.toFixed(2)}€ / +${DAILY_STOP_WIN_PEPITE}€)`);
                                 stopText.textContent = `🏆 PLAFOND GAINS ATTEINT (${mLbl}) [${partsMsg.join(' • ')}]`;
                             } else {
                                 stopBanner.className = "bg-purple-950/70 border border-purple-500/50 text-purple-200 text-[11px] px-3 py-2 rounded-xl flex justify-between items-center font-semibold";
