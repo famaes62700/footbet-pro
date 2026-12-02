@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Turf - V63 Modes Trot / Trot, Plat & Obstacle / Plat & Obstacle + Zone France/Monde</title>
+    <title>Turf - V63 Modes Trot / Trot, Plat & Obstacle / Plat & Obstacle + France & Monde</title>
     
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -59,29 +59,40 @@
 
     <main class="flex-grow max-w-3xl w-full mx-auto p-4 space-y-4">
         
-        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex flex-wrap items-center gap-2">
-                <span class="text-zinc-400 font-bold ml-2"><i class="fa-solid fa-filter mr-1.5 text-amber-400"></i> Mode :</span>
-                <div class="flex flex-wrap gap-1.5">
-                    <button id="btnFilterTrot" onclick="setDisciplineMode('TROT')" class="bg-amber-500 text-zinc-950 px-3 py-1.5 rounded-lg font-black transition shadow cursor-pointer">
-                        Trot
-                    </button>
-                    <button id="btnFilterTrotPlatObstacle" onclick="setDisciplineMode('TROT_PLAT_OBSTACLE')" class="bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">
-                        Trot, Plat &amp; Obstacle
-                    </button>
-                    <button id="btnFilterPlatObstacle" onclick="setDisciplineMode('PLAT_OBSTACLE')" class="bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">
-                        Plat &amp; Obstacle
-                    </button>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-zinc-400 font-bold ml-1"><i class="fa-solid fa-filter mr-1.5 text-amber-400"></i> Mode :</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button id="btnFilterTrot" onclick="setDisciplineMode('TROT')" class="bg-amber-500 text-zinc-950 px-3 py-1.5 rounded-lg font-black transition shadow cursor-pointer">
+                            Trot
+                        </button>
+                        <button id="btnFilterTrotPlatObstacle" onclick="setDisciplineMode('TROT_PLAT_OBSTACLE')" class="bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">
+                            Trot, Plat &amp; Obstacle
+                        </button>
+                        <button id="btnFilterPlatObstacle" onclick="setDisciplineMode('PLAT_OBSTACLE')" class="bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">
+                            Plat &amp; Obstacle
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <div class="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-lg border border-zinc-800">
-                <button id="btnZoneFrance" onclick="setRegionMode('FR')" class="bg-emerald-500 text-zinc-950 px-2.5 py-1 rounded-md font-black transition shadow cursor-pointer" title="Uniquement les courses françaises">
-                    🇫🇷 France
-                </button>
-                <button id="btnZoneWorld" onclick="setRegionMode('WORLD')" class="bg-zinc-800 text-zinc-400 hover:text-white px-2.5 py-1 rounded-md font-bold transition cursor-pointer" title="Toutes les courses (Monde)">
-                    🌍 Monde
-                </button>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2">
+                <span class="text-zinc-400 font-bold ml-1"><i class="fa-solid fa-earth-europe mr-1.5 text-emerald-400"></i> Zone :</span>
+                <div class="flex flex-wrap gap-1.5">
+                    <button id="btnZoneFrance" onclick="setRegionMode('FR')" class="bg-emerald-500 text-zinc-950 px-2.5 py-1 rounded-md font-black transition shadow cursor-pointer">
+                        🇫🇷 France
+                    </button>
+                    <button id="btnZoneWorldPlatObs" onclick="setRegionMode('WORLD_PLAT_OBSTACLE')" class="bg-zinc-800 text-zinc-400 hover:text-white px-2.5 py-1 rounded-md font-bold transition cursor-pointer">
+                        🌍 Monde (Plat &amp; Obstacle)
+                    </button>
+                    <button id="btnZoneWorldTrot" onclick="setRegionMode('WORLD_TROT')" class="bg-zinc-800 text-zinc-400 hover:text-white px-2.5 py-1 rounded-md font-bold transition cursor-pointer">
+                        🌍 Monde (Trot)
+                    </button>
+                    <button id="btnZoneWorldAll" onclick="setRegionMode('WORLD_ALL')" class="bg-zinc-800 text-zinc-400 hover:text-white px-2.5 py-1 rounded-md font-bold transition cursor-pointer">
+                        🌍 Monde (Les 3)
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -98,6 +109,7 @@
             </div>
         </div>
 
+        <!-- HISTORIQUE CUMULÉ : SEMAINE, MOIS, ANNÉE & BOUTON VIDER À LA DEMANDE -->
         <div id="historyBlock" style="display: none;" class="bg-zinc-900 border border-emerald-500/40 rounded-2xl p-4 shadow-xl mb-2 space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-800 pb-2.5">
                 <h2 class="text-xs font-bold uppercase text-zinc-200 tracking-wider flex items-center">
@@ -158,6 +170,7 @@
             </div>
         </div>
 
+        <!-- RÉGLAGES PAR MODE : MISES, VOLUME MAX & PLAFONDS BASE ET PÉPITE -->
         <div class="bg-zinc-900 border border-emerald-500/40 rounded-2xl p-3.5 shadow-xl space-y-2.5">
             <div class="flex flex-wrap justify-between items-center gap-2">
                 <h2 class="text-[11px] font-bold uppercase text-emerald-400 tracking-wider flex items-center">
@@ -450,7 +463,9 @@
         const CACHE_VERSION = "v55";
         const STATS_VERSION = "v61";
         
+        // 3 Modes : 'TROT', 'TROT_PLAT_OBSTACLE', 'PLAT_OBSTACLE'
         let currentDisciplineMode = 'TROT';
+        // Zones : 'FR', 'WORLD_PLAT_OBSTACLE', 'WORLD_TROT', 'WORLD_ALL'
         let currentRegionMode = 'FR';
 
         let STAKE_BASE = 8.0;
@@ -471,7 +486,12 @@
             let disc = 'Trot';
             if (currentDisciplineMode === 'TROT_PLAT_OBSTACLE') disc = 'Trot, Plat & Obstacle';
             else if (currentDisciplineMode === 'PLAT_OBSTACLE') disc = 'Plat & Obstacle';
-            let zone = currentRegionMode === 'FR' ? 'France' : 'Monde';
+
+            let zone = 'France';
+            if (currentRegionMode === 'WORLD_PLAT_OBSTACLE') zone = 'Monde • Plat & Obstacle';
+            else if (currentRegionMode === 'WORLD_TROT') zone = 'Monde • Trot';
+            else if (currentRegionMode === 'WORLD_ALL') zone = 'Monde • Les 3';
+
             return `${disc} • ${zone}`;
         }
 
@@ -514,8 +534,8 @@
         }
 
         function isTargetRegionMeeting(meeting) {
-            if (currentRegionMode === 'WORLD') return true;
-            return isFrenchMeeting(meeting);
+            if (currentRegionMode === 'FR') return isFrenchMeeting(meeting);
+            return !isFrenchMeeting(meeting);
         }
 
         function classifyRaceDiscipline(course) {
@@ -537,6 +557,17 @@
 
         function isTargetDisciplineRace(course) {
             let cat = classifyRaceDiscipline(course);
+
+            if (currentRegionMode === 'WORLD_PLAT_OBSTACLE') {
+                return cat === 'PLAT' || cat === 'OBSTACLE';
+            }
+            if (currentRegionMode === 'WORLD_TROT') {
+                return cat === 'TROT';
+            }
+            if (currentRegionMode === 'WORLD_ALL') {
+                return cat === 'TROT' || cat === 'PLAT' || cat === 'OBSTACLE';
+            }
+
             if (currentDisciplineMode === 'TROT') {
                 return cat === 'TROT';
             }
@@ -560,8 +591,9 @@
             try {
                 let scopedKey = `fabturf_${STATS_VERSION}_settings_${getScopeKey()}`;
                 let raw = localStorage.getItem(scopedKey);
-                if (!raw && currentRegionMode === 'WORLD') {
-                    raw = localStorage.getItem(`fabturf_${STATS_VERSION}_settings_${currentDisciplineMode}`);
+                if (!raw && currentRegionMode.startsWith('WORLD')) {
+                    raw = localStorage.getItem(`fabturf_${STATS_VERSION}_settings_${currentDisciplineMode}_WORLD`)
+                       || localStorage.getItem(`fabturf_${STATS_VERSION}_settings_${currentDisciplineMode}`);
                 }
                 if (!raw && currentDisciplineMode === 'TROT_PLAT_OBSTACLE') {
                     raw = localStorage.getItem(`fabturf_${STATS_VERSION}_settings_ALL`);
@@ -936,7 +968,9 @@
             const inactiveZoneClass = "bg-zinc-800 text-zinc-400 hover:text-white px-2.5 py-1 rounded-md font-bold transition cursor-pointer";
 
             document.getElementById('btnZoneFrance').className = (currentRegionMode === 'FR') ? activeZoneClass : inactiveZoneClass;
-            document.getElementById('btnZoneWorld').className = (currentRegionMode === 'WORLD') ? activeZoneClass : inactiveZoneClass;
+            document.getElementById('btnZoneWorldPlatObs').className = (currentRegionMode === 'WORLD_PLAT_OBSTACLE') ? activeZoneClass : inactiveZoneClass;
+            document.getElementById('btnZoneWorldTrot').className = (currentRegionMode === 'WORLD_TROT') ? activeZoneClass : inactiveZoneClass;
+            document.getElementById('btnZoneWorldAll').className = (currentRegionMode === 'WORLD_ALL') ? activeZoneClass : inactiveZoneClass;
 
             let histLabel = document.getElementById('histModeLabel');
             if (histLabel) histLabel.textContent = getModeLabel();
@@ -944,6 +978,9 @@
 
         function setDisciplineMode(mode) {
             currentDisciplineMode = mode;
+            if (currentRegionMode.startsWith('WORLD')) {
+                currentRegionMode = 'FR';
+            }
             updateModeButtonsUI();
             showToast(`Mode ${getModeLabel()} activé`);
 
@@ -959,7 +996,7 @@
         function setRegionMode(region) {
             currentRegionMode = region;
             updateModeButtonsUI();
-            showToast(region === 'FR' ? "Filtre 🇫🇷 Courses Françaises activé" : "Filtre 🌍 Toutes Courses (Monde) activé");
+            showToast(`Filtre ${getModeLabel()} activé`);
 
             loadStrategySettings();
 
@@ -2286,8 +2323,9 @@
             let ddmmyyyy = `${String(d.getDate()).padStart(2, '0')}${String(d.getMonth()+1).padStart(2, '0')}${d.getFullYear()}`;
             let key = `pmu_stats_unified_${STATS_VERSION}_${getScopeKey()}_${ddmmyyyy}`;
             let saved = localStorage.getItem(key);
-            if (!saved && currentRegionMode === 'WORLD') {
-                saved = localStorage.getItem(`pmu_stats_unified_${STATS_VERSION}_${currentDisciplineMode}_${ddmmyyyy}`);
+            if (!saved && currentRegionMode === 'WORLD_ALL') {
+                saved = localStorage.getItem(`pmu_stats_unified_${STATS_VERSION}_${currentDisciplineMode}_WORLD_${ddmmyyyy}`)
+                     || localStorage.getItem(`pmu_stats_unified_${STATS_VERSION}_${currentDisciplineMode}_${ddmmyyyy}`);
             }
             if (saved) {
                 try {
