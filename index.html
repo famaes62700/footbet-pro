@@ -1,37 +1,136 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ValueBet Hub</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ValueBet Hub</title>
+  <style>
+    :root {
+      --bg: #090a0d;
+      --card: #111318;
+      --card-hover: #171a22;
+      --border: #222632;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 42px;
+      letter-spacing: 0.08em;
+    }
+    .header-icon {
+      font-size: 32px;
+      color: #64748b;
+    }
+    .header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .grid {
+      width: 100%;
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 680px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 28px 26px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--text);
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+    .tile:hover {
+      transform: translateY(-2px);
+      background: var(--card-hover);
+    }
+    .tile.turf { border-color: rgba(34, 197, 94, 0.35); }
+    .tile.turf:hover { border-color: rgba(34, 197, 94, 0.75); }
+    .tile.foot { border-color: rgba(59, 130, 246, 0.35); }
+    .tile.foot:hover { border-color: rgba(59, 130, 246, 0.75); }
+    .tile.nfl { border-color: rgba(239, 68, 68, 0.35); }
+    .tile.nfl:hover { border-color: rgba(239, 68, 68, 0.75); }
+    .tile.nba { border-color: rgba(249, 115, 22, 0.35); }
+    .tile.nba:hover { border-color: rgba(249, 115, 22, 0.75); }
+    .tile.casino { border-color: rgba(234, 179, 8, 0.45); }
+    .tile.casino:hover { border-color: rgba(234, 179, 8, 0.9); }
+
+    .tile-icon {
+      font-size: 28px;
+      margin-bottom: 14px;
+      line-height: 1;
+    }
+    .tile-title {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .tile-desc {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
 </head>
-<body class="bg-zinc-950 text-slate-100 min-h-screen p-6 flex flex-col items-center">
-    <div class="max-w-4xl w-full space-y-10 mt-10">
-        <h1 class="text-3xl font-black text-center text-white"><i class="fa-solid fa-layer-group text-zinc-500 mr-3"></i>VALUEBET HUB</h1>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <a href="fabturf.html" class="bg-zinc-900 border border-emerald-500/40 p-6 rounded-2xl hover:-translate-y-1 hover:border-emerald-500 transition-all shadow-lg cursor-pointer">
-                <div class="text-emerald-400 text-3xl mb-3"><i class="fa-solid fa-horse-head"></i></div>
-                <h3 class="text-xl font-bold text-white mb-2">Value Turf</h3>
-                <p class="text-xs text-zinc-400">Scanner PMU, Smart Money et filtres Trot.</p>
-            </a>
-            <a href="footbet.html" class="bg-zinc-900 border border-blue-500/40 p-6 rounded-2xl hover:-translate-y-1 hover:border-blue-500 transition-all shadow-lg cursor-pointer">
-                <div class="text-blue-400 text-3xl mb-3"><i class="fa-solid fa-futbol"></i></div>
-                <h3 class="text-xl font-bold text-white mb-2">FootBet Pro</h3>
-                <p class="text-xs text-zinc-400">Analyse des cotes 1N2 et détection des pépites.</p>
-            </a>
-            <a href="nfl.html" class="bg-zinc-900 border border-red-500/40 p-6 rounded-2xl hover:-translate-y-1 hover:border-red-500 transition-all shadow-lg cursor-pointer">
-                <div class="text-red-400 text-3xl mb-3">🏈</div>
-                <h3 class="text-xl font-bold text-white mb-2">NFLBet Gridiron</h3>
-                <p class="text-xs text-zinc-400">Prédictions football américain ESPN.</p>
-            </a>
-            <a href="nba.html" class="bg-zinc-900 border border-orange-500/40 p-6 rounded-2xl hover:-translate-y-1 hover:border-orange-500 transition-all shadow-lg cursor-pointer">
-                <div class="text-orange-400 text-3xl mb-3"><i class="fa-solid fa-basketball"></i></div>
-                <h3 class="text-xl font-bold text-white mb-2">NBABet Hoops</h3>
-                <p class="text-xs text-zinc-400">Scanner de valeurs basket et totaux.</p>
-            </a>
-        </div>
-    </div>
+<body>
+  <header class="header">
+    <span class="header-icon">❖</span>
+    <h1>VALUEBET HUB</h1>
+  </header>
+
+  <main class="grid">
+    <a class="tile turf" href="fabturf.html">
+      <div class="tile-icon">♞</div>
+      <div class="tile-title">Value Turf</div>
+      <div class="tile-desc">Scanner PMU, Smart Money et filtres Trot.</div>
+    </a>
+
+    <a class="tile foot" href="footbet.html">
+      <div class="tile-icon">⚽</div>
+      <div class="tile-title">FootBet Pro</div>
+      <div class="tile-desc">Analyse des cotes 1N2 et détection des pépites.</div>
+    </a>
+
+    <a class="tile nfl" href="nflbet.html">
+      <div class="tile-icon">🏈</div>
+      <div class="tile-title">NFLBet Gridiron</div>
+      <div class="tile-desc">Prédictions football américain ESPN.</div>
+    </a>
+
+    <a class="tile nba" href="nbabet.html">
+      <div class="tile-icon">🏀</div>
+      <div class="tile-title">NBABet Hoops</div>
+      <div class="tile-desc">Scanner de valeurs basket et totaux.</div>
+    </a>
+
+    <a class="tile casino" href="casino-live.html">
+      <div class="tile-icon">🃏</div>
+      <div class="tile-title">Casino Live</div>
+      <div class="tile-desc">Assistant temps réel &amp; simulateur Blackjack et Poker Texas Hold'em.</div>
+    </a>
+  </main>
 </body>
 </html>
