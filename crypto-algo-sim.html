@@ -255,7 +255,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>📈 CRYPTO ALGO SIMULATOR</span>
-        <span class="badge">Cours Live • Conseil Algo • Ordres &amp; Backtest</span>
+        <span class="badge">Cours Live • Conseil Algo • Sauvegarde Auto</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" onclick="fetchLivePrices()">🔄 Cours Live</button>
@@ -333,7 +333,7 @@
     <!-- ORDRES À PASSER -->
     <div class="card">
       <div class="card-title">
-        <span>📝 Ordres à Passer (Simulation)</span>
+        <span>📝 Ordres à Passer (Simulation sauvegardée)</span>
         <span style="font-size:12px;color:var(--muted);" id="orderFeePreview">Frais estimés : 0.00 €</span>
       </div>
       <div class="grid-4">
@@ -397,19 +397,19 @@
         <div class="help-box">
           <h4 style="color:var(--green);">🟢 Quand passer un ordre d'ACHAT (BUY) ?</h4>
           <ul>
-            <li><strong>Signal Tendance :</strong> l'actif affiche une dynamique haussière propre (ex. +1,2 % à +4 % sur 24h) sans excès vertical, et vous avez du cash disponible.</li>
-            <li><strong>Signal DCA (Repli) :</strong> en cas de baisse modérée (-2 % à -6 %) sur un leader (BTC/ETH), vous achetez par tranches de 10 % à 15 % de votre capital.</li>
-            <li><strong>Ordre Limite :</strong> posez un ordre limite 1,5 % à 2 % sous le cours actuel pour acheter sur un repli plutôt qu'au plus haut.</li>
+            <li><strong>Signal Tendance :</strong> l'actif affiche une dynamique haussière propre (ex. +1,2 % à +5,5 % sur 24h) et vous avez du cash disponible.</li>
+            <li><strong>Signal DCA (Repli) :</strong> sur une baisse modérée (ex. -1,5 % ou moins), vous achetez par tranches pour lisser votre prix moyen.</li>
+            <li><strong>Ordre Limite :</strong> posez un ordre limite sous le cours actuel pour acheter sur un repli plutôt qu'au plus haut.</li>
             <li><strong>Règle d'or :</strong> ne jamais engager plus de 15 % à 20 % du capital sur un seul ordre.</li>
           </ul>
         </div>
         <div class="help-box">
           <h4 style="color:var(--red);">🔴 Quand passer un ordre de VENTE (SELL) ?</h4>
           <ul>
-            <li><strong>Prise de Profit (+8 % à +15 %) :</strong> dès que votre position gagne +8 % (mode Tendance) ou +15 % (mode DCA), vendez 25 % à 50 % (ou la totalité) pour sécuriser le gain en cash.</li>
-            <li><strong>Stop-Loss (-5 %) :</strong> si la position recule de -5 % sous votre prix moyen d'entrée, coupez la position pour protéger le reste du capital.</li>
-            <li><strong>Ordre Limite de vente :</strong> placez directement un ordre limite à <code>Prix d'entrée × 1,08</code> juste après votre achat pour automatiser la sortie.</li>
-            <li><strong>Frais :</strong> évitez les allers-retours pour moins de +1 % de gain, car les frais aller-retour absorbent le bénéfice.</li>
+            <li><strong>Prise de Profit (+8 % à +15 %) :</strong> dès que votre objectif est atteint par rapport au prix d'entrée, vendez pour sécuriser le gain en cash.</li>
+            <li><strong>Stop-Loss (-5 %) :</strong> si la position recule de -5 % sous votre prix moyen d'entrée, coupez pour protéger le reste du capital.</li>
+            <li><strong>Ordre Limite de vente :</strong> placez un ordre limite au-dessus de votre prix d'entrée pour automatiser votre sortie.</li>
+            <li><strong>Frais :</strong> évitez les allers-retours pour moins de +1 % de gain, car les frais réduisent le résultat net.</li>
           </ul>
         </div>
       </div>
@@ -454,6 +454,8 @@
   </a>
 
   <script>
+    const PORTFOLIO_STORAGE_KEY = "crypto_algo_portfolio_v1";
+
     const livePrices = {
       bitcoin: { price: 85000, chg: 1.4, sym: "BTC" },
       ethereum: { price: 3100, chg: 1.8, sym: "ETH" },
@@ -474,6 +476,28 @@
       price: 83500,
       amount: 150
     };
+
+    function savePortfolio() {
+      try {
+        localStorage.setItem(PORTFOLIO_STORAGE_KEY, JSON.stringify(portfolio));
+      } catch (e) {}
+    }
+
+    function loadPortfolio() {
+      try {
+        const raw = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          portfolio = {
+            cash: typeof parsed.cash === "number" ? parsed.cash : 1000,
+            units: Object.assign({ bitcoin: 0, ethereum: 0, solana: 0 }, parsed.units || {}),
+            avgCost: Object.assign({ bitcoin: 0, ethereum: 0, solana: 0 }, parsed.avgCost || {}),
+            fees: typeof parsed.fees === "number" ? parsed.fees : 0,
+            orders: Array.isArray(parsed.orders) ? parsed.orders : []
+          };
+        }
+      } catch (e) {}
+    }
 
     async function fetchLivePrices() {
       const statusEl = document.getElementById("liveStatus");
@@ -549,7 +573,6 @@
       const descEl = document.getElementById("algoAdviceDesc");
       const btnEl = document.getElementById("btnApplyAdvice");
 
-      // 1. Si une position est déjà ouverte sur cet actif : vérifier prise de profit ou stop-loss
       if (heldUnits > 0 && avg > 0) {
         const pnlRatio = (spot - avg) / avg;
         const tpTarget = strat === "trend" ? 0.08 : 0.15;
@@ -572,7 +595,6 @@
           btnEl.style.display = "inline-block";
           return;
         }
-        // Position en cours dans la zone neutre : conseiller un ordre limite de prise de profit
         const targetSellPrice = Number((avg * (1 + tpTarget)).toFixed(2));
         currentAdvice = { action: "SELL", type: "limit", price: targetSellPrice, amount: Number((heldVal * (strat === "trend" ? 1 : 0.35)).toFixed(2)) };
         box.className = "advice-banner wait-sig";
@@ -583,7 +605,6 @@
         return;
       }
 
-      // 2. Aucune position ouverte : évaluer l'opportunité d'achat selon la stratégie et la variation 24h
       const suggestedAmt = Math.min(portfolio.cash, Math.max(20, Number((portfolio.cash * 0.15).toFixed(0))));
       if (portfolio.cash < 15) {
         box.className = "advice-banner wait-sig";
@@ -610,7 +631,6 @@
           descEl.textContent = `La variation 24h (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%) ne donne pas encore de cassure idéale au marché. Conseil : poser un ordre LIMITE d'achat à ${limitEntry.toFixed(2)} € (-1,5 % sous le cours).`;
         }
       } else {
-        // Mode DCA
         const isDip = chg <= -1.5;
         const entryPrice = isDip ? spot : Number((spot * 0.98).toFixed(2));
         currentAdvice = { action: "BUY", type: isDip ? "market" : "limit", price: entryPrice, amount: suggestedAmt };
@@ -697,6 +717,7 @@
         status
       });
 
+      savePortfolio();
       renderPortfolio();
       renderOrders();
       evaluateAlgoAdvice();
@@ -710,6 +731,7 @@
         fees: 0,
         orders: []
       };
+      savePortfolio();
       renderPortfolio();
       renderOrders();
       evaluateAlgoAdvice();
@@ -851,6 +873,7 @@
       ctx.stroke();
     }
 
+    loadPortfolio();
     fetchLivePrices();
     updateOrderPreview();
     renderPortfolio();
