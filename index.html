@@ -5,29 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ValueBet Hub</title>
   <style>
-    :root {
-      --bg: #07090e;
-      --card: #10141d;
-      --card-hover: #161c28;
-      --border: #252d3d;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background:
-        radial-gradient(circle at 15% 15%, rgba(34, 197, 94, 0.12), transparent 35%),
-        radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.14), transparent 38%),
-        radial-gradient(circle at 25% 85%, rgba(239, 68, 68, 0.12), transparent 38%),
-        radial-gradient(circle at 80% 80%, rgba(249, 115, 22, 0.12), transparent 38%),
-        var(--bg);
-      color: var(--text);
+        radial-gradient(circle at 15% 15%, rgba(34, 197, 94, 0.16), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.18), transparent 38%),
+        radial-gradient(circle at 25% 85%, rgba(239, 68, 68, 0.16), transparent 38%),
+        radial-gradient(circle at 80% 80%, rgba(249, 115, 22, 0.16), transparent 38%),
+        radial-gradient(circle at 50% 50%, rgba(250, 204, 21, 0.08), transparent 45%),
+        #07090e;
+      color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 28px 20px 48px;
+      padding: 24px 20px 48px;
     }
     .topbar {
       width: 100%;
@@ -35,25 +28,25 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 36px;
+      margin-bottom: 34px;
     }
     .home-btn {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 9px 14px;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
       border-radius: 10px;
-      background: rgba(30, 41, 59, 0.85);
+      background: rgba(30, 41, 59, 0.9);
       color: #f8fafc;
       text-decoration: none;
-      font-weight: 700;
-      font-size: 14px;
-      border: 1px solid #3b82f6;
-      box-shadow: 0 0 14px rgba(59, 130, 246, 0.25);
+      font-size: 18px;
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
       transition: transform 0.15s ease, background 0.15s ease;
     }
     .home-btn:hover {
-      background: #2563eb;
+      background: #0284c7;
       transform: translateY(-1px);
     }
     .header {
@@ -62,15 +55,11 @@
       gap: 12px;
       letter-spacing: 0.08em;
     }
-    .header-icon {
-      font-size: 28px;
-      color: #38bdf8;
-    }
     .header h1 {
       font-size: 26px;
       font-weight: 800;
       text-transform: uppercase;
-      background: linear-gradient(90deg, #4ade80, #60a5fa, #f97316, #facc15);
+      background: linear-gradient(90deg, #4ade80, #60a5fa, #f87171, #fb923c, #facc15);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -90,88 +79,40 @@
       justify-content: center;
       padding: 26px 24px;
       border-radius: 14px;
-      background: var(--card);
-      border: 1.5px solid var(--border);
+      background: #10141d;
+      border: 1.5px solid #252d3d;
       text-decoration: none;
-      color: var(--text);
-      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      color: #f8fafc;
+      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
     }
     .tile:hover {
       transform: translateY(-3px);
-      background: var(--card-hover);
+      background: #161c28;
     }
-    .tile.turf {
-      border-color: rgba(34, 197, 94, 0.55);
-      box-shadow: 0 0 18px rgba(34, 197, 94, 0.14);
-    }
-    .tile.turf:hover {
-      border-color: #22c55e;
-      box-shadow: 0 0 24px rgba(34, 197, 94, 0.32);
-    }
-    .tile.foot {
-      border-color: rgba(59, 130, 246, 0.55);
-      box-shadow: 0 0 18px rgba(59, 130, 246, 0.14);
-    }
-    .tile.foot:hover {
-      border-color: #3b82f6;
-      box-shadow: 0 0 24px rgba(59, 130, 246, 0.32);
-    }
-    .tile.nfl {
-      border-color: rgba(239, 68, 68, 0.55);
-      box-shadow: 0 0 18px rgba(239, 68, 68, 0.14);
-    }
-    .tile.nfl:hover {
-      border-color: #ef4444;
-      box-shadow: 0 0 24px rgba(239, 68, 68, 0.32);
-    }
-    .tile.nba {
-      border-color: rgba(249, 115, 22, 0.55);
-      box-shadow: 0 0 18px rgba(249, 115, 22, 0.14);
-    }
-    .tile.nba:hover {
-      border-color: #f97316;
-      box-shadow: 0 0 24px rgba(249, 115, 22, 0.32);
-    }
-    .tile.casino {
-      border-color: rgba(250, 204, 21, 0.65);
-      box-shadow: 0 0 18px rgba(250, 204, 21, 0.16);
-    }
-    .tile.casino:hover {
-      border-color: #facc15;
-      box-shadow: 0 0 26px rgba(250, 204, 21, 0.36);
-    }
+    .tile.turf   { border-color: rgba(34, 197, 94, 0.65); box-shadow: 0 0 20px rgba(34, 197, 94, 0.16); }
+    .tile.foot   { border-color: rgba(59, 130, 246, 0.65); box-shadow: 0 0 20px rgba(59, 130, 246, 0.16); }
+    .tile.nfl    { border-color: rgba(239, 68, 68, 0.65); box-shadow: 0 0 20px rgba(239, 68, 68, 0.16); }
+    .tile.nba    { border-color: rgba(249, 115, 22, 0.65); box-shadow: 0 0 20px rgba(249, 115, 22, 0.16); }
+    .tile.casino { border-color: rgba(250, 204, 21, 0.75); box-shadow: 0 0 22px rgba(250, 204, 21, 0.2); }
 
-    .tile-icon {
-      font-size: 30px;
-      margin-bottom: 12px;
-      line-height: 1;
-    }
-    .tile-title {
-      font-size: 19px;
-      font-weight: 800;
-      margin-bottom: 6px;
-    }
-    .tile.turf .tile-title { color: #4ade80; }
-    .tile.foot .tile-title { color: #60a5fa; }
-    .tile.nfl .tile-title { color: #f87171; }
-    .tile.nba .tile-title { color: #fb923c; }
+    .tile-icon  { font-size: 30px; margin-bottom: 12px; }
+    .tile-title { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
+    .tile.turf .tile-title   { color: #4ade80; }
+    .tile.foot .tile-title   { color: #60a5fa; }
+    .tile.nfl .tile-title    { color: #f87171; }
+    .tile.nba .tile-title    { color: #fb923c; }
     .tile.casino .tile-title { color: #facc15; }
-
-    .tile-desc {
-      font-size: 13.5px;
-      color: var(--muted);
-      line-height: 1.45;
-    }
+    .tile-desc  { font-size: 13.5px; color: #94a3b8; }
   </style>
 </head>
 <body>
   <div class="topbar">
     <a class="home-btn" href="index.html" title="Accueil">🏠</a>
     <header class="header">
-      <span class="header-icon">❖</span>
+      <span style="font-size:26px;color:#38bdf8;">❖</span>
       <h1>VALUEBET HUB</h1>
     </header>
-    <span style="width:46px;"></span>
+    <span style="width:42px;"></span>
   </div>
 
   <main class="grid">
@@ -187,13 +128,13 @@
       <div class="tile-desc">Analyse des cotes 1N2 et détection des pépites.</div>
     </a>
 
-    <a class="tile nfl" href="nflbet.html">
+    <a class="tile nfl" href="nfl.html">
       <div class="tile-icon">🏈</div>
       <div class="tile-title">NFLBet Gridiron</div>
       <div class="tile-desc">Prédictions football américain ESPN.</div>
     </a>
 
-    <a class="tile nba" href="nbabet.html">
+    <a class="tile nba" href="nba.html">
       <div class="tile-icon">🏀</div>
       <div class="tile-title">NBABet Hoops</div>
       <div class="tile-desc">Scanner de valeurs basket et totaux.</div>
