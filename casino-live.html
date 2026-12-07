@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Casino Live — Assistant & Simulateur Blackjack / Poker</title>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #0b0e14;
@@ -25,8 +24,9 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       line-height: 1.45;
-      padding-bottom: 84px;
+      padding-bottom: 48px;
     }
+    /* TOPBAR */
     .topbar {
       background: #0f131c;
       border-bottom: 1px solid var(--border);
@@ -39,6 +39,29 @@
       position: sticky;
       top: 0;
       z-index: 50;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      background: var(--panel-2);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .home-btn:hover {
+      border-color: var(--gold);
+      background: #222b3e;
     }
     .brand {
       font-weight: 800;
@@ -79,6 +102,8 @@
       background: var(--gold);
       color: #0b0e14;
     }
+
+    /* CONTAINER */
     .container {
       max-width: 1140px;
       margin: 20px auto 0;
@@ -124,66 +149,6 @@
       gap: 8px;
     }
     .hidden { display: none !important; }
-
-    /* CAMERA OCR BOX */
-    .cam-wrap {
-      display: grid;
-      grid-template-columns: minmax(0, 380px) 1fr;
-      gap: 16px;
-      align-items: start;
-    }
-    @media (max-width: 820px) {
-      .cam-wrap { grid-template-columns: 1fr; }
-    }
-    .cam-viewport {
-      position: relative;
-      background: #05070b;
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      aspect-ratio: 4 / 3;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .cam-viewport video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .cam-reticle {
-      position: absolute;
-      inset: 18% 12%;
-      border: 2px dashed rgba(245, 158, 11, 0.8);
-      border-radius: 10px;
-      pointer-events: none;
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
-    }
-    .cam-status {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 8px;
-    }
-    .detected-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .pill-btn {
-      background: var(--panel-2);
-      color: #fff;
-      border: 1px solid var(--gold);
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-weight: 800;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .pill-btn:hover {
-      background: var(--gold);
-      color: #0b0e14;
-    }
 
     /* PLAYING CARDS VISUALS */
     .hand-row {
@@ -309,13 +274,13 @@
       margin-top: 14px;
     }
     .act-btn {
-      padding: 10px 16px;
+      padding: 11px 18px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--panel-2);
       color: #fff;
       font-weight: 700;
-      font-size: 13.5px;
+      font-size: 14px;
       cursor: pointer;
       position: relative;
       transition: all 0.15s;
@@ -349,6 +314,7 @@
       50% { box-shadow: 0 0 22px rgba(245, 158, 11, 0.95); }
     }
 
+    /* FORM CONTROLS */
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -379,6 +345,8 @@
       font-size: 14px;
       font-weight: 600;
     }
+
+    /* TABLES */
     table.strat {
       width: 100%;
       border-collapse: collapse;
@@ -406,36 +374,16 @@
     }
     .kpi-label { font-size: 11.5px; color: var(--muted); }
     .kpi-val { font-size: 20px; font-weight: 800; margin-top: 3px; }
-
-    /* BOUTON MAISON FLOTTANT BAS-GAUCHE */
-    .floating-home {
-      position: fixed;
-      bottom: 22px;
-      left: 22px;
-      z-index: 9999;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: #1e222d;
-      border: 1px solid #333948;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.6);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #f8fafc;
-      text-decoration: none;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .floating-home:hover {
-      transform: scale(1.08);
-      background: #282e3d;
-    }
   </style>
 </head>
 <body>
 
+  <!-- BARRE DE NAVIGATION -->
   <header class="topbar">
-    <div class="brand">🎰 CASINO LIVE <span class="badge">Caméra OCR + Assistant</span></div>
+    <div class="topbar-left">
+      <a class="home-btn" href="index.html">🏠 Accueil</a>
+      <div class="brand">🎰 CASINO LIVE <span class="badge">Assistant &amp; Simulateur</span></div>
+    </div>
     <div class="game-switch">
       <button class="game-btn active" id="btnGameBJ" onclick="switchMainGame('bj')">🃏 Blackjack</button>
       <button class="game-btn" id="btnGamePK" onclick="switchMainGame('pk')">♠️ Poker Hold'em</button>
@@ -443,38 +391,6 @@
   </header>
 
   <main class="container">
-
-    <!-- MODULE CAMÉRA 100% LOCALE (OCR TESSERACT.JS) -->
-    <div class="card-box">
-      <div class="section-title">
-        <span>📷 Scanner Caméra Gratuit (Lecture locale dans le navigateur)</span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="act-btn success" id="btnStartCam" onclick="startCamera()">Activer Caméra</button>
-          <button class="act-btn primary" id="btnScanCam" onclick="scanFrameOCR()" disabled>🔍 Lire les cartes</button>
-          <button class="act-btn danger" id="btnStopCam" onclick="stopCamera()" disabled>Arrêter</button>
-        </div>
-      </div>
-
-      <div class="cam-wrap">
-        <div>
-          <div class="cam-viewport">
-            <video id="camVideo" playsinline autoplay muted></video>
-            <div class="cam-reticle"></div>
-          </div>
-          <canvas id="camCanvas" class="hidden"></canvas>
-          <div class="cam-status" id="camStatus">Placez les cartes dans le cadre doré puis cliquez sur « Lire les cartes » (ou corrigez en un tap ci-dessous).</div>
-        </div>
-
-        <div>
-          <div style="font-size:13px;color:var(--muted);">
-            <strong>Rangs détectés par OCR :</strong> cliquez sur un rang détecté pour l'envoyer directement vers l'emplacement actif (avec enseigne ♠ par défaut, modifiable en un clic sur les cartes).
-          </div>
-          <div class="detected-pills" id="ocrDetectedPills">
-            <span style="font-size:12.5px;color:#64748b;">Aucune lecture effectuée pour l'instant.</span>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <!-- ==================== MODULE BLACKJACK ==================== -->
     <section id="moduleBJ">
@@ -484,6 +400,7 @@
         <button class="subtab" id="bjTabChart" onclick="switchBJTab('chart')">📊 Tableaux Stratégie</button>
       </div>
 
+      <!-- RÈGLES COMMUNES -->
       <div class="card-box" style="padding:12px 16px;">
         <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;">
           <div style="font-size:13px;font-weight:700;color:var(--gold);">⚙️ Règles de table :</div>
@@ -506,12 +423,13 @@
         </div>
       </div>
 
+      <!-- 1. BJ ASSISTANT LIVE -->
       <div id="bjViewLive">
         <div class="grid-2">
           <div class="card-box">
             <div class="section-title">
               <span>1. Carte visible du Croupier</span>
-              <button class="act-btn" style="padding:5px 10px;font-size:12px;" onclick="bjLiveReset()">↺ Réinitialiser</button>
+              <button class="act-btn" style="padding:5px 10px;font-size:12px;" onclick="bjLiveReset()">↺ Réinitialiser la main</button>
             </div>
             <div class="hand-row" id="bjLiveDealerSlot"></div>
           </div>
@@ -519,7 +437,7 @@
           <div class="card-box">
             <div class="section-title">
               <span>2. Vos Cartes (<span id="bjLiveTotalBadge">0</span>)</span>
-              <button class="act-btn" style="padding:5px 10px;font-size:12px;" onclick="bjLiveAddSlot()">+ Ajouter carte</button>
+              <button class="act-btn" style="padding:5px 10px;font-size:12px;" onclick="bjLiveAddSlot()">+ Ajouter carte tirée</button>
             </div>
             <div class="hand-row" id="bjLivePlayerSlots"></div>
           </div>
@@ -527,18 +445,19 @@
 
         <div class="card-box">
           <div class="section-title">
-            <span>Emplacement actif : <strong id="bjActiveTargetLabel" style="color:var(--gold);">Carte du Croupier</strong></span>
+            <span>Cliquez sur une carte pour la poser dans : <strong id="bjActiveTargetLabel" style="color:var(--gold);">Carte du Croupier</strong></span>
           </div>
           <div class="deck-grid" id="bjDeckGrid"></div>
 
           <div class="advisor" id="bjLiveAdvisor">
             <div class="advisor-badge">★ CONSEIL STRATÉGIE DE BASE</div>
             <div class="advisor-action" id="bjLiveActionText">Sélectionnez la carte du croupier et vos 2 cartes</div>
-            <div class="advisor-reason" id="bjLiveReasonText">Utilisez la caméra ou cliquez sur une carte ci-dessus.</div>
+            <div class="advisor-reason" id="bjLiveReasonText">Cliquez sur un emplacement ci-dessus puis choisissez la carte correspondante dans le jeu de 52 cartes.</div>
           </div>
         </div>
       </div>
 
+      <!-- 2. BJ TABLE D'ENTRAÎNEMENT -->
       <div id="bjViewSim" class="hidden">
         <div class="grid-4" style="margin-bottom:14px;">
           <div class="kpi-box">
@@ -577,7 +496,7 @@
           <div class="advisor" id="bjSimAdvisor">
             <div class="advisor-badge">★ CONSEILLER EN DIRECT</div>
             <div class="advisor-action" id="bjSimAdvAction">Choisissez votre mise et cliquez sur Distribuer</div>
-            <div class="advisor-reason" id="bjSimAdvReason">Le bouton optimal s'illuminera automatiquement dès la distribution.</div>
+            <div class="advisor-reason" id="bjSimAdvReason">Le bouton optimal s'illuminera automatiquement dès la distribution des cartes.</div>
           </div>
 
           <div class="btn-row" id="bjBetControls">
@@ -598,9 +517,12 @@
         </div>
       </div>
 
+      <!-- 3. BJ TABLEAUX STRATÉGIE -->
       <div id="bjViewChart" class="hidden">
         <div class="card-box">
-          <div class="section-title"><span>Tableau Mains Dures (T = Tirer, R = Rester, D = Doubler, A = Abandonner)</span></div>
+          <div class="section-title">
+            <span>Légende : <span class="c-H" style="padding:2px 6px;">T = Tirer</span> <span class="c-S" style="padding:2px 6px;">R = Rester</span> <span class="c-D" style="padding:2px 6px;">D = Doubler</span> <span class="c-P" style="padding:2px 6px;">P = Séparer</span> <span class="c-R" style="padding:2px 6px;">A = Abandonner</span></span>
+          </div>
           <div id="bjChartsContainer"></div>
         </div>
       </div>
@@ -613,6 +535,7 @@
         <button class="subtab" id="pkTabRanges" onclick="switchPKTab('ranges')">📊 Ranges Préflop &amp; Outs</button>
       </div>
 
+      <!-- 1. POKER ASSISTANT LIVE -->
       <div id="pkViewLive">
         <div class="grid-2">
           <div class="card-box">
@@ -624,14 +547,16 @@
           </div>
 
           <div class="card-box">
-            <div class="section-title"><span>2. Board (Flop / Turn / River)</span></div>
+            <div class="section-title">
+              <span>2. Board (Flop / Turn / River)</span>
+            </div>
             <div class="hand-row" id="pkBoardSlots"></div>
           </div>
         </div>
 
         <div class="card-box">
           <div class="section-title">
-            <span>Emplacement actif : <strong id="pkActiveTargetLabel" style="color:var(--gold);">Votre Carte 1</strong></span>
+            <span>Sélectionner une carte pour : <strong id="pkActiveTargetLabel" style="color:var(--gold);">Votre Carte 1</strong></span>
           </div>
           <div class="deck-grid" id="pkDeckGrid"></div>
 
@@ -668,7 +593,7 @@
 
           <div class="grid-4" style="margin-top:14px;">
             <div class="kpi-box">
-              <div class="kpi-label">Main actuelle</div>
+              <div class="kpi-label">Force / Main actuelle</div>
               <div class="kpi-val" style="font-size:15px;color:var(--blue);" id="pkHandRank">—</div>
             </div>
             <div class="kpi-box">
@@ -688,11 +613,12 @@
           <div class="advisor" id="pkAdvisor">
             <div class="advisor-badge">★ DÉCISION MATHÉMATIQUE POKER</div>
             <div class="advisor-action" id="pkAdvAction">Posez vos 2 cartes privatives</div>
-            <div class="advisor-reason" id="pkAdvReason">Utilisez la caméra ou sélectionnez vos cartes ci-dessus.</div>
+            <div class="advisor-reason" id="pkAdvReason">Cliquez sur les emplacements de cartes ci-dessus pour calculer votre équité Monte Carlo et l'EV du call.</div>
           </div>
         </div>
       </div>
 
+      <!-- 2. POKER RANGES & OUTS -->
       <div id="pkViewRanges" class="hidden">
         <div class="card-box">
           <div class="section-title"><span>Repères rapides : Règle du ×4 (Flop) et ×2 (Turn)</span></div>
@@ -703,13 +629,15 @@
                 <th>Outs</th>
                 <th>Probabilité Turn + River (×4)</th>
                 <th>Probabilité River seule (×2)</th>
+                <th>Cote du pot min. pour suivre</th>
               </tr>
             </thead>
             <tbody>
-              <tr><td>Tirage Couleur (Flush draw)</td><td>9</td><td class="c-D">~35 %</td><td>~18 %</td></tr>
-              <tr><td>Tirage Quinte par les deux bouts</td><td>8</td><td class="c-H">~31,5 %</td><td>~16 %</td></tr>
-              <tr><td>Deux cartes supérieures (Overcards)</td><td>6</td><td class="c-H">~24 %</td><td>~12 %</td></tr>
-              <tr><td>Tirage Quinte ventrale</td><td>4</td><td class="c-S">~16,5 %</td><td>~8 %</td></tr>
+              <tr><td>Tirage Quinte par les deux bouts + Couleur</td><td>15</td><td class="c-D">~54 %</td><td>~30 %</td><td>~1,9 : 1</td></tr>
+              <tr><td>Tirage Couleur (Flush draw)</td><td>9</td><td class="c-D">~35 %</td><td>~18 %</td><td>~2,8 : 1</td></tr>
+              <tr><td>Tirage Quinte par les deux bouts (OESD)</td><td>8</td><td class="c-H">~31,5 %</td><td>~16 %</td><td>~3,2 : 1</td></tr>
+              <tr><td>Deux cartes supérieures (Overcards)</td><td>6</td><td class="c-H">~24 %</td><td>~12 %</td><td>~4,2 : 1</td></tr>
+              <tr><td>Tirage Quinte ventrale (Gutshot)</td><td>4</td><td class="c-S">~16,5 %</td><td>~8 %</td><td>~6,0 : 1</td></tr>
             </tbody>
           </table>
         </div>
@@ -718,14 +646,8 @@
 
   </main>
 
-  <!-- BOUTON MAISON FLOTTANT BAS-GAUCHE -->
-  <a class="floating-home" href="index.html" title="Retour à ValueBet Hub">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-    </svg>
-  </a>
-
   <script>
+    /* ==================== DONNÉES CARTES ==================== */
     const SUITS = [
       { sym: "♠", color: "black" },
       { sym: "♥", color: "red" },
@@ -747,106 +669,14 @@
       });
     });
 
-    let activeGame = "bj";
     function switchMainGame(game) {
-      activeGame = game;
       document.getElementById("moduleBJ").classList.toggle("hidden", game !== "bj");
       document.getElementById("modulePK").classList.toggle("hidden", game !== "pk");
       document.getElementById("btnGameBJ").classList.toggle("active", game === "bj");
       document.getElementById("btnGamePK").classList.toggle("active", game === "pk");
     }
 
-    /* CAMÉRA + OCR LOCAL */
-    let camStream = null;
-    async function startCamera() {
-      const statusEl = document.getElementById("camStatus");
-      try {
-        camStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false
-        });
-        document.getElementById("camVideo").srcObject = camStream;
-        document.getElementById("btnScanCam").disabled = false;
-        document.getElementById("btnStopCam").disabled = false;
-        statusEl.textContent = "Caméra active. Cadrez la carte/main puis cliquez sur « Lire les cartes ».";
-      } catch (err) {
-        statusEl.textContent = "Impossible d'accéder à la caméra (" + err.message + "). Utilisez la grille tactile ci-dessous.";
-      }
-    }
-
-    function stopCamera() {
-      if (camStream) {
-        camStream.getTracks().forEach(t => t.stop());
-        camStream = null;
-      }
-      document.getElementById("camVideo").srcObject = null;
-      document.getElementById("btnScanCam").disabled = true;
-      document.getElementById("btnStopCam").disabled = true;
-      document.getElementById("camStatus").textContent = "Caméra arrêtée.";
-    }
-
-    async function scanFrameOCR() {
-      const video = document.getElementById("camVideo");
-      const canvas = document.getElementById("camCanvas");
-      const statusEl = document.getElementById("camStatus");
-      const pillsEl = document.getElementById("ocrDetectedPills");
-      if (!video.videoWidth) return;
-
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0);
-
-      statusEl.textContent = "Lecture OCR en cours...";
-      try {
-        const res = await Tesseract.recognize(canvas, "eng");
-        const raw = (res.data.text || "").toUpperCase();
-        const matches = raw.match(/\b(10|[AKQJ2-9])\b/g) || [];
-        const uniqueRanks = [...new Set(matches)].slice(0, 8);
-
-        pillsEl.innerHTML = "";
-        if (!uniqueRanks.length) {
-          pillsEl.innerHTML = `<span style="font-size:12.5px;color:#fca5a5;">Aucun rang net détecté (${raw.slice(0, 40).trim()}). Rapprochez la carte ou cliquez dans la grille.</span>`;
-        } else {
-          uniqueRanks.forEach(rk => {
-            const b = document.createElement("button");
-            b.className = "pill-btn";
-            b.textContent = "Poser " + rk + "♠";
-            b.onclick = () => applyDetectedRank(rk);
-            pillsEl.appendChild(b);
-          });
-        }
-        statusEl.textContent = "Analyse terminée.";
-      } catch (e) {
-        statusEl.textContent = "Erreur OCR : " + e.message;
-      }
-    }
-
-    function applyDetectedRank(rank) {
-      const card = FULL_DECK.find(c => c.rank === rank) || FULL_DECK[0];
-      if (activeGame === "bj") {
-        if (bjLiveTarget.type === "dealer") {
-          bjLiveDealer = card;
-          bjLiveTarget = { type: "player", index: 0 };
-        } else {
-          bjLivePlayer[bjLiveTarget.index] = card;
-          if (bjLiveTarget.index + 1 < bjLivePlayer.length) bjLiveTarget.index++;
-        }
-        renderBJLive();
-      } else {
-        if (pkTarget.zone === "hole") {
-          pkHole[pkTarget.index] = card;
-          if (pkTarget.index === 0) pkTarget = { zone: "hole", index: 1 };
-          else pkTarget = { zone: "board", index: 0 };
-        } else {
-          pkBoard[pkTarget.index] = card;
-          if (pkTarget.index < 4) pkTarget.index++;
-        }
-        renderPK();
-      }
-    }
-
-    /* BLACKJACK */
+    /* ==================== MOTEUR BLACKJACK ==================== */
     let bjLiveDealer = null;
     let bjLivePlayer = [null, null];
     let bjLiveTarget = { type: "dealer", index: 0 };
@@ -861,10 +691,19 @@
 
     function evalBJHand(cards) {
       const valid = cards.filter(Boolean);
-      let total = 0, aces = 0;
-      valid.forEach(c => { total += c.bjVal; if (c.rank === "A") aces++; });
-      while (total > 21 && aces > 0) { total -= 10; aces--; }
-      return { total, isSoft: aces > 0 && valid.length >= 2, isPair: valid.length === 2 && valid[0].bjVal === valid[1].bjVal, count: valid.length };
+      let total = 0;
+      let aces = 0;
+      valid.forEach(c => {
+        total += c.bjVal;
+        if (c.rank === "A") aces++;
+      });
+      while (total > 21 && aces > 0) {
+        total -= 10;
+        aces--;
+      }
+      const isSoft = aces > 0 && valid.length >= 2;
+      const isPair = valid.length === 2 && valid[0].bjVal === valid[1].bjVal;
+      return { total, isSoft, isPair, count: valid.length };
     }
 
     function getBJStrategy(playerCards, dealerCard) {
@@ -873,44 +712,202 @@
       const s17 = document.getElementById("bjRuleS17").value === "S17";
       const surrAllowed = document.getElementById("bjRuleSurr").value === "yes";
       const info = evalBJHand(validP);
-      const d = dealerCard.bjVal;
+      const d = dealerCard.bjVal; // 2..11 (11 = As)
       const canDoubleOrSurr = validP.length === 2;
 
-      if (info.total >= 21) return { code: "S", label: info.total === 21 ? "RESTER (21 !)" : "DÉPASSÉ (> 21)", reason: "Aucune carte supplémentaire nécessaire." };
+      if (info.total >= 21) {
+        return { code: "S", label: info.total === 21 ? "RESTER (21 !)" : "DÉPASSÉ (Bust > 21)", reason: info.total === 21 ? "Vous avez 21, ne tirez plus." : "Votre total dépasse 21." };
+      }
+
+      // 1. Paires
       if (info.isPair) {
         const pVal = validP[0].bjVal;
-        if (validP[0].rank === "A" || pVal === 8) return { code: "P", label: "SÉPARER (Split)", reason: "Toujours séparer As-As et 8-8." };
-        if (pVal === 10) return { code: "S", label: "RESTER (Garder 20)", reason: "Ne jamais séparer 20." };
-        if (pVal === 9 && [2,3,4,5,6,8,9].includes(d)) return { code: "P", label: "SÉPARER (Split)", reason: "Séparer 9-9 sauf contre 7, 10 ou As." };
-        if ((pVal === 2 || pVal === 3 || pVal === 7) && d >= 2 && d <= 7) return { code: "P", label: "SÉPARER (Split)", reason: "Croupier faible/moyen (2-7) : séparer." };
-        if (pVal === 6 && d >= 2 && d <= 6) return { code: "P", label: "SÉPARER (Split)", reason: "Séparer 6-6 contre 2-6." };
-        if (pVal === 4 && (d === 5 || d === 6)) return { code: "P", label: "SÉPARER (Split)", reason: "Séparer 4-4 contre 5 ou 6." };
+        if (validP[0].rank === "A" || pVal === 8) {
+          return { code: "P", label: "SÉPARER (Split)", reason: "Toujours séparer les As et les 8 quelle que soit la carte du croupier." };
+        }
+        if (pVal === 10) return { code: "S", label: "RESTER (Ne jamais séparer 20)", reason: "20 est une main quasi gagnante." };
+        if (pVal === 9 && [2,3,4,5,6,8,9].includes(d)) {
+          return { code: "P", label: "SÉPARER (Split)", reason: "Séparez 9-9 contre un croupier faible ou moyen (sauf 7, 10 et As)." };
+        }
+        if ((pVal === 2 || pVal === 3 || pVal === 7) && d >= 2 && d <= 7) {
+          return { code: "P", label: "SÉPARER (Split)", reason: "Le croupier est vulnérable (2 à 7) : séparez pour maximiser le gain." };
+        }
+        if (pVal === 6 && d >= 2 && d <= 6) {
+          return { code: "P", label: "SÉPARER (Split)", reason: "Séparez 6-6 face à un croupier faible (2 à 6)." };
+        }
+        if (pVal === 4 && (d === 5 || d === 6)) {
+          return { code: "P", label: "SÉPARER (Split)", reason: "Contre 5 ou 6, séparer les 4 devient rentable." };
+        }
       }
+
+      // 2. Mains souples (avec As comptant pour 11)
       if (info.isSoft) {
         if (info.total >= 19) {
-          if (info.total === 19 && d === 6 && !s17 && canDoubleOrSurr) return { code: "D", label: "DOUBLER", reason: "Double As-8 contre 6 en H17." };
-          return { code: "S", label: "RESTER (Stand)", reason: "Main souple forte (19+)." };
+          if (info.total === 19 && d === 6 && !s17 && canDoubleOrSurr) {
+            return { code: "D", label: "DOUBLER (sinon Rester)", reason: "En règle H17, on double As-8 contre un 6." };
+          }
+          return { code: "S", label: "RESTER (Stand)", reason: "19 ou 20 souple est très fort : on reste." };
         }
         if (info.total === 18) {
-          if (d >= 3 && d <= 6) return canDoubleOrSurr ? { code: "D", label: "DOUBLER", reason: "Doubler 18 souple contre 3-6." } : { code: "S", label: "RESTER", reason: "Rester sur 18." };
-          if (d === 2 || d === 7 || d === 8) return { code: "S", label: "RESTER", reason: "18 souple suffisant contre 2, 7 ou 8." };
-          return { code: "H", label: "TIRER (Hit)", reason: "Améliorer 18 souple contre 9, 10 ou As." };
+          if (d >= 3 && d <= 6) {
+            return canDoubleOrSurr
+              ? { code: "D", label: "DOUBLER (Double)", reason: "18 souple face à un croupier faible (3 à 6) : doublez votre mise." }
+              : { code: "S", label: "RESTER (Stand)", reason: "Impossible de doubler à 3+ cartes : restez sur 18." };
+          }
+          if (d === 2 || d === 7 || d === 8) return { code: "S", label: "RESTER (Stand)", reason: "18 souple suffit contre 2, 7 ou 8." };
+          return { code: "H", label: "TIRER (Hit)", reason: "Contre 9, 10 ou As, 18 est légèrement derrière : améliorez sans risque de sauter." };
         }
-        if ((info.total === 17 && d >= 3 && d <= 6) || ((info.total === 15 || info.total === 16) && d >= 4 && d <= 6) || ((info.total === 13 || info.total === 14) && (d === 5 || d === 6))) {
-          return canDoubleOrSurr ? { code: "D", label: "DOUBLER", reason: "Doubler main souple face au croupier faible." } : { code: "H", label: "TIRER", reason: "Tirer sans risque de dépasser 21." };
+        if (info.total === 17 && d >= 3 && d <= 6) {
+          return canDoubleOrSurr
+            ? { code: "D", label: "DOUBLER (Double)", reason: "Main souple idéale pour doubler contre 3 à 6." }
+            : { code: "H", label: "TIRER (Hit)", reason: "Tirez pour améliorer votre 17 souple." };
         }
-        return { code: "H", label: "TIRER (Hit)", reason: "Main souple : tirer sans risque." };
+        if ((info.total === 15 || info.total === 16) && d >= 4 && d <= 6) {
+          return canDoubleOrSurr
+            ? { code: "D", label: "DOUBLER (Double)", reason: "Le croupier a 4, 5 ou 6 : doublez votre main souple." }
+            : { code: "H", label: "TIRER (Hit)", reason: "Tirez sans risque de dépasser 21." };
+        }
+        if ((info.total === 13 || info.total === 14) && (d === 5 || d === 6)) {
+          return canDoubleOrSurr
+            ? { code: "D", label: "DOUBLER (Double)", reason: "Contre 5 ou 6, doublez As-2 / As-3." }
+            : { code: "H", label: "TIRER (Hit)", reason: "Tirez pour améliorer la main." };
+        }
+        return { code: "H", label: "TIRER (Hit)", reason: "Main souple inférieure à 18 : tirez gratuitement sans risque de sauter." };
       }
+
+      // 3. Mains dures
       const t = info.total;
-      if (t >= 17) return { code: "S", label: "RESTER (Stand)", reason: "Total dur >= 17." };
-      if (t === 16 && surrAllowed && canDoubleOrSurr && [9,10,11].includes(d)) return { code: "R", label: "ABANDONNER", reason: "16 contre 9, 10 ou As : abandonner si autorisé." };
-      if (t === 15 && surrAllowed && canDoubleOrSurr && d === 10) return { code: "R", label: "ABANDONNER", reason: "15 contre 10 : abandonner si autorisé." };
-      if (t >= 13 && t <= 16) return d <= 6 ? { code: "S", label: "RESTER", reason: "Croupier faible (2-6) : rester." } : { code: "H", label: "TIRER", reason: "Tirer face à 7+." };
-      if (t === 12) return (d >= 4 && d <= 6) ? { code: "S", label: "RESTER", reason: "Rester sur 12 contre 4, 5 ou 6." } : { code: "H", label: "TIRER", reason: "Tirer sur 12." };
-      if (t === 11) return (d === 11 && s17) ? { code: "H", label: "TIRER", reason: "Tirer sur 11 contre As en S17." } : (canDoubleOrSurr ? { code: "D", label: "DOUBLER", reason: "Doubler sur 11." } : { code: "H", label: "TIRER", reason: "Tirer." });
-      if (t === 10) return (d <= 9 && canDoubleOrSurr) ? { code: "D", label: "DOUBLER", reason: "Doubler sur 10 contre 2-9." } : { code: "H", label: "TIRER", reason: "Tirer." };
-      if (t === 9) return (d >= 3 && d <= 6 && canDoubleOrSurr) ? { code: "D", label: "DOUBLER", reason: "Doubler sur 9 contre 3-6." } : { code: "H", label: "TIRER", reason: "Tirer." };
-      return { code: "H", label: "TIRER (Hit)", reason: "Total <= 8 : tirer." };
+      if (t >= 17) return { code: "S", label: "RESTER (Stand)", reason: "À 17 ou plus dur, le risque de sauter est trop élevé." };
+      if (t === 16) {
+        if (surrAllowed && canDoubleOrSurr && [9, 10, 11].includes(d)) {
+          return { code: "R", label: "ABANDONNER (sinon Tirer)", reason: "16 contre 9, 10 ou As est la pire main du jeu : sauvez la moitié de la mise." };
+        }
+        return d <= 6
+          ? { code: "S", label: "RESTER (Stand)", reason: "Laissez le croupier faible (2 à 6) risquer de dépasser 21." }
+          : { code: "H", label: "TIRER (Hit)", reason: "Contre 7 ou plus, il faut tenter d'améliorer 16." };
+      }
+      if (t === 15) {
+        if (surrAllowed && canDoubleOrSurr && d === 10) {
+          return { code: "R", label: "ABANDONNER (sinon Tirer)", reason: "Abandonnez 15 contre un 10 si autorisé, sinon tirez." };
+        }
+        return d <= 6
+          ? { code: "S", label: "RESTER (Stand)", reason: "Le croupier est faible (2 à 6) : restez." }
+          : { code: "H", label: "TIRER (Hit)", reason: "Contre 7 ou plus, tirez." };
+      }
+      if (t === 13 || t === 14) {
+        return d <= 6
+          ? { code: "S", label: "RESTER (Stand)", reason: "Restez face à un croupier faible (2 à 6)." }
+          : { code: "H", label: "TIRER (Hit)", reason: "Contre 7 à As, tirez pour viser 17+." };
+      }
+      if (t === 12) {
+        return (d >= 4 && d <= 6)
+          ? { code: "S", label: "RESTER (Stand)", reason: "Contre 4, 5 ou 6, restez même sur 12." }
+          : { code: "H", label: "TIRER (Hit)", reason: "Contre 2, 3 ou 7+, tirez sur 12." };
+      }
+      if (t === 11) {
+        if (d === 11 && s17) return { code: "H", label: "TIRER (Hit)", reason: "En règle S17, tirez sur 11 contre un As." };
+        return canDoubleOrSurr
+          ? { code: "D", label: "DOUBLER (Double)", reason: "11 est la meilleure main pour doubler !" }
+          : { code: "H", label: "TIRER (Hit)", reason: "Tirez pour chercher un 10." };
+      }
+      if (t === 10) {
+        if (d <= 9) {
+          return canDoubleOrSurr
+            ? { code: "D", label: "DOUBLER (Double)", reason: "10 contre 2 à 9 : doublez votre mise." }
+            : { code: "H", label: "TIRER (Hit)", reason: "Tirez." };
+        }
+        return { code: "H", label: "TIRER (Hit)", reason: "Contre 10 ou As, tirez simplement." };
+      }
+      if (t === 9) {
+        if (d >= 3 && d <= 6) {
+          return canDoubleOrSurr
+            ? { code: "D", label: "DOUBLER (Double)", reason: "9 contre 3 à 6 : doublez." }
+            : { code: "H", label: "TIRER (Hit)", reason: "Tirez." };
+        }
+        return { code: "H", label: "TIRER (Hit)", reason: "Tirez pour construire votre main." };
+      }
+      return { code: "H", label: "TIRER (Hit)", reason: "Total de 8 ou moins : aucun risque de sauter, tirez." };
+    }
+
+    function renderBJLive() {
+      // Dealer slot
+      const dWrap = document.getElementById("bjLiveDealerSlot");
+      dWrap.innerHTML = "";
+      dWrap.appendChild(createCardSlotEl(bjLiveDealer, "Croupier", bjLiveTarget.type === "dealer", () => {
+        bjLiveTarget = { type: "dealer", index: 0 };
+        renderBJLive();
+      }, () => {
+        bjLiveDealer = null;
+        bjLiveTarget = { type: "dealer", index: 0 };
+        renderBJLive();
+      }));
+
+      // Player slots
+      const pWrap = document.getElementById("bjLivePlayerSlots");
+      pWrap.innerHTML = "";
+      bjLivePlayer.forEach((c, idx) => {
+        const isSel = bjLiveTarget.type === "player" && bjLiveTarget.index === idx;
+        pWrap.appendChild(createCardSlotEl(c, "Carte " + (idx + 1), isSel, () => {
+          bjLiveTarget = { type: "player", index: idx };
+          renderBJLive();
+        }, () => {
+          if (bjLivePlayer.length > 2) bjLivePlayer.splice(idx, 1);
+          else bjLivePlayer[idx] = null;
+          bjLiveTarget = { type: "player", index: Math.min(idx, bjLivePlayer.length - 1) };
+          renderBJLive();
+        }));
+      });
+
+      // Deck picker
+      const deckEl = document.getElementById("bjDeckGrid");
+      deckEl.innerHTML = "";
+      FULL_DECK.forEach(card => {
+        const btn = document.createElement("button");
+        btn.className = "pick-card " + card.color;
+        btn.textContent = card.id;
+        btn.onclick = () => {
+          if (bjLiveTarget.type === "dealer") {
+            bjLiveDealer = card;
+            bjLiveTarget = { type: "player", index: 0 };
+          } else {
+            bjLivePlayer[bjLiveTarget.index] = card;
+            if (bjLiveTarget.index + 1 < bjLivePlayer.length) {
+              bjLiveTarget.index++;
+            }
+          }
+          renderBJLive();
+        };
+        deckEl.appendChild(btn);
+      });
+
+      document.getElementById("bjActiveTargetLabel").textContent =
+        bjLiveTarget.type === "dealer" ? "Carte du Croupier" : "Votre Carte " + (bjLiveTarget.index + 1);
+
+      const hInfo = evalBJHand(bjLivePlayer);
+      document.getElementById("bjLiveTotalBadge").textContent =
+        hInfo.count ? (hInfo.total + (hInfo.isSoft ? " souple" : "")) : "0";
+
+      const strat = getBJStrategy(bjLivePlayer, bjLiveDealer);
+      if (strat) {
+        document.getElementById("bjLiveActionText").textContent = "★ " + strat.label;
+        document.getElementById("bjLiveReasonText").textContent = strat.reason;
+      } else {
+        document.getElementById("bjLiveActionText").textContent = "Sélectionnez la carte du croupier et vos 2 cartes";
+        document.getElementById("bjLiveReasonText").textContent = "Cliquez sur un emplacement ci-dessus puis choisissez la carte dans le jeu.";
+      }
+    }
+
+    function bjLiveAddSlot() {
+      bjLivePlayer.push(null);
+      bjLiveTarget = { type: "player", index: bjLivePlayer.length - 1 };
+      renderBJLive();
+    }
+
+    function bjLiveReset() {
+      bjLiveDealer = null;
+      bjLivePlayer = [null, null];
+      bjLiveTarget = { type: "dealer", index: 0 };
+      renderBJLive();
     }
 
     function createCardSlotEl(card, placeholder, selected, onClick, onRemove) {
@@ -932,105 +929,88 @@
       return div;
     }
 
-    function renderBJLive() {
-      const dWrap = document.getElementById("bjLiveDealerSlot");
-      dWrap.innerHTML = "";
-      dWrap.appendChild(createCardSlotEl(bjLiveDealer, "Croupier", bjLiveTarget.type === "dealer",
-        () => { bjLiveTarget = { type: "dealer", index: 0 }; renderBJLive(); },
-        () => { bjLiveDealer = null; bjLiveTarget = { type: "dealer", index: 0 }; renderBJLive(); }
-      ));
+    /* BJ SIMULATEUR */
+    let bjBank = 1000, bjBet = 25, bjShoe = [], bjSimD = [], bjSimP = [], bjInRound = false;
+    let bjMovesTotal = 0, bjMovesGood = 0;
 
-      const pWrap = document.getElementById("bjLivePlayerSlots");
-      pWrap.innerHTML = "";
-      bjLivePlayer.forEach((c, idx) => {
-        pWrap.appendChild(createCardSlotEl(c, "Carte " + (idx + 1), bjLiveTarget.type === "player" && bjLiveTarget.index === idx,
-          () => { bjLiveTarget = { type: "player", index: idx }; renderBJLive(); },
-          () => {
-            if (bjLivePlayer.length > 2) bjLivePlayer.splice(idx, 1);
-            else bjLivePlayer[idx] = null;
-            bjLiveTarget = { type: "player", index: Math.min(idx, bjLivePlayer.length - 1) };
-            renderBJLive();
-          }
-        ));
-      });
-
-      const deckEl = document.getElementById("bjDeckGrid");
-      deckEl.innerHTML = "";
-      FULL_DECK.forEach(card => {
-        const btn = document.createElement("button");
-        btn.className = "pick-card " + card.color;
-        btn.textContent = card.id;
-        btn.onclick = () => {
-          if (bjLiveTarget.type === "dealer") { bjLiveDealer = card; bjLiveTarget = { type: "player", index: 0 }; }
-          else { bjLivePlayer[bjLiveTarget.index] = card; if (bjLiveTarget.index + 1 < bjLivePlayer.length) bjLiveTarget.index++; }
-          renderBJLive();
-        };
-        deckEl.appendChild(btn);
-      });
-
-      document.getElementById("bjActiveTargetLabel").textContent =
-        bjLiveTarget.type === "dealer" ? "Carte du Croupier" : "Votre Carte " + (bjLiveTarget.index + 1);
-      const hInfo = evalBJHand(bjLivePlayer);
-      document.getElementById("bjLiveTotalBadge").textContent = hInfo.count ? (hInfo.total + (hInfo.isSoft ? " souple" : "")) : "0";
-
-      const strat = getBJStrategy(bjLivePlayer, bjLiveDealer);
-      if (strat) {
-        document.getElementById("bjLiveActionText").textContent = "★ " + strat.label;
-        document.getElementById("bjLiveReasonText").textContent = strat.reason;
-      } else {
-        document.getElementById("bjLiveActionText").textContent = "Sélectionnez la carte du croupier et vos 2 cartes";
-        document.getElementById("bjLiveReasonText").textContent = "Utilisez la caméra ou cliquez sur une carte ci-dessus.";
-      }
+    function buildShoe() {
+      bjShoe = [];
+      for (let i = 0; i < 6; i++) bjShoe.push(...FULL_DECK);
+      bjShoe.sort(() => Math.random() - 0.5);
     }
-
-    function bjLiveAddSlot() { bjLivePlayer.push(null); bjLiveTarget = { type: "player", index: bjLivePlayer.length - 1 }; renderBJLive(); }
-    function bjLiveReset() { bjLiveDealer = null; bjLivePlayer = [null, null]; bjLiveTarget = { type: "dealer", index: 0 }; renderBJLive(); }
-
-    let bjBank = 1000, bjBet = 25, bjShoe = [], bjSimD = [], bjSimP = [], bjInRound = false, bjMovesTotal = 0, bjMovesGood = 0;
-    function buildShoe() { bjShoe = []; for (let i = 0; i < 6; i++) bjShoe.push(...FULL_DECK); bjShoe.sort(() => Math.random() - 0.5); }
-    function drawBJCard() { if (bjShoe.length < 30) buildShoe(); return bjShoe.pop(); }
-    function bjSetBet(val) { if (!bjInRound) { bjBet = Math.min(val, bjBank); document.getElementById("bjCurrentBet").textContent = bjBet + " €"; } }
+    function drawBJCard() {
+      if (bjShoe.length < 30) buildShoe();
+      return bjShoe.pop();
+    }
+    function bjSetBet(val) {
+      if (bjInRound) return;
+      bjBet = Math.min(val, bjBank);
+      document.getElementById("bjCurrentBet").textContent = bjBet + " €";
+    }
     function bjReloadBankroll() {
-      bjBank = 1000; bjInRound = false;
+      bjBank = 1000;
+      bjInRound = false;
       document.getElementById("bjBankroll").textContent = "1 000 €";
       document.getElementById("bjBetControls").classList.remove("hidden");
       document.getElementById("bjPlayControls").classList.add("hidden");
     }
     function bjDeal() {
-      if (bjBank < bjBet) return;
-      bjBank -= bjBet; bjInRound = true;
-      bjSimD = [drawBJCard(), drawBJCard()]; bjSimP = [drawBJCard(), drawBJCard()];
+      if (bjBank < bjBet) { alert("Solde insuffisant, cliquez sur Recharger."); return; }
+      bjBank -= bjBet;
+      bjInRound = true;
+      bjSimD = [drawBJCard(), drawBJCard()];
+      bjSimP = [drawBJCard(), drawBJCard()];
       document.getElementById("bjBankroll").textContent = bjBank + " €";
       document.getElementById("bjBetControls").classList.add("hidden");
       document.getElementById("bjPlayControls").classList.remove("hidden");
       updateBJSimUI(false);
     }
     function updateBJSimUI(revealDealer) {
-      const dWrap = document.getElementById("bjSimDealerHand"), pWrap = document.getElementById("bjSimPlayerHand");
-      dWrap.innerHTML = ""; pWrap.innerHTML = "";
+      const dWrap = document.getElementById("bjSimDealerHand");
+      const pWrap = document.getElementById("bjSimPlayerHand");
+      dWrap.innerHTML = "";
+      pWrap.innerHTML = "";
+
       bjSimD.forEach((c, idx) => {
-        if (idx === 1 && !revealDealer) { const back = document.createElement("div"); back.className = "pcard slot"; back.textContent = "🂠"; dWrap.appendChild(back); }
-        else dWrap.appendChild(createCardSlotEl(c, "", false, () => {}, () => {}));
+        if (idx === 1 && !revealDealer) {
+          const back = document.createElement("div");
+          back.className = "pcard slot";
+          back.textContent = "🂠";
+          dWrap.appendChild(back);
+        } else {
+          dWrap.appendChild(createCardSlotEl(c, "", false, () => {}, () => {}));
+        }
       });
-      bjSimP.forEach(c => pWrap.appendChild(createCardSlotEl(c, "", false, () => {}, () => {})));
+      bjSimP.forEach(c => {
+        pWrap.appendChild(createCardSlotEl(c, "", false, () => {}, () => {}));
+      });
+
       const pInfo = evalBJHand(bjSimP);
       document.getElementById("bjSimPlayerScore").textContent = pInfo.total + (pInfo.isSoft ? " souple" : "");
       document.getElementById("bjSimDealerScore").textContent = revealDealer ? evalBJHand(bjSimD).total : bjSimD[0].bjVal;
 
-      ["btnSimHit", "btnSimStand", "btnSimDouble", "btnSimSplit", "btnSimSurrender"].forEach(id => document.getElementById(id).classList.remove("recommended"));
+      // Clear highlights
+      ["btnSimHit", "btnSimStand", "btnSimDouble", "btnSimSplit", "btnSimSurrender"].forEach(id => {
+        document.getElementById(id).classList.remove("recommended");
+      });
+
       if (!revealDealer && bjInRound) {
         const strat = getBJStrategy(bjSimP, bjSimD[0]);
         const canSplit = bjSimP.length === 2 && bjSimP[0].bjVal === bjSimP[1].bjVal && bjBank >= bjBet;
         const canDbl = bjSimP.length === 2 && bjBank >= bjBet;
         const canSurr = bjSimP.length === 2 && document.getElementById("bjRuleSurr").value === "yes";
+
         document.getElementById("btnSimSplit").disabled = !canSplit;
         document.getElementById("btnSimDouble").disabled = !canDbl;
         document.getElementById("btnSimSurrender").disabled = !canSurr;
+
         if (strat) {
           document.getElementById("bjSimAdvAction").textContent = "★ " + strat.label;
           document.getElementById("bjSimAdvReason").textContent = strat.reason;
           let mapId = { H: "btnSimHit", S: "btnSimStand", D: "btnSimDouble", P: "btnSimSplit", R: "btnSimSurrender" }[strat.code];
-          if ((strat.code === "D" && !canDbl) || (strat.code === "R" && !canSurr) || (strat.code === "P" && !canSplit)) mapId = "btnSimHit";
+          if (strat.code === "D" && !canDbl) mapId = "btnSimHit";
+          if (strat.code === "R" && !canSurr) mapId = "btnSimHit";
+          if (strat.code === "P" && !canSplit) mapId = "btnSimHit";
           if (mapId) document.getElementById(mapId).classList.add("recommended");
         }
       }
@@ -1038,161 +1018,304 @@
     function bjAction(code) {
       if (!bjInRound) return;
       const strat = getBJStrategy(bjSimP, bjSimD[0]);
-      if (strat) { bjMovesTotal++; if (strat.code === code) bjMovesGood++; document.getElementById("bjAccuracy").textContent = Math.round((bjMovesGood / bjMovesTotal) * 100) + " %"; }
-      if (code === "R") { bjBank += Math.floor(bjBet / 2); endBJRound("Abandon : +" + Math.floor(bjBet / 2) + " € récupérés."); return; }
-      if (code === "D") { bjBank -= bjBet; bjBet *= 2; document.getElementById("bjBankroll").textContent = bjBank + " €"; bjSimP.push(drawBJCard()); if (evalBJHand(bjSimP).total > 21) { endBJRound("Dépassé !"); return; } finishDealerTurn(); return; }
-      if (code === "P") { bjBank -= bjBet; document.getElementById("bjBankroll").textContent = bjBank + " €"; bjSimP = [bjSimP[0], drawBJCard()]; updateBJSimUI(false); return; }
-      if (code === "H") { bjSimP.push(drawBJCard()); if (evalBJHand(bjSimP).total > 21) { endBJRound("Dépassé !"); return; } updateBJSimUI(false); return; }
-      if (code === "S") finishDealerTurn();
+      if (strat) {
+        bjMovesTotal++;
+        if (strat.code === code) bjMovesGood++;
+        document.getElementById("bjAccuracy").textContent = Math.round((bjMovesGood / bjMovesTotal) * 100) + " %";
+      }
+
+      if (code === "R") {
+        bjBank += Math.floor(bjBet / 2);
+        endBJRound("Vous avez abandonné et récupéré " + Math.floor(bjBet / 2) + " €.");
+        return;
+      }
+      if (code === "D") {
+        bjBank -= bjBet;
+        bjBet *= 2;
+        document.getElementById("bjBankroll").textContent = bjBank + " €";
+        bjSimP.push(drawBJCard());
+        const pTotal = evalBJHand(bjSimP).total;
+        if (pTotal > 21) { endBJRound("Dépassé (" + pTotal + ") ! Vous perdez la mise doublée."); return; }
+        finishDealerTurn();
+        return;
+      }
+      if (code === "P") {
+        // Simplifié : joue la première main séparée avec mise doublée
+        bjBank -= bjBet;
+        document.getElementById("bjBankroll").textContent = bjBank + " €";
+        bjSimP = [bjSimP[0], drawBJCard()];
+        updateBJSimUI(false);
+        return;
+      }
+      if (code === "H") {
+        bjSimP.push(drawBJCard());
+        const pTotal = evalBJHand(bjSimP).total;
+        if (pTotal > 21) { endBJRound("Dépassé (" + pTotal + ") ! Le croupier gagne."); return; }
+        updateBJSimUI(false);
+        return;
+      }
+      if (code === "S") {
+        finishDealerTurn();
+      }
     }
     function finishDealerTurn() {
       const s17 = document.getElementById("bjRuleS17").value === "S17";
-      while (true) { const dInfo = evalBJHand(bjSimD); if (dInfo.total < 17 || (dInfo.total === 17 && dInfo.isSoft && !s17)) bjSimD.push(drawBJCard()); else break; }
-      const p = evalBJHand(bjSimP).total, d = evalBJHand(bjSimD).total;
-      if (d > 21 || p > d) { const win = (p === 21 && bjSimP.length === 2) ? Math.round(bjBet * 2.5) : bjBet * 2; bjBank += win; endBJRound("Gagné (" + p + " vs " + d + ") → +" + win + " €"); }
-      else if (p === d) { bjBank += bjBet; endBJRound("Égalité (" + p + " = " + d + ")."); }
-      else endBJRound("Perdu (" + p + " vs " + d + ").");
+      while (true) {
+        const dInfo = evalBJHand(bjSimD);
+        if (dInfo.total < 17 || (dInfo.total === 17 && dInfo.isSoft && !s17)) {
+          bjSimD.push(drawBJCard());
+        } else break;
+      }
+      const p = evalBJHand(bjSimP).total;
+      const d = evalBJHand(bjSimD).total;
+      if (d > 21 || p > d) {
+        const isNaturalBJ = p === 21 && bjSimP.length === 2;
+        const win = isNaturalBJ ? Math.round(bjBet * 2.5) : bjBet * 2;
+        bjBank += win;
+        endBJRound("Gagné ! (" + p + " contre " + d + ") → +" + win + " €");
+      } else if (p === d) {
+        bjBank += bjBet;
+        endBJRound("Égalité (Push " + p + " = " + d + ") → Mise rendue.");
+      } else {
+        endBJRound("Perdu (" + p + " contre " + d + ").");
+      }
     }
     function endBJRound(msg) {
-      bjInRound = false; bjBet = Math.min(25, Math.max(10, bjBank));
+      bjInRound = false;
+      bjBet = Math.min(25, Math.max(10, bjBank));
       document.getElementById("bjBankroll").textContent = bjBank + " €";
       document.getElementById("bjCurrentBet").textContent = bjBet + " €";
       document.getElementById("bjSimAdvAction").textContent = msg;
-      document.getElementById("bjSimAdvReason").textContent = "Cliquez sur Distribuer pour la manche suivante.";
+      document.getElementById("bjSimAdvReason").textContent = "Cliquez sur Distribuer pour lancer la manche suivante.";
       updateBJSimUI(true);
       document.getElementById("bjBetControls").classList.remove("hidden");
       document.getElementById("bjPlayControls").classList.add("hidden");
     }
 
     function renderBJCharts() {
-      const dealers = ["2","3","4","5","6","7","8","9","10","A"], dVals = [2,3,4,5,6,7,8,9,10,11];
-      let html = `<table class="strat"><thead><tr><th>Main</th>${dealers.map(d=>`<th>${d}</th>`).join("")}</tr></thead><tbody>`;
+      const dealers = ["2","3","4","5","6","7","8","9","10","A"];
+      const dVals = [2,3,4,5,6,7,8,9,10,11];
+      let html = `<h4 style="margin:10px 0 4px;">Mains Dures (Total 8 à 17)</h4><table class="strat"><thead><tr><th>Main</th>${dealers.map(d=>`<th>${d}</th>`).join("")}</tr></thead><tbody>`;
       for (let t = 17; t >= 8; t--) {
         html += `<tr><td><strong>${t}</strong></td>`;
         dVals.forEach(dv => {
-          const st = getBJStrategy([{bjVal: t - 5, rank: String(t-5)}, {bjVal: 5, rank: "5"}], {bjVal: dv, rank: dv === 11 ? "A" : String(dv)});
-          html += `<td class="c-${st.code}">${{H:"T",S:"R",D:"D",P:"P",R:"A"}[st.code]}</td>`;
+          const fakeP = [{bjVal: t - 5, rank: String(t-5)}, {bjVal: 5, rank: "5"}];
+          const fakeD = {bjVal: dv, rank: dv === 11 ? "A" : String(dv)};
+          const st = getBJStrategy(fakeP, fakeD);
+          const lbl = {H:"T", S:"R", D:"D", P:"P", R:"A"}[st.code];
+          html += `<td class="c-${st.code}">${lbl}</td>`;
         });
         html += `</tr>`;
       }
-      document.getElementById("bjChartsContainer").innerHTML = html + `</tbody></table>`;
+      html += `</tbody></table>`;
+      document.getElementById("bjChartsContainer").innerHTML = html;
     }
-    function recalcAllBJ() { renderBJLive(); if (!document.getElementById("bjViewChart").classList.contains("hidden")) renderBJCharts(); }
 
-    /* POKER */
-    let pkHole = [null, null], pkBoard = [null, null, null, null, null], pkTarget = { zone: "hole", index: 0 };
-    function switchPKTab(tab) {
-      ["live", "ranges"].forEach(t => {
-        document.getElementById("pkView" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
-        document.getElementById("pkTab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
-      });
+    function recalcAllBJ() {
+      renderBJLive();
+      if (!document.getElementById("bjViewChart").classList.contains("hidden")) renderBJCharts();
     }
+
+    /* ==================== MOTEUR POKER HOLD'EM ==================== */
+    let pkHole = [null, null];
+    let pkBoard = [null, null, null, null, null];
+    let pkTarget = { zone: "hole", index: 0 };
+
+    function switchPKTab(tab) {
+      document.getElementById("pkViewLive").classList.toggle("hidden", tab !== "live");
+      document.getElementById("pkViewRanges").classList.toggle("hidden", tab !== "ranges");
+      document.getElementById("pkTabLive").classList.toggle("active", tab === "live");
+      document.getElementById("pkTabRanges").classList.toggle("active", tab === "ranges");
+    }
+
     function renderPK() {
       const usedIds = new Set([...pkHole, ...pkBoard].filter(Boolean).map(c => c.id));
-      const holeWrap = document.getElementById("pkHoleSlots"); holeWrap.innerHTML = "";
-      pkHole.forEach((c, idx) => holeWrap.appendChild(createCardSlotEl(c, "Carte " + (idx + 1), pkTarget.zone === "hole" && pkTarget.index === idx,
-        () => { pkTarget = { zone: "hole", index: idx }; renderPK(); },
-        () => { pkHole[idx] = null; pkTarget = { zone: "hole", index: idx }; renderPK(); }
-      )));
+
+      const holeWrap = document.getElementById("pkHoleSlots");
+      holeWrap.innerHTML = "";
+      pkHole.forEach((c, idx) => {
+        const sel = pkTarget.zone === "hole" && pkTarget.index === idx;
+        holeWrap.appendChild(createCardSlotEl(c, "Carte " + (idx + 1), sel, () => {
+          pkTarget = { zone: "hole", index: idx };
+          renderPK();
+        }, () => {
+          pkHole[idx] = null;
+          pkTarget = { zone: "hole", index: idx };
+          renderPK();
+        }));
+      });
+
       const boardNames = ["Flop 1", "Flop 2", "Flop 3", "Turn", "River"];
-      const boardWrap = document.getElementById("pkBoardSlots"); boardWrap.innerHTML = "";
-      pkBoard.forEach((c, idx) => boardWrap.appendChild(createCardSlotEl(c, boardNames[idx], pkTarget.zone === "board" && pkTarget.index === idx,
-        () => { pkTarget = { zone: "board", index: idx }; renderPK(); },
-        () => { pkBoard[idx] = null; pkTarget = { zone: "board", index: idx }; renderPK(); }
-      )));
-      const deckEl = document.getElementById("pkDeckGrid"); deckEl.innerHTML = "";
+      const boardWrap = document.getElementById("pkBoardSlots");
+      boardWrap.innerHTML = "";
+      pkBoard.forEach((c, idx) => {
+        const sel = pkTarget.zone === "board" && pkTarget.index === idx;
+        boardWrap.appendChild(createCardSlotEl(c, boardNames[idx], sel, () => {
+          pkTarget = { zone: "board", index: idx };
+          renderPK();
+        }, () => {
+          pkBoard[idx] = null;
+          pkTarget = { zone: "board", index: idx };
+          renderPK();
+        }));
+      });
+
+      const deckEl = document.getElementById("pkDeckGrid");
+      deckEl.innerHTML = "";
       FULL_DECK.forEach(card => {
         const btn = document.createElement("button");
-        btn.className = "pick-card " + card.color; btn.textContent = card.id; btn.disabled = usedIds.has(card.id);
+        btn.className = "pick-card " + card.color;
+        btn.textContent = card.id;
+        btn.disabled = usedIds.has(card.id);
         btn.onclick = () => {
-          if (pkTarget.zone === "hole") { pkHole[pkTarget.index] = card; pkTarget = pkTarget.index === 0 ? { zone: "hole", index: 1 } : { zone: "board", index: 0 }; }
-          else { pkBoard[pkTarget.index] = card; if (pkTarget.index < 4) pkTarget.index++; }
+          if (pkTarget.zone === "hole") {
+            pkHole[pkTarget.index] = card;
+            if (pkTarget.index === 0) pkTarget = { zone: "hole", index: 1 };
+            else pkTarget = { zone: "board", index: 0 };
+          } else {
+            pkBoard[pkTarget.index] = card;
+            if (pkTarget.index < 4) pkTarget.index++;
+          }
           renderPK();
         };
         deckEl.appendChild(btn);
       });
-      document.getElementById("pkActiveTargetLabel").textContent = pkTarget.zone === "hole" ? "Votre Carte " + (pkTarget.index + 1) : boardNames[pkTarget.index];
+
+      document.getElementById("pkActiveTargetLabel").textContent =
+        pkTarget.zone === "hole" ? "Votre Carte " + (pkTarget.index + 1) : boardNames[pkTarget.index];
+
       pkEvaluate();
     }
-    function pkResetAll() { pkHole = [null, null]; pkBoard = [null, null, null, null, null]; pkTarget = { zone: "hole", index: 0 }; renderPK(); }
 
+    function pkResetAll() {
+      pkHole = [null, null];
+      pkBoard = [null, null, null, null, null];
+      pkTarget = { zone: "hole", index: 0 };
+      renderPK();
+    }
+
+    // Évaluation rapide main 5-7 cartes (score numérique comparable)
     function scorePokerHand(cards) {
-      const bySuit = {}, counts = {}, vals = cards.map(c => c.pkVal).sort((a, b) => b - a);
-      cards.forEach(c => { bySuit[c.suit] = (bySuit[c.suit] || []).concat(c.pkVal); counts[c.pkVal] = (counts[c.pkVal] || 0) + 1; });
-      const flushSuit = Object.keys(bySuit).find(s => bySuit[s].length >= 5);
-      const uniqueVals = [...new Set(vals)]; if (uniqueVals.includes(14)) uniqueVals.push(1);
+      const bySuit = {};
+      const counts = {};
+      const vals = cards.map(c => c.pkVal).sort((a, b) => b - a);
+      cards.forEach(c => {
+        bySuit[c.suit] = (bySuit[c.suit] || []).concat(c.pkVal);
+        counts[c.pkVal] = (counts[c.pkVal] || 0) + 1;
+      });
+      let flushSuit = Object.keys(bySuit).find(s => bySuit[s].length >= 5);
+      const uniqueVals = [...new Set(vals)];
+      if (uniqueVals.includes(14)) uniqueVals.push(1);
+
       let straightHigh = 0;
-      for (let i = 0; i <= uniqueVals.length - 5; i++) if (uniqueVals[i] - uniqueVals[i + 4] === 4) { straightHigh = uniqueVals[i]; break; }
+      for (let i = 0; i <= uniqueVals.length - 5; i++) {
+        if (uniqueVals[i] - uniqueVals[i + 4] === 4) { straightHigh = uniqueVals[i]; break; }
+      }
       if (flushSuit) {
-        const fVals = [...new Set(bySuit[flushSuit])].sort((a, b) => b - a); if (fVals.includes(14)) fVals.push(1);
-        for (let i = 0; i <= fVals.length - 5; i++) if (fVals[i] - fVals[i + 4] === 4) return 8000000 + fVals[i];
+        const fVals = [...new Set(bySuit[flushSuit])].sort((a, b) => b - a);
+        if (fVals.includes(14)) fVals.push(1);
+        for (let i = 0; i <= fVals.length - 5; i++) {
+          if (fVals[i] - fVals[i + 4] === 4) return 8000000 + fVals[i];
+        }
       }
       const groups = Object.entries(counts).map(([v, c]) => ({ v: +v, c })).sort((a, b) => b.c - a.c || b.v - a.v);
       if (groups[0].c === 4) return 7000000 + groups[0].v * 100 + (groups[1]?.v || 0);
       if (groups[0].c === 3 && groups[1]?.c >= 2) return 6000000 + groups[0].v * 100 + groups[1].v;
-      if (flushSuit) { const f = bySuit[flushSuit].sort((a, b) => b - a); return 5000000 + f[0] * 10000 + f[1] * 100 + f[2]; }
+      if (flushSuit) {
+        const f = bySuit[flushSuit].sort((a, b) => b - a);
+        return 5000000 + f[0] * 10000 + f[1] * 100 + f[2];
+      }
       if (straightHigh) return 4000000 + straightHigh;
       if (groups[0].c === 3) return 3000000 + groups[0].v * 1000 + (groups[1]?.v || 0) * 20 + (groups[2]?.v || 0);
       if (groups[0].c === 2 && groups[1]?.c === 2) return 2000000 + groups[0].v * 1000 + groups[1].v * 20 + (groups[2]?.v || 0);
       if (groups[0].c === 2) return 1000000 + groups[0].v * 1000 + (groups[1]?.v || 0) * 20 + (groups[2]?.v || 0);
       return vals[0] * 10000 + (vals[1] || 0) * 500 + (vals[2] || 0) * 20 + (vals[3] || 0);
     }
+
     function handNameFromScore(s) {
-      if (s >= 8000000) return "Quinte Flush"; if (s >= 7000000) return "Carré"; if (s >= 6000000) return "Full";
-      if (s >= 5000000) return "Couleur"; if (s >= 4000000) return "Quinte"; if (s >= 3000000) return "Brelan";
-      if (s >= 2000000) return "Double Paire"; if (s >= 1000000) return "Une Paire"; return "Hauteur";
+      if (s >= 8000000) return "Quinte Flush";
+      if (s >= 7000000) return "Carré";
+      if (s >= 6000000) return "Full";
+      if (s >= 5000000) return "Couleur (Flush)";
+      if (s >= 4000000) return "Quinte (Suite)";
+      if (s >= 3000000) return "Brelan";
+      if (s >= 2000000) return "Double Paire";
+      if (s >= 1000000) return "Une Paire";
+      return "Hauteur";
     }
+
     function pkEvaluate() {
       if (!pkHole[0] || !pkHole[1]) {
-        document.getElementById("pkHandRank").textContent = "—"; document.getElementById("pkEquity").textContent = "—";
-        document.getElementById("pkPotOdds").textContent = "—"; document.getElementById("pkEvCall").textContent = "—";
+        document.getElementById("pkHandRank").textContent = "—";
+        document.getElementById("pkEquity").textContent = "—";
+        document.getElementById("pkPotOdds").textContent = "—";
+        document.getElementById("pkEvCall").textContent = "—";
         document.getElementById("pkAdvAction").textContent = "Posez vos 2 cartes privatives";
+        document.getElementById("pkAdvReason").textContent = "Sélectionnez vos 2 cartes pour lancer la simulation Monte Carlo.";
         return;
       }
+
       const knownBoard = pkBoard.filter(Boolean);
       const usedIds = new Set([...pkHole, ...knownBoard].map(c => c.id));
       const remDeck = FULL_DECK.filter(c => !usedIds.has(c.id));
       const opps = parseInt(document.getElementById("pkOpponents").value, 10);
       const pot = parseFloat(document.getElementById("pkPot").value) || 0;
       const toCall = parseFloat(document.getElementById("pkToCall").value) || 0;
-      document.getElementById("pkHandRank").textContent = handNameFromScore(scorePokerHand([...pkHole, ...knownBoard]));
 
-      const ITERS = 1000, needBoard = 5 - knownBoard.length;
+      const curScore = scorePokerHand([...pkHole, ...knownBoard]);
+      document.getElementById("pkHandRank").textContent = handNameFromScore(curScore);
+
+      // Monte Carlo 1200 itérations
+      const ITERS = 1200;
       let wins = 0;
+      const needBoard = 5 - knownBoard.length;
       for (let i = 0; i < ITERS; i++) {
-        const pool = remDeck.slice(), needed = needBoard + opps * 2;
-        for (let j = 0; j < needed; j++) { const r = j + Math.floor(Math.random() * (pool.length - j)); [pool[j], pool[r]] = [pool[r], pool[j]]; }
+        // Tirage partiel Fisher-Yates
+        const pool = remDeck.slice();
+        const needed = needBoard + opps * 2;
+        for (let j = 0; j < needed; j++) {
+          const r = j + Math.floor(Math.random() * (pool.length - j));
+          [pool[j], pool[r]] = [pool[r], pool[j]];
+        }
         const simBoard = knownBoard.concat(pool.slice(0, needBoard));
         const myFinal = scorePokerHand([...pkHole, ...simBoard]);
         let bestOpp = 0;
-        for (let o = 0; o < opps; o++) { const sc = scorePokerHand([...pool.slice(needBoard + o * 2, needBoard + o * 2 + 2), ...simBoard]); if (sc > bestOpp) bestOpp = sc; }
-        if (myFinal > bestOpp) wins += 1; else if (myFinal === bestOpp) wins += 0.5;
+        for (let o = 0; o < opps; o++) {
+          const oCards = pool.slice(needBoard + o * 2, needBoard + o * 2 + 2);
+          const sc = scorePokerHand([...oCards, ...simBoard]);
+          if (sc > bestOpp) bestOpp = sc;
+        }
+        if (myFinal > bestOpp) wins += 1;
+        else if (myFinal === bestOpp) wins += 0.5;
       }
+
       const equity = (wins / ITERS) * 100;
       const potOdds = toCall > 0 ? (toCall / (pot + toCall)) * 100 : 0;
       const evCall = (equity / 100) * (pot + toCall) - toCall;
+
       document.getElementById("pkEquity").textContent = equity.toFixed(1) + " %";
-      document.getElementById("pkPotOdds").textContent = toCall > 0 ? potOdds.toFixed(1) + " %" : "0 %";
+      document.getElementById("pkPotOdds").textContent = toCall > 0 ? potOdds.toFixed(1) + " %" : "0 % (Check)";
       const evEl = document.getElementById("pkEvCall");
       evEl.textContent = (evCall >= 0 ? "+" : "") + evCall.toFixed(2) + " €";
       evEl.style.color = evCall >= 0 ? "var(--green)" : "var(--red)";
 
       const fairShare = 100 / (opps + 1);
       if (equity >= fairShare * 1.45) {
-        document.getElementById("pkAdvAction").textContent = "★ RELANCER / VALUE BET";
-        document.getElementById("pkAdvReason").textContent = `Équité de ${equity.toFixed(1)} % : avantage net contre ${opps} adversaire(s).`;
+        document.getElementById("pkAdvAction").textContent = "★ RELANCER / MISER POUR VALORISER (Value Bet)";
+        document.getElementById("pkAdvReason").textContent = `Votre équité (${equity.toFixed(1)} %) domine largement le champ (${opps} adv.). Construisez le pot.`;
       } else if (toCall === 0) {
-        document.getElementById("pkAdvAction").textContent = "★ PAROLE (Check)";
-        document.getElementById("pkAdvReason").textContent = `Aucune mise à payer (équité ${equity.toFixed(1)} %).`;
+        document.getElementById("pkAdvAction").textContent = "★ PAROLE (Check) ou PETITE MISE DE CONTRÔLE";
+        document.getElementById("pkAdvReason").textContent = `Aucune mise à payer : voyez la carte suivante gratuitement (équité ${equity.toFixed(1)} %).`;
       } else if (equity >= potOdds) {
-        document.getElementById("pkAdvAction").textContent = "★ SUIVRE (Call +EV)";
-        document.getElementById("pkAdvReason").textContent = `Équité (${equity.toFixed(1)} %) >= cote requise (${potOdds.toFixed(1)} %).`;
+        document.getElementById("pkAdvAction").textContent = "★ SUIVRE (Call rentable +EV)";
+        document.getElementById("pkAdvReason").textContent = `Votre équité (${equity.toFixed(1)} %) dépasse la cote du pot requise (${potOdds.toFixed(1)} %). EV estimée : +${evCall.toFixed(2)} €.`;
       } else {
         document.getElementById("pkAdvAction").textContent = "★ SE COUCHER (Fold)";
-        document.getElementById("pkAdvReason").textContent = `Équité insuffisante (${equity.toFixed(1)} %) face à ${potOdds.toFixed(1)} % requis.`;
+        document.getElementById("pkAdvReason").textContent = `La mise coûte trop cher : cote requise ${potOdds.toFixed(1)} % contre seulement ${equity.toFixed(1)} % d'équité.`;
       }
     }
 
+    // Initialisation
     buildShoe();
     renderBJLive();
     renderPK();
