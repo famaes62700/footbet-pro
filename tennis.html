@@ -222,6 +222,7 @@
     .btn.primary { background: var(--lime); color: #090d05; border-color: var(--lime); }
     .btn.success { background: var(--green); color: #042117; border-color: var(--green); }
     .btn.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: var(--red); }
+    .btn.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: var(--gold); }
     .btn.active-filter { border-color: var(--blue); color: var(--blue); background: rgba(56, 189, 248, 0.12); }
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 
@@ -303,6 +304,7 @@
 
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <button class="btn" onclick="fetchTennisLive()">🔄 Actualiser</button>
+        <button class="btn warn" onclick="resetGainsOnly()">🧹 Remise à zéro Gains</button>
         <button class="btn danger" onclick="resetBankroll()">↺ Reset (500 €)</button>
       </div>
     </div>
@@ -388,6 +390,7 @@
       <div class="card-title">
         <span>📊 Match, Cotes &amp; Algorithme de Sélection</span>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button class="btn warn" style="padding:6px 11px;font-size:12px;" onclick="clearSelectedMatch()">✕ Effacer Match / Pick</button>
           <button class="btn" style="padding:6px 11px;font-size:12px;" onclick="estimateMarketOdds()">🎲 Cotes estimées (Elo)</button>
           <button class="btn" style="padding:6px 11px;font-size:12px;" onclick="loadSampleMatch()">⚡ Exemple Match</button>
           <label class="field" style="flex-direction:row;align-items:center;gap:6px;width:auto;">
@@ -407,11 +410,11 @@
           <div class="grid-2">
             <label class="field">
               Nom du Joueur A
-              <input type="text" id="nameA" value="J. Sinner" oninput="recalcAll()" />
+              <input type="text" id="nameA" placeholder="Ex : J. Sinner" oninput="recalcAll()" />
             </label>
             <label class="field">
               Cote Joueur A
-              <input type="number" id="oddA" value="1.85" min="1.05" step="0.01" oninput="recalcAll()" />
+              <input type="number" id="oddA" value="" placeholder="1.85" min="1.05" step="0.01" oninput="recalcAll()" />
             </label>
             <label class="field">
               Elo Global A
@@ -437,11 +440,11 @@
           <div class="grid-2">
             <label class="field">
               Nom du Joueur B
-              <input type="text" id="nameB" value="C. Alcaraz" oninput="recalcAll()" />
+              <input type="text" id="nameB" placeholder="Ex : C. Alcaraz" oninput="recalcAll()" />
             </label>
             <label class="field">
               Cote Joueur B
-              <input type="number" id="oddB" value="1.95" min="1.05" step="0.01" oninput="recalcAll()" />
+              <input type="number" id="oddB" value="" placeholder="1.95" min="1.05" step="0.01" oninput="recalcAll()" />
             </label>
             <label class="field">
               Elo Global B
@@ -466,7 +469,7 @@
       <div class="grid-4" style="margin-top:14px;">
         <div class="kpi">
           <div class="kpi-label">Joueur Dégagé par l'Algo</div>
-          <div class="kpi-val" style="color:var(--lime);font-size:17px;" id="outPickedPlayer">—</div>
+          <div class="kpi-val" style="color:var(--lime);font-size:17px;" id="outPickedPlayer">Aucun</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Gain Net Potentiel (si gagné)</div>
@@ -483,8 +486,8 @@
       </div>
 
       <div class="verdict" id="verdictBox">
-        <div class="verdict-title" id="verdictTitle">Calcul en cours...</div>
-        <div style="font-size:13.5px;color:#cbd5e1;" id="verdictDesc"></div>
+        <div class="verdict-title" id="verdictTitle">Aucun match sélectionné</div>
+        <div style="font-size:13.5px;color:#cbd5e1;" id="verdictDesc">Choisissez un match dans la liste du jour ou saisissez deux joueurs pour dégager un pick.</div>
       </div>
 
       <div class="btn-row">
@@ -497,7 +500,10 @@
     <div class="card">
       <div class="card-title">
         <span>📒 Journal de Simulation &amp; Gains</span>
-        <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="clearHistory()">Vider journal</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn warn" style="padding:5px 10px;font-size:12px;" onclick="resetGainsOnly()">Remise à zéro Gains</button>
+          <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="clearHistory()">Vider journal</button>
+        </div>
       </div>
       <div style="overflow-x:auto;">
         <table class="log">
@@ -528,7 +534,7 @@
   </a>
 
   <script>
-    const STORAGE_KEY = "tennisbet_algo_sim_v3";
+    const STORAGE_KEY = "tennisbet_algo_sim_v4";
     let state = {
       bankroll: 500,
       startBankroll: 500,
@@ -553,6 +559,22 @@
       return new Date(y, m - 1, d);
     }
 
+    function clearSelectedMatch() {
+      document.getElementById("nameA").value = "";
+      document.getElementById("nameB").value = "";
+      document.getElementById("oddA").value = "";
+      document.getElementById("oddB").value = "";
+      recalcAll();
+    }
+
+    function handleDateChange(newDateStr) {
+      selectedDateStr = newDateStr;
+      // Efface le joueur analysé/conseillé et le match sélectionné lors d'un changement de jour
+      clearSelectedMatch();
+      renderDateControls();
+      fetchTennisLive();
+    }
+
     function renderDateControls() {
       document.getElementById("matchDatePicker").value = selectedDateStr;
       const dObj = parseYMD(selectedDateStr);
@@ -570,18 +592,25 @@
         btn.textContent = i === 0
           ? "Aujourd'hui"
           : (i === 1 ? "Demain" : (i === -1 ? "Hier" : dt.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })));
-        btn.onclick = () => {
-          selectedDateStr = ymd;
-          renderDateControls();
-          fetchTennisLive();
-        };
+        btn.onclick = () => handleDateChange(ymd);
         pillsWrap.appendChild(btn);
       }
     }
 
-    function setTodayDate() { selectedDateStr = formatYMD(new Date()); renderDateControls(); fetchTennisLive(); }
-    function shiftSelectedDate(d) { const dt = parseYMD(selectedDateStr); dt.setDate(dt.getDate() + d); selectedDateStr = formatYMD(dt); renderDateControls(); fetchTennisLive(); }
-    function onDatePickerChange() { const v = document.getElementById("matchDatePicker").value; if (v) { selectedDateStr = v; renderDateControls(); fetchTennisLive(); } }
+    function setTodayDate() {
+      handleDateChange(formatYMD(new Date()));
+    }
+
+    function shiftSelectedDate(d) {
+      const dt = parseYMD(selectedDateStr);
+      dt.setDate(dt.getDate() + d);
+      handleDateChange(formatYMD(dt));
+    }
+
+    function onDatePickerChange() {
+      const v = document.getElementById("matchDatePicker").value;
+      if (v) handleDateChange(v);
+    }
 
     function setLiveFilter(flt) {
       liveFilter = flt;
@@ -742,18 +771,27 @@
     }
 
     function computePickDecision() {
-      const nameA = document.getElementById("nameA").value || "Joueur A";
-      const nameB = document.getElementById("nameB").value || "Joueur B";
-      const oddA = Math.max(1.05, parseFloat(document.getElementById("oddA").value) || 1.85);
-      const oddB = Math.max(1.05, parseFloat(document.getElementById("oddB").value) || 1.95);
+      const nameA = document.getElementById("nameA").value.trim();
+      const nameB = document.getElementById("nameB").value.trim();
+      const rawOddA = parseFloat(document.getElementById("oddA").value);
+      const rawOddB = parseFloat(document.getElementById("oddB").value);
+
+      if (!nameA && !nameB && (!rawOddA || !rawOddB)) {
+        return { chosen: null, isStrictValue: false, stake: 0, profit: 0, totalReturn: 0, note: "" };
+      }
+
+      const labelA = nameA || "Joueur A";
+      const labelB = nameB || "Joueur B";
+      const oddA = Math.max(1.05, rawOddA || 1.85);
+      const oddB = Math.max(1.05, rawOddB || 1.95);
       const pickMode = document.getElementById("pickMode").value;
 
       const { probA, probB } = computeBaseProbs();
       const evA = (probA * oddA) - 1;
       const evB = (probB * oddB) - 1;
 
-      const candA = { name: nameA, side: "A", prob: probA, odd: oddA, ev: evA };
-      const candB = { name: nameB, side: "B", prob: probB, odd: oddB, ev: evB };
+      const candA = { name: labelA, side: "A", prob: probA, odd: oddA, ev: evA };
+      const candB = { name: labelB, side: "B", prob: probB, odd: oddB, ev: evB };
 
       let chosen = null;
       let isStrictValue = false;
@@ -782,7 +820,6 @@
       let note = "";
 
       if (mode === "ladder") {
-        // Proportionnelle sur pertes : s'applique à tous les picks pour récupérer pertes cumulées + objectif
         if (state.ladderSteps >= maxSteps) {
           return { chosen, isStrictValue, stake: 0, profit: 0, totalReturn: 0, note: `Stop-loss atteint (${maxSteps} pertes max). Réinitialisez ou passez en Kelly.` };
         }
@@ -790,7 +827,6 @@
         rawStake = (state.ladderLossSum + targetGain) / (chosen.odd - 1);
         note = `Proportionnelle pertes palier ${state.ladderSteps + 1}/${maxSteps} (pertes à couvrir : ${state.ladderLossSum.toFixed(2)} €)`;
       } else {
-        // Proportionnelle sur capital (Kelly fractionné)
         const fullKelly = ((chosen.prob * chosen.odd) - 1) / (chosen.odd - 1);
         const factor = isStrictValue ? 0.25 : 0.12;
         rawStake = state.bankroll * Math.max(0.015, fullKelly * factor);
@@ -830,8 +866,8 @@
         document.getElementById("outTotalReturn").textContent = "0.00 €";
         vBox.className = "verdict";
         vTitle.style.color = "var(--muted)";
-        vTitle.textContent = "Aucun pari (mode Value Bet strict)";
-        vDesc.textContent = "Passez sur « Toujours dégager un joueur » pour obtenir un pick sur ce match.";
+        vTitle.textContent = "Aucun joueur analysé / conseillé";
+        vDesc.textContent = "Sélectionnez un match du jour, saisissez deux joueurs ou cliquez sur « Exemple Match ».";
       } else {
         const evPct = dec.chosen.ev * 100;
         document.getElementById("outPickedPlayer").textContent = `${dec.chosen.name} @ ${dec.chosen.odd.toFixed(2)}`;
@@ -845,7 +881,7 @@
         vTitle.style.color = dec.isStrictValue ? "#4ade80" : "#fbbf24";
         vTitle.textContent = dec.isStrictValue
           ? `★ VALUE PICK : ${dec.chosen.name.toUpperCase()} @ ${dec.chosen.odd.toFixed(2)} (Proba ${(dec.chosen.prob * 100).toFixed(1)}%)`
-          : `◆ PICK PRUDENT : ${dec.chosen.name.toUpperCase()} @ ${dec.chosen.odd.toFixed(2)} (Proba ${(dec.chosen.prob * 100).toFixed(1)}%)`;
+          : `◆ PICK PRUDENT : ${dec.chosen.name.toFixed ? dec.chosen.name.toUpperCase() : dec.chosen.name} @ ${dec.chosen.odd.toFixed(2)} (Proba ${(dec.chosen.prob * 100).toFixed(1)}%)`;
         vDesc.textContent = `Mise : ${dec.stake.toFixed(2)} € (${dec.note}) → Gain net simulé : +${dec.profit.toFixed(2)} € (Retour total : ${dec.totalReturn.toFixed(2)} €).`;
       }
 
@@ -855,12 +891,12 @@
     function recordBet(outcome) {
       const dec = computePickDecision();
       if (!dec.chosen || dec.stake <= 0) {
-        alert("Aucune mise active sur ce match (vérifiez le stop-loss ou la bankroll).");
+        alert("Aucune mise active sur ce match (sélectionnez un joueur ou vérifiez le stop-loss / bankroll).");
         return;
       }
 
-      const nameA = document.getElementById("nameA").value || "Joueur A";
-      const nameB = document.getElementById("nameB").value || "Joueur B";
+      const nameA = document.getElementById("nameA").value.trim() || "Joueur A";
+      const nameB = document.getElementById("nameB").value.trim() || "Joueur B";
       const mode = document.getElementById("stakingMode").value;
       const maxSteps = Math.max(1, parseInt(document.getElementById("maxLossSteps").value, 10) || 5);
 
@@ -922,6 +958,14 @@
     }
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function resetGainsOnly() {
+      state.startBankroll = state.bankroll;
+      state.ladderLossSum = 0;
+      state.ladderSteps = 0;
+      state.history = [];
+      saveState();
+      recalcAll();
     }
     function resetBankroll() {
       state = { bankroll: 500, startBankroll: 500, ladderLossSum: 0, ladderSteps: 0, history: [] };
