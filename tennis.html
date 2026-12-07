@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TennisBet Algo — Live, Elo Surface & Gestion de Mise</title>
+  <title>TennisBet Algo — Calendrier, Live, Elo Surface & Gestion de Mise</title>
   <style>
     :root {
       --bg: #07090e;
@@ -63,6 +63,47 @@
       font-size: 11px;
       font-weight: 700;
     }
+    .date-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 10px;
+    }
+    .date-bar input[type="date"] {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 13.5px;
+      font-weight: 700;
+      width: auto;
+      color-scheme: dark;
+    }
+    .day-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .day-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .day-pill.active {
+      border-color: var(--lime);
+      color: var(--lime);
+      background: rgba(163, 230, 53, 0.12);
+    }
     .container {
       max-width: 1120px;
       margin: 20px auto 0;
@@ -79,14 +120,9 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
     }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
     @media (max-width: 900px) {
       .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
     }
     @media (max-width: 520px) {
       .grid-4 { grid-template-columns: 1fr; }
@@ -109,7 +145,7 @@
     .card-title {
       font-size: 15px;
       font-weight: 700;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -172,7 +208,7 @@
       margin-bottom: 4px;
     }
     .btn {
-      padding: 9px 14px;
+      padding: 8px 13px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--panel-2);
@@ -189,7 +225,6 @@
     .btn.active-filter { border-color: var(--blue); color: var(--blue); background: rgba(56, 189, 248, 0.12); }
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 
-    /* LIVE MATCHES */
     .live-item {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -256,22 +291,30 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>🎾 TENNISBET ALGO</span>
-        <span class="badge">Live + Elo Surface + Kelly / Montante</span>
+        <span class="badge">Calendrier + Live + Elo Surface</span>
       </div>
+
+      <!-- CALENDRIER & NAVIGATION PAR JOUR -->
+      <div class="date-bar">
+        <button class="btn" style="padding:6px 10px;" onclick="shiftSelectedDate(-1)" title="Jour précédent">◀</button>
+        <input type="date" id="matchDatePicker" onchange="onDatePickerChange()" />
+        <button class="btn" style="padding:6px 10px;" onclick="shiftSelectedDate(1)" title="Jour suivant">▶</button>
+        <button class="btn" style="padding:6px 10px;" onclick="setTodayDate()">Aujourd'hui</button>
+      </div>
+
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <button class="btn" onclick="fetchTennisLive()">🔄 Actualiser Live</button>
-        <button class="btn" onclick="loadSampleMatch()">⚡ Exemple Match</button>
-        <button class="btn danger" onclick="resetBankroll()">↺ Reset Bankroll (500 €)</button>
+        <button class="btn" onclick="fetchTennisLive()">🔄 Actualiser</button>
+        <button class="btn danger" onclick="resetBankroll()">↺ Reset (500 €)</button>
       </div>
     </div>
   </header>
 
   <main class="container">
 
-    <!-- MATCHS EN DIRECT & DU JOUR -->
+    <!-- MATCHS DU JOUR SÉLECTIONNÉ -->
     <div class="card">
       <div class="card-title">
-        <span>📡 Matchs Tennis en Direct &amp; Programme (ATP / WTA)</span>
+        <span>📅 Programme &amp; Direct ATP / WTA — <strong id="selectedDateLabel" style="color:var(--lime);">Aujourd'hui</strong></span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn active-filter" id="fltAll" onclick="setLiveFilter('all')">Tous</button>
           <button class="btn" id="fltLive" onclick="setLiveFilter('live')">En direct</button>
@@ -279,6 +322,10 @@
           <button class="btn" id="fltPost" onclick="setLiveFilter('post')">Terminés</button>
         </div>
       </div>
+
+      <!-- RACCOURCIS 7 PROCHAINS JOURS -->
+      <div class="day-pills" id="quickDayPills"></div>
+
       <div id="liveFeedMeta" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Chargement des matchs...</div>
       <div id="liveMatchesList" class="grid-2"></div>
     </div>
@@ -336,14 +383,17 @@
     <div class="card">
       <div class="card-title">
         <span>📊 Analyse du Match (Elo Surface + Dominance Service/Retour)</span>
-        <label class="field" style="flex-direction:row;align-items:center;gap:6px;width:auto;">
-          Surface :
-          <select id="surface" style="width:auto;" onchange="recalcAll()">
-            <option value="hard" selected>Dur (Hard)</option>
-            <option value="clay">Terre battue (Clay)</option>
-            <option value="grass">Gazon (Grass)</option>
-          </select>
-        </label>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button class="btn" style="padding:6px 11px;font-size:12px;" onclick="loadSampleMatch()">⚡ Exemple Match</button>
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px;width:auto;">
+            Surface :
+            <select id="surface" style="width:auto;" onchange="recalcAll()">
+              <option value="hard" selected>Dur (Hard)</option>
+              <option value="clay">Terre battue (Clay)</option>
+              <option value="grass">Gazon (Grass)</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       <div class="grid-2">
@@ -482,8 +532,71 @@
       history: []
     };
 
+    let selectedDateStr = formatYMD(new Date());
     let liveMatches = [];
     let liveFilter = "all";
+
+    function formatYMD(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseYMD(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function renderDateControls() {
+      document.getElementById("matchDatePicker").value = selectedDateStr;
+      const dObj = parseYMD(selectedDateStr);
+      const formattedFr = dObj.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      document.getElementById("selectedDateLabel").textContent = formattedFr.charAt(0).toUpperCase() + formattedFr.slice(1);
+
+      // Générer 7 pilules (Aujourd'hui -> J+6)
+      const pillsWrap = document.getElementById("quickDayPills");
+      pillsWrap.innerHTML = "";
+      const base = new Date();
+      for (let i = 0; i < 7; i++) {
+        const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+        const ymd = formatYMD(dt);
+        const btn = document.createElement("button");
+        btn.className = "day-pill" + (ymd === selectedDateStr ? " active" : "");
+        btn.textContent = i === 0
+          ? "Aujourd'hui"
+          : (i === 1 ? "Demain" : dt.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }));
+        btn.onclick = () => {
+          selectedDateStr = ymd;
+          renderDateControls();
+          fetchTennisLive();
+        };
+        pillsWrap.appendChild(btn);
+      }
+    }
+
+    function setTodayDate() {
+      selectedDateStr = formatYMD(new Date());
+      renderDateControls();
+      fetchTennisLive();
+    }
+
+    function shiftSelectedDate(deltaDays) {
+      const dt = parseYMD(selectedDateStr);
+      dt.setDate(dt.getDate() + deltaDays);
+      selectedDateStr = formatYMD(dt);
+      renderDateControls();
+      fetchTennisLive();
+    }
+
+    function onDatePickerChange() {
+      const val = document.getElementById("matchDatePicker").value;
+      if (val) {
+        selectedDateStr = val;
+        renderDateControls();
+        fetchTennisLive();
+      }
+    }
 
     function setLiveFilter(flt) {
       liveFilter = flt;
@@ -505,9 +618,12 @@
         const pB = competitors[1]?.athlete?.displayName || competitors[1]?.team?.displayName || "Joueur B";
         const scoreA = competitors[0]?.score ?? "";
         const scoreB = competitors[1]?.score ?? "";
-        const stType = ev.status?.type?.state || comp.status?.type?.state || "pre"; // pre | in | post
+        const stType = ev.status?.type?.state || comp.status?.type?.state || "pre";
         const stDetail = ev.status?.type?.shortDetail || ev.status?.type?.detail || "";
-        const tourName = ev.season?.slug || ev.league?.name || tourLabel;
+        const tourName = ev.league?.name || tourLabel;
+        const startTime = ev.date
+          ? new Date(ev.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+          : "";
         out.push({
           id: ev.id || `${tourLabel}-${pA}-${pB}`,
           tour: tourName,
@@ -515,7 +631,7 @@
           pB,
           score: (scoreA !== "" || scoreB !== "") ? `${scoreA} - ${scoreB}` : "",
           state: stType === "in" ? "live" : (stType === "post" ? "post" : "pre"),
-          detail: stDetail
+          detail: stDetail || startTime
         });
       });
       return out;
@@ -523,10 +639,12 @@
 
     async function fetchTennisLive() {
       const metaEl = document.getElementById("liveFeedMeta");
-      metaEl.textContent = "Mise à jour des flux ATP & WTA en cours...";
+      const yyyymmdd = selectedDateStr.replace(/-/g, "");
+      metaEl.textContent = `Recherche des matchs ATP & WTA pour le ${selectedDateStr.split("-").reverse().join("/")}...`;
+
       const endpoints = [
-        { url: "https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard", label: "ATP" },
-        { url: "https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard", label: "WTA" }
+        { url: `https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard?dates=${yyyymmdd}`, label: "ATP" },
+        { url: `https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard?dates=${yyyymmdd}`, label: "WTA" }
       ];
       const collected = [];
       for (const ep of endpoints) {
@@ -536,19 +654,15 @@
             const json = await resp.json();
             collected.push(...parseEspnTennisEvents(json, ep.label));
           }
-        } catch (e) {
-          // Ignore network/CORS error and keep fallback
-        }
+        } catch (e) {}
       }
+
       if (collected.length > 0) {
         liveMatches = collected;
-        metaEl.textContent = `${collected.length} match(s) trouvé(s) (ATP/WTA) — Cliquez sur « Analyser » pour charger un match.`;
+        metaEl.textContent = `${collected.length} match(s) ATP/WTA trouvé(s) pour cette date — Cliquez sur « Analyser » pour charger un duel.`;
       } else {
-        liveMatches = [
-          { id: "demo-1", tour: "Démo ATP", pA: "J. Sinner", pB: "C. Alcaraz", score: "6-4, 3-4", state: "live", detail: "Set 2 • Démo" },
-          { id: "demo-2", tour: "Démo ATP", pA: "T. Fritz", pB: "F. Tiafoe", score: "", state: "pre", detail: "Aujourd'hui • Démo" }
-        ];
-        metaEl.textContent = "Aucun match ATP/WTA actif sur le flux public à cet instant — affichage d'exemples cliquables.";
+        liveMatches = [];
+        metaEl.textContent = `Aucun match officiel ATP/WTA programmé sur le flux ESPN pour le ${selectedDateStr.split("-").reverse().join("/")} (essayez les jours suivants comme mercredi 9 déc. ou utilisez l'analyseur ci-dessous).`;
       }
       renderLiveMatches();
     }
@@ -557,10 +671,10 @@
       const listEl = document.getElementById("liveMatchesList");
       const filtered = liveMatches.filter(m => liveFilter === "all" || m.state === liveFilter);
       if (!filtered.length) {
-        listEl.innerHTML = `<div style="color:var(--muted);font-size:13px;">Aucun match dans cette catégorie.</div>`;
+        listEl.innerHTML = `<div style="color:var(--muted);font-size:13px;">Aucun match à afficher sur cette date / ce filtre.</div>`;
         return;
       }
-      listEl.innerHTML = filtered.slice(0, 12).map(m => {
+      listEl.innerHTML = filtered.slice(0, 16).map(m => {
         const badgeCls = m.state === "live" ? "st-live" : (m.state === "post" ? "st-end" : "st-pre");
         const badgeTxt = m.state === "live" ? "EN DIRECT" : (m.state === "post" ? "TERMINÉ" : "À VENIR");
         return `
@@ -799,6 +913,7 @@
     }
 
     loadState();
+    renderDateControls();
     recalcAll();
     fetchTennisLive();
   </script>
