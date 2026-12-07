@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TennisBet Algo — Elo Surface, Value Bet & Gestion de Mise</title>
+  <title>TennisBet Algo — Live, Elo Surface & Gestion de Mise</title>
   <style>
     :root {
       --bg: #07090e;
@@ -172,22 +172,44 @@
       margin-bottom: 4px;
     }
     .btn {
-      padding: 10px 16px;
+      padding: 9px 14px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--panel-2);
       color: var(--text);
       font-weight: 700;
-      font-size: 13.5px;
+      font-size: 13px;
       cursor: pointer;
       transition: all 0.15s;
     }
     .btn:hover { background: #222c42; }
     .btn.primary { background: var(--lime); color: #090d05; border-color: var(--lime); }
-    .btn.primary:hover { filter: brightness(1.06); }
     .btn.success { background: var(--green); color: #042117; border-color: var(--green); }
     .btn.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: var(--red); }
+    .btn.active-filter { border-color: var(--blue); color: var(--blue); background: rgba(56, 189, 248, 0.12); }
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+    /* LIVE MATCHES */
+    .live-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .live-status {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .st-live { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+    .st-pre  { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .st-end  { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
 
     table.log {
       width: 100%;
@@ -204,7 +226,6 @@
     .win-txt { color: var(--green); font-weight: 700; }
     .loss-txt { color: var(--red); font-weight: 700; }
 
-    /* BOUTON MAISON FLOTTANT BAS-GAUCHE */
     .floating-home {
       position: fixed;
       bottom: 22px;
@@ -235,9 +256,10 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>🎾 TENNISBET ALGO</span>
-        <span class="badge">Elo Surface + Kelly / Montante</span>
+        <span class="badge">Live + Elo Surface + Kelly / Montante</span>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn" onclick="fetchTennisLive()">🔄 Actualiser Live</button>
         <button class="btn" onclick="loadSampleMatch()">⚡ Exemple Match</button>
         <button class="btn danger" onclick="resetBankroll()">↺ Reset Bankroll (500 €)</button>
       </div>
@@ -245,6 +267,21 @@
   </header>
 
   <main class="container">
+
+    <!-- MATCHS EN DIRECT & DU JOUR -->
+    <div class="card">
+      <div class="card-title">
+        <span>📡 Matchs Tennis en Direct &amp; Programme (ATP / WTA)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn active-filter" id="fltAll" onclick="setLiveFilter('all')">Tous</button>
+          <button class="btn" id="fltLive" onclick="setLiveFilter('live')">En direct</button>
+          <button class="btn" id="fltPre" onclick="setLiveFilter('pre')">À venir</button>
+          <button class="btn" id="fltPost" onclick="setLiveFilter('post')">Terminés</button>
+        </div>
+      </div>
+      <div id="liveFeedMeta" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Chargement des matchs...</div>
+      <div id="liveMatchesList" class="grid-2"></div>
+    </div>
 
     <!-- KPI BANKROLL & MONTANTE -->
     <div class="grid-4">
@@ -299,20 +336,17 @@
     <div class="card">
       <div class="card-title">
         <span>📊 Analyse du Match (Elo Surface + Dominance Service/Retour)</span>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:auto;">
-          <label class="field" style="flex-direction:row;align-items:center;gap:6px;">
-            Surface :
-            <select id="surface" style="width:auto;" onchange="recalcAll()">
-              <option value="hard" selected>Dur (Hard)</option>
-              <option value="clay">Terre battue (Clay)</option>
-              <option value="grass">Gazon (Grass)</option>
-            </select>
-          </label>
-        </div>
+        <label class="field" style="flex-direction:row;align-items:center;gap:6px;width:auto;">
+          Surface :
+          <select id="surface" style="width:auto;" onchange="recalcAll()">
+            <option value="hard" selected>Dur (Hard)</option>
+            <option value="clay">Terre battue (Clay)</option>
+            <option value="grass">Gazon (Grass)</option>
+          </select>
+        </label>
       </div>
 
       <div class="grid-2">
-        <!-- JOUEUR A -->
         <div class="player-box">
           <div class="player-header">JOUEUR A (Cible)</div>
           <div class="grid-2">
@@ -343,7 +377,6 @@
           </div>
         </div>
 
-        <!-- JOUEUR B -->
         <div class="player-box b">
           <div class="player-header">JOUEUR B (Adversaire)</div>
           <div class="grid-2">
@@ -375,7 +408,6 @@
         </div>
       </div>
 
-      <!-- RÉSULTATS ALGO -->
       <div class="grid-4" style="margin-top:14px;">
         <div class="kpi">
           <div class="kpi-label">Probabilité Modèle Joueur A</div>
@@ -434,7 +466,6 @@
 
   </main>
 
-  <!-- BOUTON MAISON FLOTTANT BAS-GAUCHE -->
   <a class="floating-home" href="index.html" title="Retour à ValueBet Hub">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
       <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
@@ -450,6 +481,110 @@
       ladderSteps: 0,
       history: []
     };
+
+    let liveMatches = [];
+    let liveFilter = "all";
+
+    function setLiveFilter(flt) {
+      liveFilter = flt;
+      ["all", "live", "pre", "post"].forEach(k => {
+        const id = "flt" + k.charAt(0).toUpperCase() + k.slice(1);
+        document.getElementById(id).classList.toggle("active-filter", k === flt);
+      });
+      renderLiveMatches();
+    }
+
+    function parseEspnTennisEvents(data, tourLabel) {
+      const out = [];
+      const events = Array.isArray(data?.events) ? data.events : [];
+      events.forEach(ev => {
+        const comp = ev.competitions?.[0] || ev;
+        const competitors = comp.competitors || [];
+        if (competitors.length < 2) return;
+        const pA = competitors[0]?.athlete?.displayName || competitors[0]?.team?.displayName || "Joueur A";
+        const pB = competitors[1]?.athlete?.displayName || competitors[1]?.team?.displayName || "Joueur B";
+        const scoreA = competitors[0]?.score ?? "";
+        const scoreB = competitors[1]?.score ?? "";
+        const stType = ev.status?.type?.state || comp.status?.type?.state || "pre"; // pre | in | post
+        const stDetail = ev.status?.type?.shortDetail || ev.status?.type?.detail || "";
+        const tourName = ev.season?.slug || ev.league?.name || tourLabel;
+        out.push({
+          id: ev.id || `${tourLabel}-${pA}-${pB}`,
+          tour: tourName,
+          pA,
+          pB,
+          score: (scoreA !== "" || scoreB !== "") ? `${scoreA} - ${scoreB}` : "",
+          state: stType === "in" ? "live" : (stType === "post" ? "post" : "pre"),
+          detail: stDetail
+        });
+      });
+      return out;
+    }
+
+    async function fetchTennisLive() {
+      const metaEl = document.getElementById("liveFeedMeta");
+      metaEl.textContent = "Mise à jour des flux ATP & WTA en cours...";
+      const endpoints = [
+        { url: "https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard", label: "ATP" },
+        { url: "https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard", label: "WTA" }
+      ];
+      const collected = [];
+      for (const ep of endpoints) {
+        try {
+          const resp = await fetch(ep.url);
+          if (resp.ok) {
+            const json = await resp.json();
+            collected.push(...parseEspnTennisEvents(json, ep.label));
+          }
+        } catch (e) {
+          // Ignore network/CORS error and keep fallback
+        }
+      }
+      if (collected.length > 0) {
+        liveMatches = collected;
+        metaEl.textContent = `${collected.length} match(s) trouvé(s) (ATP/WTA) — Cliquez sur « Analyser » pour charger un match.`;
+      } else {
+        liveMatches = [
+          { id: "demo-1", tour: "Démo ATP", pA: "J. Sinner", pB: "C. Alcaraz", score: "6-4, 3-4", state: "live", detail: "Set 2 • Démo" },
+          { id: "demo-2", tour: "Démo ATP", pA: "T. Fritz", pB: "F. Tiafoe", score: "", state: "pre", detail: "Aujourd'hui • Démo" }
+        ];
+        metaEl.textContent = "Aucun match ATP/WTA actif sur le flux public à cet instant — affichage d'exemples cliquables.";
+      }
+      renderLiveMatches();
+    }
+
+    function renderLiveMatches() {
+      const listEl = document.getElementById("liveMatchesList");
+      const filtered = liveMatches.filter(m => liveFilter === "all" || m.state === liveFilter);
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="color:var(--muted);font-size:13px;">Aucun match dans cette catégorie.</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.slice(0, 12).map(m => {
+        const badgeCls = m.state === "live" ? "st-live" : (m.state === "post" ? "st-end" : "st-pre");
+        const badgeTxt = m.state === "live" ? "EN DIRECT" : (m.state === "post" ? "TERMINÉ" : "À VENIR");
+        return `
+          <div class="live-item">
+            <div>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:3px;">
+                <span class="live-status ${badgeCls}">${badgeTxt}</span>
+                <span style="margin-left:6px;">${m.tour} ${m.detail ? "• " + m.detail : ""}</span>
+              </div>
+              <div style="font-weight:800;font-size:14px;">${m.pA} <span style="color:var(--muted);">vs</span> ${m.pB}</div>
+              ${m.score ? `<div style="font-size:12.5px;color:var(--lime);font-weight:700;">Score : ${m.score}</div>` : ""}
+            </div>
+            <button class="btn primary" onclick="selectLiveMatch('${m.pA.replace(/'/g, "\\'")}', '${m.pB.replace(/'/g, "\\'")}')">Analyser</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectLiveMatch(pA, pB) {
+      document.getElementById("nameA").value = pA;
+      document.getElementById("nameB").value = pB;
+      recalcAll();
+      document.getElementById("nameA").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
 
     function loadState() {
       try {
@@ -505,23 +640,20 @@
       const srvB = parseFloat(document.getElementById("srvB").value) || 64;
       const retB = parseFloat(document.getElementById("retB").value) || 38;
 
-      // 1. Elo composite (65% surface, 35% global)
       const compEloA = 0.65 * eloSA + 0.35 * eloGA;
       const compEloB = 0.65 * eloSB + 0.35 * eloGB;
       const probElo = 1 / (1 + Math.pow(10, -(compEloA - compEloB) / 400));
 
-      // 2. Indice Service + Retour (Barnett-Clarke simplifié)
       const domA = srvA + retA;
       const domB = srvB + retB;
       const probDom = 1 / (1 + Math.pow(10, -(domA - domB) / 14));
 
-      // Pondération finale : 60% Elo composite + 40% Dominance Service/Retour
       let probA = 0.60 * probElo + 0.40 * probDom;
       probA = Math.min(0.92, Math.max(0.08, probA));
 
       const fairOddA = 1 / probA;
       const impProbA = 1 / oddA;
-      const evA = (probA * oddA) - 1; // en décimal (ex: 0.06 = +6%)
+      const evA = (probA * oddA) - 1;
 
       return { probA, fairOddA, impProbA, evA, oddA };
     }
@@ -541,15 +673,13 @@
       let note = "";
 
       if (mode === "kelly") {
-        // Quart de Kelly : 0.25 * ((p * odd - 1) / (odd - 1))
         const fullKelly = ((calc.probA * calc.oddA) - 1) / (calc.oddA - 1);
         const quarterKelly = Math.max(0, fullKelly * 0.25);
         rawStake = state.bankroll * quarterKelly;
         note = `Kelly 1/4 (${(quarterKelly * 100).toFixed(2)}% bankroll)`;
       } else {
-        // Montante sécurisée : récupère pertes cumulées + 1 unité si pas au stop-loss
         if (state.ladderSteps >= maxSteps) {
-          return { stake: 0, note: `Stop-loss atteint (${maxSteps} paliers). Réinitialisez la montante ou passez en proportionnel.` };
+          return { stake: 0, note: `Stop-loss atteint (${maxSteps} paliers).` };
         }
         const targetRecovery = state.ladderLossSum + unit;
         rawStake = targetRecovery / (calc.oddA - 1);
@@ -670,6 +800,7 @@
 
     loadState();
     recalcAll();
+    fetchTennisLive();
   </script>
 </body>
 </html>
