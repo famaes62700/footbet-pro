@@ -33,7 +33,7 @@
       font-size: 28px;
       font-weight: 800;
       text-transform: uppercase;
-      background: linear-gradient(90deg, #4ade80, #60a5fa, #f87171, #fb923c, #facc15, #a3e635);
+      background: linear-gradient(90deg, #4ade80, #60a5fa, #f87171, #fb923c, #facc15, #a3e635, #22d3ee);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -69,6 +69,7 @@
     .tile.nba    { border-color: rgba(249, 115, 22, 0.65); box-shadow: 0 0 20px rgba(249, 115, 22, 0.15); }
     .tile.casino { border-color: rgba(250, 204, 21, 0.75); box-shadow: 0 0 22px rgba(250, 204, 21, 0.2); }
     .tile.tennis { border-color: rgba(163, 230, 53, 0.7); box-shadow: 0 0 20px rgba(163, 230, 53, 0.18); }
+    .tile.crypto { border-color: rgba(34, 211, 238, 0.7); box-shadow: 0 0 20px rgba(34, 211, 238, 0.16); }
 
     .tile-icon  { font-size: 30px; margin-bottom: 12px; }
     .tile-title { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
@@ -78,6 +79,7 @@
     .tile.nba .tile-title    { color: #fb923c; }
     .tile.casino .tile-title { color: #facc15; }
     .tile.tennis .tile-title { color: #a3e635; }
+    .tile.crypto .tile-title { color: #22d3ee; }
     .tile-desc  { font-size: 13.5px; color: #94a3b8; }
   </style>
 </head>
@@ -121,7 +123,13 @@
     <a class="tile tennis" href="tennis.html">
       <div class="tile-icon">🎾</div>
       <div class="tile-title">TennisBet Algo</div>
-      <div class="tile-desc">Modèle Elo par surface, stats service/retour, Kelly &amp; montante sécurisée.</div>
+      <div class="tile-desc">Calendrier, live, pick joueur, cotes &amp; proportionnelle sur pertes.</div>
+    </a>
+
+    <a class="tile crypto" href="crypto-algo-sim.html">
+      <div class="tile-icon">📈</div>
+      <div class="tile-title">Crypto Algo Sim</div>
+      <div class="tile-desc">Simulation sans risque : frais, drawdown et stratégie.</div>
     </a>
   </main>
 </body>
