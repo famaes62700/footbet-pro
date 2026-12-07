@@ -83,27 +83,6 @@
       width: auto;
       color-scheme: dark;
     }
-    .day-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .day-pill {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .day-pill.active {
-      border-color: var(--lime);
-      color: var(--lime);
-      background: rgba(163, 230, 53, 0.12);
-    }
     .container {
       max-width: 1120px;
       margin: 20px auto 0;
@@ -324,8 +303,6 @@
         </div>
       </div>
 
-      <div class="day-pills" id="quickDayPills"></div>
-
       <div id="liveFeedMeta" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Chargement des matchs...</div>
       <div id="liveMatchesList" class="grid-2"></div>
     </div>
@@ -534,7 +511,7 @@
   </a>
 
   <script>
-    const STORAGE_KEY = "tennisbet_algo_sim_v4";
+    const STORAGE_KEY = "tennisbet_algo_sim_v5";
     let state = {
       bankroll: 500,
       startBankroll: 500,
@@ -569,7 +546,6 @@
 
     function handleDateChange(newDateStr) {
       selectedDateStr = newDateStr;
-      // Efface le joueur analysé/conseillé et le match sélectionné lors d'un changement de jour
       clearSelectedMatch();
       renderDateControls();
       fetchTennisLive();
@@ -580,21 +556,6 @@
       const dObj = parseYMD(selectedDateStr);
       const formattedFr = dObj.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
       document.getElementById("selectedDateLabel").textContent = formattedFr.charAt(0).toUpperCase() + formattedFr.slice(1);
-
-      const pillsWrap = document.getElementById("quickDayPills");
-      pillsWrap.innerHTML = "";
-      const base = new Date();
-      for (let i = -3; i <= 6; i++) {
-        const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
-        const ymd = formatYMD(dt);
-        const btn = document.createElement("button");
-        btn.className = "day-pill" + (ymd === selectedDateStr ? " active" : "");
-        btn.textContent = i === 0
-          ? "Aujourd'hui"
-          : (i === 1 ? "Demain" : (i === -1 ? "Hier" : dt.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })));
-        btn.onclick = () => handleDateChange(ymd);
-        pillsWrap.appendChild(btn);
-      }
     }
 
     function setTodayDate() {
@@ -881,7 +842,7 @@
         vTitle.style.color = dec.isStrictValue ? "#4ade80" : "#fbbf24";
         vTitle.textContent = dec.isStrictValue
           ? `★ VALUE PICK : ${dec.chosen.name.toUpperCase()} @ ${dec.chosen.odd.toFixed(2)} (Proba ${(dec.chosen.prob * 100).toFixed(1)}%)`
-          : `◆ PICK PRUDENT : ${dec.chosen.name.toFixed ? dec.chosen.name.toUpperCase() : dec.chosen.name} @ ${dec.chosen.odd.toFixed(2)} (Proba ${(dec.chosen.prob * 100).toFixed(1)}%)`;
+          : `◆ PICK PRUDENT : ${dec.chosen.name.toUpperCase()} @ ${dec.chosen.odd.toFixed(2)} (Proba ${(dec.chosen.prob * 100).toFixed(1)}%)`;
         vDesc.textContent = `Mise : ${dec.stake.toFixed(2)} € (${dec.note}) → Gain net simulé : +${dec.profit.toFixed(2)} € (Retour total : ${dec.totalReturn.toFixed(2)} €).`;
       }
 
