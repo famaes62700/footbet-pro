@@ -294,7 +294,6 @@
         <span class="badge">Calendrier + Live + Elo Surface</span>
       </div>
 
-      <!-- CALENDRIER & NAVIGATION PAR JOUR -->
       <div class="date-bar">
         <button class="btn" style="padding:6px 10px;" onclick="shiftSelectedDate(-1)" title="Jour précédent">◀</button>
         <input type="date" id="matchDatePicker" onchange="onDatePickerChange()" />
@@ -323,7 +322,6 @@
         </div>
       </div>
 
-      <!-- RACCOURCIS 7 PROCHAINS JOURS -->
       <div class="day-pills" id="quickDayPills"></div>
 
       <div id="liveFeedMeta" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Chargement des matchs...</div>
@@ -554,18 +552,17 @@
       const formattedFr = dObj.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
       document.getElementById("selectedDateLabel").textContent = formattedFr.charAt(0).toUpperCase() + formattedFr.slice(1);
 
-      // Générer 7 pilules (Aujourd'hui -> J+6)
       const pillsWrap = document.getElementById("quickDayPills");
       pillsWrap.innerHTML = "";
       const base = new Date();
-      for (let i = 0; i < 7; i++) {
+      for (let i = -3; i <= 6; i++) {
         const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
         const ymd = formatYMD(dt);
         const btn = document.createElement("button");
         btn.className = "day-pill" + (ymd === selectedDateStr ? " active" : "");
         btn.textContent = i === 0
           ? "Aujourd'hui"
-          : (i === 1 ? "Demain" : dt.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }));
+          : (i === 1 ? "Demain" : (i === -1 ? "Hier" : dt.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })));
         btn.onclick = () => {
           selectedDateStr = ymd;
           renderDateControls();
@@ -607,33 +604,60 @@
       renderLiveMatches();
     }
 
+    function collectCompetitionsDeep(node, acc) {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node.competitions)) {
+        acc.push(...node.competitions);
+      }
+      if (Array.isArray(node.groupings)) {
+        node.groupings.forEach(g => collectCompetitionsDeep(g, acc));
+      }
+      if (Array.isArray(node.events)) {
+        node.events.forEach(e => collectCompetitionsDeep(e, acc));
+      }
+    }
+
     function parseEspnTennisEvents(data, tourLabel) {
       const out = [];
       const events = Array.isArray(data?.events) ? data.events : [];
+
       events.forEach(ev => {
-        const comp = ev.competitions?.[0] || ev;
-        const competitors = comp.competitors || [];
-        if (competitors.length < 2) return;
-        const pA = competitors[0]?.athlete?.displayName || competitors[0]?.team?.displayName || "Joueur A";
-        const pB = competitors[1]?.athlete?.displayName || competitors[1]?.team?.displayName || "Joueur B";
-        const scoreA = competitors[0]?.score ?? "";
-        const scoreB = competitors[1]?.score ?? "";
-        const stType = ev.status?.type?.state || comp.status?.type?.state || "pre";
-        const stDetail = ev.status?.type?.shortDetail || ev.status?.type?.detail || "";
-        const tourName = ev.league?.name || tourLabel;
-        const startTime = ev.date
-          ? new Date(ev.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
-          : "";
-        out.push({
-          id: ev.id || `${tourLabel}-${pA}-${pB}`,
-          tour: tourName,
-          pA,
-          pB,
-          score: (scoreA !== "" || scoreB !== "") ? `${scoreA} - ${scoreB}` : "",
-          state: stType === "in" ? "live" : (stType === "post" ? "post" : "pre"),
-          detail: stDetail || startTime
+        const tourName = ev.name || ev.league?.name || tourLabel;
+        const comps = [];
+        collectCompetitionsDeep(ev, comps);
+
+        comps.forEach((comp, idx) => {
+          const competitors = comp.competitors || [];
+          if (competitors.length < 2) return;
+
+          const pA = competitors[0]?.athlete?.displayName || competitors[0]?.roster?.displayName || competitors[0]?.team?.displayName || "Joueur A";
+          const pB = competitors[1]?.athlete?.displayName || competitors[1]?.roster?.displayName || competitors[1]?.team?.displayName || "Joueur B";
+          if (!pA || !pB || pA === "TBD" || pB === "TBD") return;
+
+          const setsA = (competitors[0]?.linescores || []).map(s => s.value).filter(v => v !== undefined);
+          const setsB = (competitors[1]?.linescores || []).map(s => s.value).filter(v => v !== undefined);
+          const scoreText = setsA.length
+            ? setsA.map((v, i) => `${v}-${setsB[i] ?? ""}`).join(" ")
+            : "";
+
+          const stType = comp.status?.type?.state || ev.status?.type?.state || "pre";
+          const stDetail = comp.status?.type?.shortDetail || comp.status?.type?.detail || "";
+          const startTime = (comp.date || ev.date)
+            ? new Date(comp.date || ev.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+            : "";
+
+          out.push({
+            id: comp.id || `${ev.id || tourLabel}-${idx}`,
+            tour: tourName,
+            pA,
+            pB,
+            score: scoreText,
+            state: stType === "in" ? "live" : (stType === "post" ? "post" : "pre"),
+            detail: stDetail || startTime
+          });
         });
       });
+
       return out;
     }
 
@@ -659,10 +683,10 @@
 
       if (collected.length > 0) {
         liveMatches = collected;
-        metaEl.textContent = `${collected.length} match(s) ATP/WTA trouvé(s) pour cette date — Cliquez sur « Analyser » pour charger un duel.`;
+        metaEl.textContent = `${collected.length} match(s) trouvé(s) pour le ${selectedDateStr.split("-").reverse().join("/")} — Cliquez sur « Analyser » pour charger un duel.`;
       } else {
         liveMatches = [];
-        metaEl.textContent = `Aucun match officiel ATP/WTA programmé sur le flux ESPN pour le ${selectedDateStr.split("-").reverse().join("/")} (essayez les jours suivants comme mercredi 9 déc. ou utilisez l'analyseur ci-dessous).`;
+        metaEl.textContent = `Aucun match couvert par ce flux ESPN pour le ${selectedDateStr.split("-").reverse().join("/")}.`;
       }
       renderLiveMatches();
     }
@@ -674,7 +698,7 @@
         listEl.innerHTML = `<div style="color:var(--muted);font-size:13px;">Aucun match à afficher sur cette date / ce filtre.</div>`;
         return;
       }
-      listEl.innerHTML = filtered.slice(0, 16).map(m => {
+      listEl.innerHTML = filtered.slice(0, 24).map(m => {
         const badgeCls = m.state === "live" ? "st-live" : (m.state === "post" ? "st-end" : "st-pre");
         const badgeTxt = m.state === "live" ? "EN DIRECT" : (m.state === "post" ? "TERMINÉ" : "À VENIR");
         return `
