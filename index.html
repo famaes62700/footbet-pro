@@ -33,13 +33,13 @@
       font-size: 28px;
       font-weight: 800;
       text-transform: uppercase;
-      background: linear-gradient(90deg, #4ade80, #60a5fa, #f87171, #fb923c, #facc15);
+      background: linear-gradient(90deg, #4ade80, #60a5fa, #f87171, #fb923c, #facc15, #a3e635);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     .grid {
       width: 100%;
-      max-width: 940px;
+      max-width: 960px;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 20px;
@@ -68,6 +68,7 @@
     .tile.nfl    { border-color: rgba(239, 68, 68, 0.65); box-shadow: 0 0 20px rgba(239, 68, 68, 0.15); }
     .tile.nba    { border-color: rgba(249, 115, 22, 0.65); box-shadow: 0 0 20px rgba(249, 115, 22, 0.15); }
     .tile.casino { border-color: rgba(250, 204, 21, 0.75); box-shadow: 0 0 22px rgba(250, 204, 21, 0.2); }
+    .tile.tennis { border-color: rgba(163, 230, 53, 0.7); box-shadow: 0 0 20px rgba(163, 230, 53, 0.18); }
 
     .tile-icon  { font-size: 30px; margin-bottom: 12px; }
     .tile-title { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
@@ -76,6 +77,7 @@
     .tile.nfl .tile-title    { color: #f87171; }
     .tile.nba .tile-title    { color: #fb923c; }
     .tile.casino .tile-title { color: #facc15; }
+    .tile.tennis .tile-title { color: #a3e635; }
     .tile-desc  { font-size: 13.5px; color: #94a3b8; }
   </style>
 </head>
@@ -114,6 +116,12 @@
       <div class="tile-icon">🃏</div>
       <div class="tile-title">Casino Live</div>
       <div class="tile-desc">Assistant temps réel &amp; simulateur Blackjack et Poker Texas Hold'em.</div>
+    </a>
+
+    <a class="tile tennis" href="tennis.html">
+      <div class="tile-icon">🎾</div>
+      <div class="tile-title">TennisBet Algo</div>
+      <div class="tile-desc">Modèle Elo par surface, stats service/retour, Kelly &amp; montante sécurisée.</div>
     </a>
   </main>
 </body>
