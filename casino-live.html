@@ -1,0 +1,3078 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casino Pro — Assistant Live & Simulateur (Blackjack & Poker Hold'em)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #06100c;
+            color: #f3f4f6;
+        }
+        .font-serif-casino {
+            font-family: 'Playfair Display', serif;
+        }
+        .font-mono-poker {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .felt-bg {
+            background: radial-gradient(circle at 50% 30%, #144933 0%, #0b2d1f 64%, #061810 100%);
+            box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.72);
+        }
+        .gold-border {
+            border-color: rgba(245, 158, 11, 0.36);
+        }
+        .gold-glow {
+            box-shadow: 0 0 30px rgba(245, 158, 11, 0.14);
+        }
+        .playing-card {
+            background: linear-gradient(155deg, #ffffff 0%, #f1f5f9 100%);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.52), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+            transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease;
+        }
+        .playing-card:hover {
+            transform: translateY(-3px);
+        }
+        .card-back {
+            background-color: #1e293b;
+            background-image: repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.15) 0px, rgba(245, 158, 11, 0.15) 4px, transparent 4px, transparent 8px),
+                              repeating-linear-gradient(-45deg, rgba(245, 158, 11, 0.15) 0px, rgba(245, 158, 11, 0.15) 4px, transparent 4px, transparent 8px);
+            border: 3px solid #f8fafc;
+        }
+        .chip {
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+            transition: transform 0.15s ease;
+        }
+        .chip:hover:not(:disabled) {
+            transform: scale(1.08) translateY(-2px);
+        }
+        .chip:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+        @keyframes dealSlide {
+            from { opacity: 0; transform: translateY(-12px) scale(0.92); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-deal {
+            animation: dealSlide 0.22s ease-out forwards;
+        }
+        @keyframes recommendedPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 3px #fbbf24, 0 0 22px rgba(251, 191, 36, 0.85);
+                transform: translateY(-2px) scale(1.03);
+            }
+            50% {
+                box-shadow: 0 0 0 5px #fef08a, 0 0 36px rgba(251, 191, 36, 1);
+                transform: translateY(-4px) scale(1.06);
+            }
+        }
+        .btn-recommended {
+            animation: recommendedPulse 1.3s infinite ease-in-out !important;
+            position: relative;
+            z-index: 20;
+            outline: 2px solid #fef08a;
+        }
+        .editable-card-ring {
+            box-shadow: 0 0 0 3px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.8);
+            cursor: pointer !important;
+        }
+        .grid-cols-13 {
+            grid-template-columns: repeat(13, minmax(0, 1fr));
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(245, 158, 11, 0.45);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-500 selection:text-black">
+
+    <!-- ========================================================================= -->
+    <!-- EN-TÊTE PRINCIPAL AVEC SÉLECTEUR DE JEU (BLACKJACK / POKER TEXAS HOLD'EM)  -->
+    <!-- ========================================================================= -->
+    <header class="bg-[#050d0a]/95 border-b gold-border sticky top-0 z-50 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 flex items-center justify-center text-emerald-950 font-black text-2xl shadow-lg shrink-0">
+                    ♛
+                </div>
+                <div>
+                    <h1 class="font-serif-casino text-lg sm:text-xl font-extrabold text-amber-300 tracking-wide">
+                        Casino Pro — Assistant Live & Simulateur
+                    </h1>
+                    <p class="text-xs text-emerald-300/75">Décisions mathématiques optimales en temps réel & Entraînement guidé</p>
+                </div>
+            </div>
+
+            <!-- SÉLECTEUR PRINCIPAL DES DEUX JEUX -->
+            <div class="flex items-center bg-black/55 p-1.5 rounded-2xl border-2 gold-border gap-1.5 shadow-xl">
+                <button id="main-game-bj-btn" onclick="switchMainGame('blackjack')" class="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all bg-gradient-to-r from-amber-400 to-amber-500 text-emerald-950 shadow-lg">
+                    🃏 Blackjack
+                </button>
+                <button id="main-game-pk-btn" onclick="switchMainGame('poker')" class="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-emerald-200 hover:text-white">
+                    ♠️ Poker Texas Hold'em
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================================= -->
+    <!-- MODULE 1 : BLACKJACK                                                      -->
+    <!-- ========================================================================= -->
+    <div id="module-blackjack" class="flex-1 flex flex-col">
+
+        <!-- SOUS-NAVIGATION BLACKJACK + RÈGLES DE TABLE -->
+        <div class="bg-[#0a1d15] border-b border-emerald-900/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <nav class="flex flex-wrap bg-emerald-950/90 p-1 rounded-xl border gold-border gap-1">
+                    <button id="bj-tab-live" onclick="switchBjTab('live')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition bg-amber-400 text-emerald-950 shadow">
+                        ⚡ Assistant Live (Partie Réelle)
+                    </button>
+                    <button id="bj-tab-sim" onclick="switchBjTab('sim')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-emerald-200 hover:text-white">
+                        🎰 Table de Jeu & Entraînement
+                    </button>
+                    <button id="bj-tab-charts" onclick="switchBjTab('charts')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-emerald-200 hover:text-white">
+                        📊 Tableaux de Stratégie
+                    </button>
+                </nav>
+
+                <!-- RÈGLES DE TABLE SYNCHRONISÉES -->
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                        <span class="text-emerald-300 font-semibold">17 souple :</span>
+                        <select id="bj-rule-s17" onchange="onBjRulesChange()" class="bg-emerald-950 border border-emerald-700/70 text-amber-200 rounded-lg px-2 py-1 text-xs font-bold focus:outline-none">
+                            <option value="S17" selected>Reste (S17 - Standard EU)</option>
+                            <option value="H17">Tire (H17)</option>
+                        </select>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" id="bj-rule-surrender" checked onchange="onBjRulesChange()" class="rounded text-amber-500 bg-emerald-950 border-emerald-700 w-3.5 h-3.5">
+                        <span class="text-emerald-200">Abandon</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" id="bj-rule-das" checked onchange="onBjRulesChange()" class="rounded text-amber-500 bg-emerald-950 border-emerald-700 w-3.5 h-3.5">
+                        <span class="text-emerald-200">DAS (Doubler après Split)</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+            <!-- ----------------------------------------------------------------- -->
+            <!-- BJ ONGLET 1 : ASSISTANT LIVE (SÉLECTION VISUELLE 52 CARTES)       -->
+            <!-- ----------------------------------------------------------------- -->
+            <section id="bj-view-live" class="space-y-6">
+                <div class="bg-[#0d2219] rounded-2xl border gold-border p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-300 font-bold flex items-center justify-center border border-amber-400/30">⚡</span>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-extrabold text-amber-300">Assistant Live Blackjack (Partie Réelle)</h2>
+                            <p class="text-xs text-emerald-300/80">Cliquez sur un emplacement (Croupier ou vos cartes) puis cliquez sur la vraie carte correspondante dans le jeu de 52 cartes.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="bjLiveAddSlot()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold shadow transition active:scale-95">
+                            + Ajouter carte
+                        </button>
+                        <button onclick="bjLiveClearPlayer()" class="px-3.5 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-emerald-100 text-xs font-bold border border-emerald-700/70 transition">
+                            ↺ Effacer mes cartes
+                        </button>
+                        <button onclick="bjLiveNewHand()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow transition">
+                            🗑️ Nouvelle main
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- COLONNE GAUCHE : EMPLACEMENTS & JEU DE 52 VRAIES CARTES (7 COL) -->
+                    <div class="lg:col-span-7 space-y-5">
+                        <div class="bg-[#0d2219] rounded-2xl border gold-border p-5 shadow-xl space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                                    1. Emplacements des cartes sur la table
+                                </span>
+                                <button id="bj-live-split-btn" onclick="bjLiveSplitPair()" class="hidden px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-emerald-950 text-xs font-black shadow animate-pulse">
+                                    ✂️ J'ai séparé (Split)
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+                                <!-- EMPLACEMENT CROUPIER -->
+                                <div class="sm:col-span-4 bg-black/30 rounded-xl p-3 border border-emerald-800/70 flex flex-col items-center">
+                                    <div class="text-[11px] font-bold text-amber-300 mb-2">Carte visible Croupier</div>
+                                    <div id="bj-live-dealer-slot"></div>
+                                </div>
+
+                                <!-- EMPLACEMENTS JOUEUR (1 OU 2 MAINS SI SPLIT) -->
+                                <div id="bj-live-player-hands-wrap" class="sm:col-span-8 space-y-3"></div>
+                            </div>
+
+                            <!-- GRILLE VISUELLE DES 52 VRAIES CARTES -->
+                            <div class="bg-black/35 rounded-xl p-3.5 border border-emerald-800/70 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="text-xs text-emerald-200 font-semibold">
+                                        Emplacement sélectionné : <strong id="bj-live-target-label" class="text-amber-300">Carte du Croupier</strong>
+                                    </span>
+                                    <span class="text-[11px] text-emerald-400/80">Passage automatique après chaque clic</span>
+                                </div>
+                                <div id="bj-live-deck-matrix" class="space-y-1.5 overflow-x-auto pb-1"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLONNE DROITE : CONSEILLER EN DIRECT INSTANTANÉ (5 COL) -->
+                    <div class="lg:col-span-5">
+                        <div class="bg-[#0d2219] rounded-2xl border-2 gold-border p-5 sm:p-6 shadow-2xl gold-glow flex flex-col justify-between h-full space-y-5">
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between border-b border-emerald-800/70 pb-3">
+                                    <span class="text-xs uppercase tracking-wider font-extrabold text-amber-300">Décision Optimale Live</span>
+                                    <span id="bj-live-matchup-pill" class="text-xs font-bold bg-black/45 text-emerald-200 px-3 py-1 rounded-full border border-emerald-700/60">
+                                        En attente
+                                    </span>
+                                </div>
+
+                                <div id="bj-live-decision-card" class="rounded-2xl p-6 text-center border-2 transition-all shadow-xl bg-emerald-950/80 border-amber-400 text-amber-100">
+                                    <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-400 text-emerald-950 text-[10px] font-black uppercase tracking-wider mb-2 shadow">
+                                        ★ CONSEILLÉ
+                                    </div>
+                                    <div id="bj-live-decision-title" class="text-3xl sm:text-4xl font-black tracking-tight">
+                                        TIRER (HIT)
+                                    </div>
+                                    <div id="bj-live-decision-sub" class="text-xs sm:text-sm font-bold mt-2 opacity-95">
+                                        Coup mathématiquement optimal
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="bg-black/30 rounded-xl p-3 border border-emerald-800/60">
+                                        <div class="text-[11px] text-emerald-300/75">Votre main détectée</div>
+                                        <div id="bj-live-hand-type" class="text-sm font-extrabold text-white mt-0.5">—</div>
+                                    </div>
+                                    <div class="bg-black/30 rounded-xl p-3 border border-emerald-800/60">
+                                        <div class="text-[11px] text-emerald-300/75">Configuration</div>
+                                        <div id="bj-live-hand-cards-count" class="text-sm font-extrabold text-amber-300 mt-0.5">—</div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-black/30 rounded-xl p-4 border border-emerald-800/60 space-y-1.5">
+                                    <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                                        <span>💡</span> Explication Stratégique
+                                    </div>
+                                    <p id="bj-live-explanation" class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+                                        Cliquez sur la carte visible du croupier et vos cartes pour obtenir la recommandation mathématique instantanée.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="pt-3 border-t border-emerald-800/60 flex items-center justify-between text-[11px] text-emerald-300/80">
+                                <span>📌 À 3+ cartes, le repli exact s'applique automatiquement.</span>
+                                <button onclick="switchBjTab('charts')" class="text-amber-300 hover:underline font-bold shrink-0 ml-2">
+                                    Voir tableaux →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ----------------------------------------------------------------- -->
+            <!-- BJ ONGLET 2 : TABLE DE JEU & ENTRAÎNEMENT                         -->
+            <!-- ----------------------------------------------------------------- -->
+            <section id="bj-view-sim" class="hidden space-y-6">
+                <!-- BARRE DE STATS -->
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                    <div class="bg-[#0d2219] rounded-xl p-4 border gold-border flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs text-emerald-300/75">Solde (Bankroll)</div>
+                            <div id="bj-stat-bankroll" class="text-xl sm:text-2xl font-extrabold text-amber-300 mt-0.5">1 000 €</div>
+                        </div>
+                        <button onclick="bjResetBankroll()" class="mt-2.5 w-full text-[11px] font-bold bg-emerald-900 hover:bg-emerald-800 text-emerald-100 py-1.5 px-2 rounded-lg border border-emerald-700/60 transition">
+                            ↺ Recharger 1 000 €
+                        </button>
+                    </div>
+                    <div class="bg-[#0d2219] rounded-xl p-4 border gold-border flex flex-col justify-center">
+                        <div class="text-xs text-emerald-300/75">Profit / Perte Net</div>
+                        <div id="bj-stat-profit" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">0 €</div>
+                    </div>
+                    <div class="bg-[#0d2219] rounded-xl p-4 border gold-border flex flex-col justify-center">
+                        <div class="text-xs text-emerald-300/75">Mains Jouées</div>
+                        <div id="bj-stat-hands" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">0</div>
+                        <div id="bj-stat-wld" class="text-[11px] text-emerald-300/80 mt-1">0V • 0D • 0É</div>
+                    </div>
+                    <div class="bg-[#0d2219] rounded-xl p-4 border gold-border flex flex-col justify-center">
+                        <div class="text-xs text-emerald-300/75">Précision Stratégique</div>
+                        <div id="bj-stat-accuracy" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-0.5">— %</div>
+                    </div>
+                    <div class="col-span-2 lg:col-span-1 bg-[#0d2219] rounded-xl p-4 border gold-border flex flex-col justify-between space-y-2">
+                        <label class="flex items-center justify-between cursor-pointer select-none">
+                            <span class="text-xs font-semibold text-amber-300">Mode Guidé : Surbrillance</span>
+                            <input type="checkbox" id="bj-guided-toggle" checked onchange="bjUpdateAdvisorAndHighlight()" class="rounded text-amber-500 bg-emerald-950 border-emerald-700 w-4 h-4">
+                        </label>
+                        <button id="bj-sandbox-btn" onclick="bjToggleSandbox()" class="w-full text-[11px] font-bold bg-sky-950 hover:bg-sky-900 text-sky-300 py-1.5 px-2 rounded-lg border border-sky-600/60 transition">
+                            ✏️ Modifier cartes sur la table
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BANDEAU ÉDITION VISUELLE DES 52 CARTES SUR LA TABLE -->
+                <div id="bj-sandbox-bar" class="hidden bg-sky-950/95 border-2 border-sky-400 rounded-2xl p-4 shadow-xl space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs sm:text-sm font-extrabold text-sky-200">
+                            ✏️ <span id="bj-sandbox-prompt">Cliquez sur une carte du croupier ou du joueur sur le tapis, puis choisissez sa nouvelle carte :</span>
+                        </div>
+                        <button onclick="bjToggleSandbox()" class="px-3 py-1 rounded-lg bg-sky-400 text-emerald-950 text-xs font-black">
+                            ✓ Terminer l'édition
+                        </button>
+                    </div>
+                    <div id="bj-sandbox-deck" class="space-y-1.5 overflow-x-auto pb-1"></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- TAPIS DE BLACKJACK (8 COL) -->
+                    <div class="lg:col-span-8 felt-bg rounded-3xl border-2 gold-border p-5 sm:p-7 shadow-2xl gold-glow flex flex-col justify-between min-h-[550px]">
+                        <!-- ZONE CROUPIER -->
+                        <div class="text-center space-y-3">
+                            <div class="inline-flex items-center gap-2 bg-black/45 px-4 py-1 rounded-full border border-emerald-700/50">
+                                <span class="text-xs uppercase tracking-wider font-bold text-emerald-300">Croupier</span>
+                                <span id="bj-sim-dealer-score" class="text-xs font-extrabold text-amber-300 bg-emerald-950 px-2 py-0.5 rounded-md">—</span>
+                            </div>
+                            <div id="bj-sim-dealer-cards" class="flex items-center justify-center gap-3 min-h-[108px]">
+                                <div class="text-xs text-emerald-200/50 italic">Placez votre mise et lancez la donne</div>
+                            </div>
+                        </div>
+
+                        <!-- STATUT + CONSEILLER EN DIRECT -->
+                        <div class="my-4 space-y-3">
+                            <div class="bg-black/45 border border-amber-400/30 rounded-2xl px-4 py-2 text-center">
+                                <p id="bj-sim-status" class="text-sm font-bold text-amber-200">
+                                    Sélectionnez vos jetons ci-dessous pour miser, puis cliquez sur « Distribuer ».
+                                </p>
+                            </div>
+
+                            <div class="rounded-2xl p-4 border-2 bg-emerald-950/95 border-amber-400/60 shadow-xl">
+                                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-emerald-800/70">
+                                    <div class="flex items-center gap-2">
+                                        <span>🧠</span>
+                                        <span class="text-xs uppercase tracking-wider font-extrabold text-amber-300">Conseiller Stratégique en Direct</span>
+                                        <span id="bj-coach-phase" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-800 text-emerald-200">En attente</span>
+                                    </div>
+                                    <span id="bj-coach-matchup" class="text-xs font-bold bg-black/45 text-emerald-200 px-3 py-1 rounded-full border border-emerald-700/60">
+                                        Prêt pour la donne
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="bj-coach-badge" class="inline-block px-3 py-1 rounded-lg text-xs sm:text-sm font-black uppercase bg-amber-400 text-emerald-950 shadow">
+                                        ★ PRÊT À DISTRIBUER
+                                    </span>
+                                    <span id="bj-coach-type" class="hidden text-xs font-semibold px-2.5 py-0.5 rounded bg-black/40 text-amber-200 border border-amber-400/30"></span>
+                                </div>
+                                <p id="bj-coach-reason" class="text-xs sm:text-sm text-emerald-100/90 pt-1.5 leading-relaxed">
+                                    Dès que vous cliquez sur « Distribuer », l'action optimale s'affiche ici et le bouton correspondant s'illumine à chaque partie.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- ZONE JOUEUR -->
+                        <div class="text-center space-y-3">
+                            <div id="bj-sim-player-hands" class="flex flex-wrap items-center justify-center gap-6 min-h-[116px]"></div>
+                        </div>
+
+                        <!-- CONTRÔLES DU BAS -->
+                        <div class="mt-5 pt-4 border-t border-emerald-700/40">
+                            <!-- MISE -->
+                            <div id="bj-betting-controls" class="space-y-4">
+                                <div class="flex flex-wrap items-center justify-center gap-2.5">
+                                    <button onclick="bjAddBet(5)" class="chip w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-rose-600 text-white font-extrabold text-xs sm:text-sm">5€</button>
+                                    <button onclick="bjAddBet(10)" class="chip w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-sky-600 text-white font-extrabold text-xs sm:text-sm">10€</button>
+                                    <button onclick="bjAddBet(25)" class="chip w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-600 text-white font-extrabold text-xs sm:text-sm">25€</button>
+                                    <button onclick="bjAddBet(50)" class="chip w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-amber-500 text-emerald-950 font-extrabold text-xs sm:text-sm">50€</button>
+                                    <button onclick="bjAddBet(100)" class="chip w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-purple-600 text-white font-extrabold text-xs sm:text-sm">100€</button>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-center gap-2.5">
+                                    <div class="bg-black/45 border border-amber-400/40 px-4 py-2 rounded-xl text-sm font-bold text-amber-300">
+                                        Mise : <span id="bj-current-bet" class="text-white text-base">25 €</span>
+                                    </div>
+                                    <button onclick="bjRebet()" class="px-3.5 py-2.5 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-amber-200 text-xs font-semibold border border-emerald-700/60">↻ Re-miser</button>
+                                    <button onclick="bjClearBet()" class="px-3.5 py-2.5 rounded-xl bg-emerald-950 hover:bg-emerald-900 text-emerald-200 text-xs font-semibold border border-emerald-700/60">Effacer</button>
+                                    <button onclick="bjDeal()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-extrabold text-sm shadow-lg active:scale-95">
+                                        🃏 Distribuer
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- ASSURANCE -->
+                            <div id="bj-insurance-controls" class="hidden flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                                <span class="text-xs sm:text-sm font-bold text-amber-200">🛡️ Le croupier montre un As. Prendre l'assurance ?</span>
+                                <div class="flex items-center gap-3">
+                                    <button id="bj-btn-no-ins" onclick="bjResolveInsurance(false)" class="relative px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-lg">
+                                        <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-300 text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                        ✓ Non merci (Continuer)
+                                    </button>
+                                    <button id="bj-btn-yes-ins" onclick="bjResolveInsurance(true)" class="relative px-4 py-3 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white font-bold text-xs sm:text-sm shadow-lg">
+                                        Prendre l'assurance
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- ACTIONS DE JEU -->
+                            <div id="bj-action-controls" class="hidden flex flex-wrap items-center justify-center gap-3 pt-2">
+                                <button id="bj-btn-hit" onclick="bjHit()" class="relative px-4 sm:px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-lg">
+                                    <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-300 text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                    ➕ Tirer (Hit)
+                                </button>
+                                <button id="bj-btn-stand" onclick="bjStand()" class="relative px-4 sm:px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm shadow-lg">
+                                    <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-300 text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                    ✋ Rester (Stand)
+                                </button>
+                                <button id="bj-btn-double" onclick="bjDouble()" class="relative px-4 sm:px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-extrabold text-xs sm:text-sm shadow-lg disabled:opacity-35 disabled:cursor-not-allowed">
+                                    <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-white text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                    2× Doubler
+                                </button>
+                                <button id="bj-btn-split" onclick="bjSplit()" class="relative px-4 sm:px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs sm:text-sm shadow-lg disabled:opacity-35 disabled:cursor-not-allowed">
+                                    <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-300 text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                    ✂️ Séparer (Split)
+                                </button>
+                                <button id="bj-btn-surrender" onclick="bjSurrender()" class="relative px-4 sm:px-5 py-3 rounded-xl bg-slate-600 hover:bg-slate-500 text-white font-bold text-xs sm:text-sm shadow-lg disabled:opacity-35 disabled:cursor-not-allowed">
+                                    <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-300 text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                    🏳️ Abandonner
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLONNE DROITE : SYSTÈME DE MISE & GRAPHIQUE BANKROLL (4 COL) -->
+                    <div class="lg:col-span-4 space-y-6">
+                        <div class="bg-[#0d2219] rounded-2xl border gold-border p-5 space-y-4 shadow-xl">
+                            <h3 class="font-serif-casino font-bold text-amber-300 text-base border-b border-emerald-800/60 pb-2">Système de Progression de Mise</h3>
+                            <select id="bj-bet-system" onchange="bjUpdateSystemDesc()" class="w-full bg-emerald-950 border border-emerald-700 text-amber-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold">
+                                <option value="manual">Libre (Manuelle)</option>
+                                <option value="flat">Mise Fixe (Flat Betting — Recommandé)</option>
+                                <option value="martingale">Martingale (Doubler après perte)</option>
+                                <option value="paroli">Paroli (Doubler après gain, max 3×)</option>
+                            </select>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-emerald-300">Unité de base :</span>
+                                <select id="bj-base-unit" class="bg-emerald-950 border border-emerald-700 text-white rounded-lg px-2.5 py-1 font-bold">
+                                    <option value="10">10 €</option>
+                                    <option value="25" selected>25 €</option>
+                                    <option value="50">50 €</option>
+                                </select>
+                            </div>
+                            <p id="bj-bet-system-desc" class="text-xs text-emerald-200/80 bg-black/25 p-3 rounded-xl border border-emerald-900/70">
+                                Ajustez librement vos jetons avant chaque donne.
+                            </p>
+                        </div>
+
+                        <div class="bg-[#0d2219] rounded-2xl border gold-border p-5 space-y-3 shadow-xl">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-serif-casino font-bold text-amber-300 text-base">Évolution de la Bankroll</h3>
+                                <span class="text-[11px] text-emerald-400 font-semibold">Temps réel</span>
+                            </div>
+                            <div class="bg-black/30 rounded-xl p-3 border border-emerald-900/80">
+                                <svg viewBox="0 0 320 140" class="w-full h-36 overflow-visible">
+                                    <line x1="0" y1="70" x2="320" y2="70" stroke="rgba(255,255,255,0.15)" stroke-dasharray="4 4" stroke-width="1"/>
+                                    <polyline id="bj-bankroll-line" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="0,70 320,70"/>
+                                </svg>
+                                <div class="flex justify-between text-[10px] text-emerald-400/75 mt-1">
+                                    <span>Départ (1 000 €)</span>
+                                    <span id="bj-chart-minmax">Min: 1000€ • Max: 1000€</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#0d2219] rounded-2xl border gold-border p-5 space-y-3 shadow-xl">
+                            <h3 class="font-serif-casino font-bold text-amber-300 text-base">Historique des Mains</h3>
+                            <div id="bj-session-log" class="space-y-2 max-h-40 overflow-y-auto pr-1 text-xs">
+                                <div class="text-emerald-400/60 italic">Aucune main terminée.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ----------------------------------------------------------------- -->
+            <!-- BJ ONGLET 3 : TABLEAUX COMPLETS DE STRATÉGIE DE BASE              -->
+            <!-- ----------------------------------------------------------------- -->
+            <section id="bj-view-charts" class="hidden space-y-6">
+                <div class="bg-[#0d2219] rounded-2xl border gold-border p-5 sm:p-6 shadow-xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-800/70 pb-4">
+                        <div>
+                            <h2 class="font-serif-casino text-lg sm:text-xl font-bold text-amber-300">Tableaux Complets de la Stratégie de Base</h2>
+                            <p class="text-xs text-emerald-300/80">Synchronisés avec vos règles de casino. La case de votre main active de l'Assistant Live est mise en évidence.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 text-[11px] font-bold">
+                            <span class="px-2.5 py-1 rounded bg-emerald-600 text-white">T = Tirer</span>
+                            <span class="px-2.5 py-1 rounded bg-rose-600 text-white">R = Rester</span>
+                            <span class="px-2.5 py-1 rounded bg-amber-500 text-emerald-950">D = Doubler (sinon T)</span>
+                            <span class="px-2.5 py-1 rounded bg-amber-300 text-emerald-950">Dr = Doubler (sinon R)</span>
+                            <span class="px-2.5 py-1 rounded bg-sky-500 text-emerald-950">S = Séparer</span>
+                            <span class="px-2.5 py-1 rounded bg-slate-600 text-white">A = Abandonner (sinon T)</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="bg-black/25 rounded-xl p-3.5 border border-emerald-900/80 overflow-x-auto">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2.5 text-center">Mains Dures</h3>
+                            <div id="bj-chart-hard"></div>
+                        </div>
+                        <div class="bg-black/25 rounded-xl p-3.5 border border-emerald-900/80 overflow-x-auto">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2.5 text-center">Mains Souples (As = 11)</h3>
+                            <div id="bj-chart-soft"></div>
+                        </div>
+                        <div class="bg-black/25 rounded-xl p-3.5 border border-emerald-900/80 overflow-x-auto">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2.5 text-center">Paires (Split)</h3>
+                            <div id="bj-chart-pairs"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODULE 2 : POKER TEXAS HOLD'EM                                            -->
+    <!-- ========================================================================= -->
+    <div id="module-poker" class="hidden flex-1 flex flex-col">
+
+        <!-- SOUS-NAVIGATION POKER -->
+        <div class="bg-[#0a1d15] border-b border-emerald-900/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <nav class="flex flex-wrap bg-emerald-950/90 p-1 rounded-xl border gold-border gap-1">
+                    <button id="pk-tab-live" onclick="switchPkTab('live')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition bg-amber-400 text-emerald-950 shadow">
+                        ⚡ Assistant Live (Partie Réelle)
+                    </button>
+                    <button id="pk-tab-table" onclick="switchPkTab('table')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-emerald-200 hover:text-white">
+                        🃏 Table de Poker & Entraînement
+                    </button>
+                    <button id="pk-tab-ranges" onclick="switchPkTab('ranges')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-emerald-200 hover:text-white">
+                        📊 Ranges & Probabilités
+                    </button>
+                </nav>
+                <div class="text-xs text-emerald-300/80 font-medium">
+                    Moteur Monte Carlo (2 500 tirages) • Évaluation 7 cartes • Cotes du Pot
+                </div>
+            </div>
+        </div>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+            <!-- ----------------------------------------------------------------- -->
+            <!-- POKER ONGLET 1 : ASSISTANT LIVE (SÉLECTION VISUELLE 52 CARTES)    -->
+            <!-- ----------------------------------------------------------------- -->
+            <section id="pk-view-live" class="space-y-6">
+                <div class="bg-[#0d2219] rounded-2xl border gold-border p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-300 font-bold flex items-center justify-center border border-amber-400/30">⚡</span>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-extrabold text-amber-300">Assistant Live Poker Texas Hold'em</h2>
+                            <p class="text-xs text-emerald-300/80">Cliquez sur vos 2 cartes puis les cartes du Board (Flop, Turn, River) directement dans le jeu visuel de 52 cartes.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="pkLiveClearBoard()" class="px-3.5 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-emerald-100 text-xs font-bold border border-emerald-700/70 transition">
+                            ↺ Effacer le Board
+                        </button>
+                        <button onclick="pkLiveResetAll()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow transition">
+                            🗑️ Nouvelle Main
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- COLONNE GAUCHE : EMPLACEMENTS, JEU DE 52 CARTES & POT (7 COL) -->
+                    <div class="lg:col-span-7 space-y-5">
+                        <div class="bg-[#0d2219] rounded-2xl border gold-border p-5 shadow-xl space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                                    1. Vos Cartes & Le Board
+                                </span>
+                                <span id="pk-live-street-badge" class="font-mono-poker text-xs font-bold px-3 py-1 rounded-full bg-black/45 text-amber-300 border border-amber-400/30">
+                                    PRÉ-FLOP
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                                <!-- MES 2 CARTES -->
+                                <div class="sm:col-span-4 bg-black/30 rounded-xl p-3 border border-emerald-800/70">
+                                    <div class="text-[11px] font-bold text-amber-300 mb-2 text-center">Ma Main (2 cartes)</div>
+                                    <div id="pk-live-hero-slots" class="flex items-center justify-center gap-2.5"></div>
+                                </div>
+
+                                <!-- BOARD (5 EMPLACEMENTS) -->
+                                <div class="sm:col-span-8 bg-black/30 rounded-xl p-3 border border-emerald-800/70">
+                                    <div class="flex items-center justify-between text-[11px] font-bold text-emerald-300 mb-2 px-1">
+                                        <span>Board (Flop • Turn • River)</span>
+                                        <span id="pk-live-hand-cat" class="text-amber-300 font-mono-poker">—</span>
+                                    </div>
+                                    <div id="pk-live-board-slots" class="flex flex-wrap items-center justify-center gap-2"></div>
+                                </div>
+                            </div>
+
+                            <!-- GRILLE DES 52 VRAIES CARTES -->
+                            <div class="bg-black/35 rounded-xl p-3.5 border border-emerald-800/70 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="text-xs text-emerald-200 font-semibold">
+                                        Emplacement actif : <strong id="pk-live-active-slot-name" class="text-amber-300">Ma Carte 1</strong>
+                                    </span>
+                                    <span class="text-[11px] text-emerald-400/80"> Passage automatique à la carte suivante</span>
+                                </div>
+                                <div id="pk-live-deck-matrix" class="space-y-1.5 overflow-x-auto pb-1"></div>
+                            </div>
+                        </div>
+
+                        <!-- PARAMÈTRES DU COUP -->
+                        <div class="bg-[#0d2219] rounded-2xl border gold-border p-5 shadow-xl space-y-4">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300 block">
+                                2. Position, Adversaires & Cotes du Pot
+                            </span>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="space-y-1.5">
+                                    <label class="text-xs text-emerald-300 font-semibold block">Votre Position :</label>
+                                    <div id="pk-live-pos-buttons" class="grid grid-cols-6 gap-1.5"></div>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <label class="text-xs text-emerald-300 font-semibold">Adversaires actifs :</label>
+                                        <span id="pk-live-opp-label" class="font-mono-poker text-xs font-extrabold text-amber-300">1 adversaire</span>
+                                    </div>
+                                    <input type="range" id="pk-live-opp-slider" min="1" max="8" value="1" oninput="pkOnContextChange()" class="w-full accent-amber-400 bg-emerald-950 h-2 rounded-lg cursor-pointer">
+                                    <div class="flex justify-between text-[10px] font-mono-poker text-emerald-400/70">
+                                        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="bg-black/30 p-3 rounded-xl border border-emerald-800/60 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <label class="text-xs font-semibold text-emerald-200">Taille du Pot (€) :</label>
+                                        <div class="flex gap-1">
+                                            <button onclick="pkSetPot(15)" class="px-1.5 py-0.5 text-[10px] font-mono-poker bg-emerald-950 hover:bg-emerald-800 rounded text-amber-300">15€</button>
+                                            <button onclick="pkSetPot(50)" class="px-1.5 py-0.5 text-[10px] font-mono-poker bg-emerald-950 hover:bg-emerald-800 rounded text-amber-300">50€</button>
+                                            <button onclick="pkSetPot(150)" class="px-1.5 py-0.5 text-[10px] font-mono-poker bg-emerald-950 hover:bg-emerald-800 rounded text-amber-300">150€</button>
+                                        </div>
+                                    </div>
+                                    <input type="number" id="pk-live-pot" min="0" step="1" value="20" oninput="pkOnContextChange()" class="w-full font-mono-poker bg-emerald-950 border border-emerald-700 rounded-lg px-3 py-2 text-sm font-bold text-amber-300 focus:outline-none">
+                                </div>
+
+                                <div class="bg-black/30 p-3 rounded-xl border border-emerald-800/60 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <label class="text-xs font-semibold text-emerald-200">Mise à suivre (0 = Check) :</label>
+                                        <div class="flex gap-1">
+                                            <button onclick="pkSetCall(0)" class="px-1.5 py-0.5 text-[10px] font-mono-poker bg-emerald-950 hover:bg-emerald-800 rounded text-emerald-300">0€</button>
+                                            <button onclick="pkSetCallRatio(0.33)" class="px-1.5 py-0.5 text-[10px] font-mono-poker bg-emerald-950 hover:bg-emerald-800 rounded text-sky-300">1/3</button>
+                                            <button onclick="pkSetCallRatio(0.5)" class="px-1.5 py-0.5 text-[10px] font-mono-poker bg-emerald-950 hover:bg-emerald-800 rounded text-sky-300">1/2</button>
+                                            <button onclick="pkSetCallRatio(1)" class="px-1.5 py-0.5 text-[10px] font-mono-poker bg-emerald-950 hover:bg-emerald-800 rounded text-sky-300">Pot</button>
+                                        </div>
+                                    </div>
+                                    <input type="number" id="pk-live-call" min="0" step="1" value="10" oninput="pkOnContextChange()" class="w-full font-mono-poker bg-emerald-950 border border-emerald-700 rounded-lg px-3 py-2 text-sm font-bold text-white focus:outline-none">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLONNE DROITE : CONSEILLER LIVE & MONTE CARLO (5 COL) -->
+                    <div class="lg:col-span-5">
+                        <div class="bg-[#0d2219] rounded-2xl border-2 gold-border p-5 sm:p-6 shadow-2xl gold-glow flex flex-col justify-between h-full space-y-5">
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between border-b border-emerald-800/70 pb-3">
+                                    <span class="text-xs uppercase tracking-wider font-extrabold text-amber-300">Décision Optimale Live</span>
+                                    <span id="pk-live-notation-pill" class="font-mono-poker text-xs font-bold bg-black/45 text-amber-300 px-3 py-1 rounded-full border border-amber-400/30">
+                                        AKs • BTN
+                                    </span>
+                                </div>
+
+                                <div id="pk-live-decision-card" class="rounded-2xl p-5 text-center border-2 transition-all shadow-xl bg-amber-500/20 border-amber-400 text-amber-100">
+                                    <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-400 text-emerald-950 text-[10px] font-black uppercase tracking-wider mb-2 shadow">
+                                        ★ CONSEILLÉ
+                                    </div>
+                                    <div id="pk-live-decision-title" class="text-2xl sm:text-3xl font-black tracking-tight">
+                                        RELANCER / VALUE BET
+                                    </div>
+                                    <div id="pk-live-decision-sub" class="text-xs sm:text-sm font-semibold mt-1.5 opacity-95">
+                                        Équité supérieure à la cote du pot
+                                    </div>
+                                </div>
+
+                                <!-- JAUGES MONTE CARLO -->
+                                <div class="bg-black/30 rounded-xl p-4 border border-emerald-800/60 space-y-3">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="text-emerald-200 font-semibold">Équité réelle (2 500 tirages) :</span>
+                                        <span id="pk-live-equity-pct" class="font-mono-poker text-base font-black text-emerald-400">67.0 %</span>
+                                    </div>
+                                    <div class="w-full h-3 bg-emerald-950 rounded-full overflow-hidden flex">
+                                        <div id="pk-live-win-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 66%;"></div>
+                                        <div id="pk-live-tie-bar" class="bg-amber-400 h-full transition-all duration-300" style="width: 2%;"></div>
+                                    </div>
+                                    <div class="flex justify-between text-[11px] font-mono-poker text-emerald-300/80">
+                                        <span id="pk-live-win-detail">Victoire : 66.0%</span>
+                                        <span id="pk-live-tie-detail">Égalité : 2.0%</span>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-emerald-800/60 grid grid-cols-3 gap-2 text-center">
+                                        <div class="bg-black/35 p-2 rounded-lg border border-emerald-800/50">
+                                            <div class="text-[10px] text-emerald-300/75">Cote du Pot</div>
+                                            <div id="pk-live-pot-odds" class="font-mono-poker text-xs sm:text-sm font-extrabold text-amber-300 mt-0.5">33.3 %</div>
+                                        </div>
+                                        <div class="bg-black/35 p-2 rounded-lg border border-emerald-800/50">
+                                            <div class="text-[10px] text-emerald-300/75">Outs détectés</div>
+                                            <div id="pk-live-outs" class="font-mono-poker text-xs sm:text-sm font-extrabold text-sky-400 mt-0.5">0 out</div>
+                                        </div>
+                                        <div class="bg-black/35 p-2 rounded-lg border border-emerald-800/50">
+                                            <div class="text-[10px] text-emerald-300/75">EV du Call</div>
+                                            <div id="pk-live-ev" class="font-mono-poker text-xs sm:text-sm font-extrabold text-emerald-400 mt-0.5">+10.10 €</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-black/30 rounded-xl p-4 border border-emerald-800/60 space-y-1.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-1">
+                                        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🧠 Justification Mathématique</span>
+                                        <span id="pk-live-draws-badge" class="text-[11px] font-semibold text-sky-300">Aucun tirage</span>
+                                    </div>
+                                    <p id="pk-live-explanation" class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+                                        Votre équité dépasse la cote du pot : miser ou relancer maximise votre espérance de gain.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="pt-3 border-t border-emerald-800/60 flex items-center justify-between text-[11px] text-emerald-300/80">
+                                <span>📌 Consultez les 169 mains par position :</span>
+                                <button onclick="switchPkTab('ranges')" class="text-amber-300 hover:underline font-bold shrink-0 ml-2">
+                                    Matrice Ranges →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ----------------------------------------------------------------- -->
+            <!-- POKER ONGLET 2 : TABLE DE POKER HEADS-UP & ENTRAÎNEMENT           -->
+            <!-- ----------------------------------------------------------------- -->
+            <section id="pk-view-table" class="hidden space-y-6">
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                    <div class="bg-[#0d2219] rounded-xl p-4 border gold-border flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs text-emerald-300/75">Votre Tapis (Stack)</div>
+                            <div id="pk-tbl-hero-stack" class="font-mono-poker text-xl sm:text-2xl font-extrabold text-amber-300 mt-0.5">1 000 €</div>
+                        </div>
+                        <button onclick="pkResetTable()" class="mt-2.5 w-full text-[11px] font-bold bg-emerald-900 hover:bg-emerald-800 text-emerald-100 py-1.5 px-2 rounded-lg border border-emerald-700/60 transition">
+                            ↺ Recharger 1 000 €
+                        </button>
+                    </div>
+                    <div class="bg-[#0d2219] rounded-xl p-4 border gold-border flex flex-col justify-center">
+                        <div class="text-xs text-emerald-300/75">Profit / Perte Net</div>
+                        <div id="pk-tbl-profit" class="font-mono-poker text-xl sm:text-2xl font-extrabold text-white mt-0.5">0 €</div>
+                    </div>
+                    <div class="bg-[#0d2219] rounded-xl p-4 border gold-border flex flex-col justify-center">
+                        <div class="text-xs text-emerald-300/75">Mains Jouées</div>
+                        <div id="pk-tbl-hands" class="font-mono-poker text-xl sm:text-2xl font-extrabold text-white mt-0.5">0</div>
+                        <div class="text-[11px] text-emerald-300/80 mt-1">Blinds : 5 € / 10 €</div>
+                    </div>
+                    <div class="bg-[#0d2219] rounded-xl p-4 border gold-border flex flex-col justify-center">
+                        <label class="text-xs text-emerald-300/75 mb-1 block">Profil Adversaire IA :</label>
+                        <select id="pk-tbl-ai" class="bg-emerald-950 border border-emerald-700 text-amber-200 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                            <option value="tight">Serré / Solide (TAG)</option>
+                            <option value="lag">Agressif / Bluffeur (LAG)</option>
+                            <option value="station">Récréatif (Calling Station)</option>
+                        </select>
+                    </div>
+                    <div class="col-span-2 lg:col-span-1 bg-[#0d2219] rounded-xl p-4 border gold-border flex flex-col justify-between space-y-2">
+                        <label class="flex items-center justify-between cursor-pointer select-none">
+                            <span class="text-xs font-semibold text-amber-300">Mode Guidé : Surbrillance</span>
+                            <input type="checkbox" id="pk-tbl-guided" checked onchange="pkUpdateTableAdvisor()" class="rounded text-amber-500 bg-emerald-950 border-emerald-700 w-4 h-4">
+                        </label>
+                        <button id="pk-tbl-sandbox-btn" onclick="pkToggleSandbox()" class="w-full text-[11px] font-bold bg-sky-950 hover:bg-sky-900 text-sky-300 py-1.5 px-2 rounded-lg border border-sky-600/60 transition">
+                            ✏️ Modifier cartes sur la table
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ÉDITEUR VISUEL DES 52 CARTES SUR LA TABLE DE POKER -->
+                <div id="pk-tbl-sandbox-bar" class="hidden bg-sky-950/95 border-2 border-sky-400 rounded-2xl p-4 shadow-xl space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs sm:text-sm font-extrabold text-sky-200">
+                            ✏️ <span id="pk-tbl-sandbox-prompt">Cliquez sur une carte du tapis (Hero, Adversaire ou Board), puis choisissez la nouvelle carte :</span>
+                        </div>
+                        <button onclick="pkToggleSandbox()" class="px-3 py-1 rounded-lg bg-sky-400 text-emerald-950 text-xs font-black">
+                            ✓ Terminer l'édition
+                        </button>
+                    </div>
+                    <div id="pk-tbl-sandbox-deck" class="space-y-1.5 overflow-x-auto pb-1"></div>
+                </div>
+
+                <!-- TAPIS DE POKER -->
+                <div class="felt-bg rounded-3xl border-2 gold-border p-5 sm:p-8 shadow-2xl gold-glow flex flex-col justify-between min-h-[540px] space-y-5">
+                    <!-- ADVERSAIRE -->
+                    <div class="flex flex-col items-center space-y-2">
+                        <div class="flex items-center gap-3 bg-black/50 px-4 py-1.5 rounded-full border border-emerald-700/60">
+                            <span id="pk-tbl-v-btn" class="hidden w-5 h-5 rounded-full bg-amber-400 text-emerald-950 font-black text-[10px] flex items-center justify-center">D</span>
+                            <span class="text-xs font-bold text-emerald-100">Adversaire IA</span>
+                            <span id="pk-tbl-v-stack" class="font-mono-poker text-xs font-extrabold text-amber-300">1 000 €</span>
+                            <span id="pk-tbl-v-bet" class="hidden font-mono-poker text-[11px] bg-rose-600/35 text-rose-200 border border-rose-500/40 px-2 py-0.5 rounded-full">Mise : 10 €</span>
+                        </div>
+                        <div id="pk-tbl-v-cards" class="flex items-center justify-center gap-3 min-h-[104px]">
+                            <div class="text-xs text-emerald-200/50 italic">Cliquez sur « Nouvelle Main » pour distribuer</div>
+                        </div>
+                    </div>
+
+                    <!-- POT + BOARD + CONSEILLER EN DIRECT -->
+                    <div class="space-y-4">
+                        <div class="flex flex-col items-center space-y-3">
+                            <div class="bg-black/55 border border-amber-400/50 px-5 py-1.5 rounded-full shadow-lg">
+                                <span class="text-xs uppercase tracking-wider font-bold text-emerald-300 mr-1.5">Pot Total :</span>
+                                <span id="pk-tbl-pot" class="font-mono-poker text-base sm:text-lg font-black text-amber-300">0 €</span>
+                            </div>
+                            <div id="pk-tbl-board" class="flex flex-wrap items-center justify-center gap-2.5 min-h-[104px]"></div>
+                        </div>
+
+                        <div class="max-w-3xl mx-auto space-y-2.5">
+                            <div class="bg-black/45 border border-amber-400/30 rounded-xl px-4 py-2 text-center">
+                                <p id="pk-tbl-status" class="text-xs sm:text-sm font-bold text-amber-200">
+                                    Prêt à jouer. Cliquez sur « Nouvelle Main » pour démarrer la partie.
+                                </p>
+                            </div>
+
+                            <div class="bg-emerald-950/95 border-2 border-amber-400/55 rounded-2xl p-3.5 sm:p-4 shadow-xl">
+                                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-emerald-800/70">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🧠 Conseiller Live Table</span>
+                                    <div class="flex items-center gap-2 font-mono-poker text-[11px]">
+                                        <span id="pk-tbl-coach-eq" class="px-2.5 py-0.5 rounded bg-black/45 text-emerald-300 border border-emerald-700/60">Équité : —</span>
+                                        <span id="pk-tbl-coach-odds" class="px-2.5 py-0.5 rounded bg-black/45 text-amber-300 border border-emerald-700/60">Cote Pot : —</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="pk-tbl-coach-badge" class="inline-block px-3 py-1 rounded-lg text-xs font-black uppercase bg-amber-400 text-emerald-950">
+                                        ★ EN ATTENTE DE DONNE
+                                    </span>
+                                    <span id="pk-tbl-coach-hand" class="text-xs font-bold text-sky-300"></span>
+                                </div>
+                                <p id="pk-tbl-coach-reason" class="text-xs text-emerald-100/90 mt-1.5 leading-relaxed">
+                                    À chaque tour d'enchères et sur chaque main consécutive, le bouton optimal s'illumine automatiquement.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HERO + BOUTONS D'ACTION -->
+                    <div class="flex flex-col items-center space-y-4">
+                        <div class="flex items-center gap-3 bg-black/50 px-4 py-1.5 rounded-full border border-amber-400/40">
+                            <span id="pk-tbl-h-btn" class="w-5 h-5 rounded-full bg-amber-400 text-emerald-950 font-black text-[10px] flex items-center justify-center">D</span>
+                            <span class="text-xs font-bold text-white">Vous (Hero)</span>
+                            <span id="pk-tbl-h-bet" class="hidden font-mono-poker text-[11px] bg-emerald-600/35 text-emerald-200 border border-emerald-500/40 px-2 py-0.5 rounded-full">Mise : 5 €</span>
+                        </div>
+                        <div id="pk-tbl-h-cards" class="flex items-center justify-center gap-3 min-h-[104px]"></div>
+
+                        <div class="pt-2 w-full flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+                            <button id="pk-tbl-deal-btn" onclick="pkStartHand()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-black text-sm shadow-lg active:scale-95">
+                                🃏 Nouvelle Main
+                            </button>
+
+                            <div id="pk-tbl-actions" class="hidden flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+                                <button id="pk-btn-fold" onclick="pkHeroAction('FOLD')" class="relative px-4 sm:px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm shadow-lg">
+                                    <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-300 text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                    🏳️ Se coucher (Fold)
+                                </button>
+                                <button id="pk-btn-call" onclick="pkHeroAction('CALL')" class="relative px-4 sm:px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-lg">
+                                    <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-300 text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                    <span id="pk-btn-call-label">✓ Parole (Check)</span>
+                                </button>
+                                <button id="pk-btn-raise25" onclick="pkHeroAction('RAISE_25')" class="relative px-4 sm:px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-extrabold text-xs sm:text-sm shadow-lg">
+                                    <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-white text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                    ⬆️ Relancer 2.5×
+                                </button>
+                                <button id="pk-btn-raisepot" onclick="pkHeroAction('RAISE_POT')" class="relative px-4 sm:px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-emerald-950 font-extrabold text-xs sm:text-sm shadow-lg">
+                                    <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-300 text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                    🔥 Relancer Pot
+                                </button>
+                                <button id="pk-btn-allin" onclick="pkHeroAction('ALLIN')" class="relative px-4 sm:px-5 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs sm:text-sm shadow-lg">
+                                    <span class="rec-badge hidden absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-300 text-emerald-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow whitespace-nowrap">★ CONSEILLÉ</span>
+                                    💥 Tapis (All-In)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ----------------------------------------------------------------- -->
+            <!-- POKER ONGLET 3 : MATRICE RANGES 13x13 & PROBABILITÉS / OUTS       -->
+            <!-- ----------------------------------------------------------------- -->
+            <section id="pk-view-ranges" class="hidden space-y-6">
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                    <!-- MATRICE 13x13 (8 COL) -->
+                    <div class="xl:col-span-8 bg-[#0d2219] rounded-2xl border gold-border p-5 shadow-xl space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-800/70 pb-3">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-extrabold text-amber-300">Matrice Pré-Flop 13×13 (169 Mains de Départ)</h2>
+                                <p class="text-xs text-emerald-300/80">Cliquez sur n'importe quelle main pour la charger directement dans l'Assistant Live Poker.</p>
+                            </div>
+                            <div id="pk-range-pos-tabs" class="flex flex-wrap gap-1 bg-black/40 p-1 rounded-xl border border-emerald-800"></div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex flex-wrap items-center gap-2 font-bold">
+                                <span class="px-2.5 py-1 rounded bg-amber-500 text-emerald-950">Relance forte / 3-Bet</span>
+                                <span class="px-2.5 py-1 rounded bg-emerald-600 text-white">Ouverture standard</span>
+                                <span class="px-2.5 py-1 rounded bg-sky-600 text-white">Défense / Call</span>
+                                <span class="px-2.5 py-1 rounded bg-slate-800 text-slate-400">Fold</span>
+                            </div>
+                            <span id="pk-range-vpip" class="font-mono-poker font-bold text-amber-300 bg-black/40 px-3 py-1 rounded-lg border border-emerald-800"></span>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <div id="pk-preflop-matrix" class="min-w-[520px] grid grid-cols-13 gap-1 font-mono-poker text-[10px] sm:text-xs"></div>
+                        </div>
+                    </div>
+
+                    <!-- RÈGLE x2/x4, OUTS & COTES DU POT (4 COL) -->
+                    <div class="xl:col-span-4 space-y-6">
+                        <div class="bg-[#0d2219] rounded-2xl border gold-border p-5 shadow-xl space-y-3">
+                            <h3 class="text-base font-extrabold text-amber-300 border-b border-emerald-800/70 pb-2">⚡ Règle Rapide du ×2 et ×4</h3>
+                            <p class="text-xs text-emerald-100/90">Multipliez vos <strong>Outs</strong> (cartes améliorantes) pour estimer votre équité instantanément :</p>
+                            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                                <div class="bg-black/35 p-3 rounded-xl border border-emerald-800/60">
+                                    <div class="font-bold text-emerald-400">Au Flop (2 cartes)</div>
+                                    <div class="font-mono-poker text-sm font-black text-white mt-1">Outs × 4 = %</div>
+                                    <div class="text-[11px] text-emerald-300/75 mt-0.5">Ex: 9 outs × 4 ≈ 36 %</div>
+                                </div>
+                                <div class="bg-black/35 p-3 rounded-xl border border-emerald-800/60">
+                                    <div class="font-bold text-sky-400">Au Turn (1 carte)</div>
+                                    <div class="font-mono-poker text-sm font-black text-white mt-1">Outs × 2 = %</div>
+                                    <div class="text-[11px] text-emerald-300/75 mt-0.5">Ex: 9 outs × 2 ≈ 18 %</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#0d2219] rounded-2xl border gold-border p-5 shadow-xl space-y-3">
+                            <h3 class="text-base font-extrabold text-amber-300 border-b border-emerald-800/70 pb-2">🎯 Outs & Probabilités</h3>
+                            <table class="w-full text-xs text-left border-collapse">
+                                <thead>
+                                    <tr class="text-emerald-300/80 border-b border-emerald-800">
+                                        <th class="py-1.5">Tirage</th>
+                                        <th class="py-1.5 text-center">Outs</th>
+                                        <th class="py-1.5 text-right">Flop→River</th>
+                                        <th class="py-1.5 text-right">Turn→River</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-emerald-900/60 font-mono-poker">
+                                    <tr><td class="py-2 font-sans text-white">Couleur + Quinte bilatérale</td><td class="py-2 text-center text-amber-300 font-bold">15</td><td class="py-2 text-right text-emerald-400">54.1 %</td><td class="py-2 text-right text-sky-300">32.6 %</td></tr>
+                                    <tr><td class="py-2 font-sans text-white">Tirage Couleur (Flush)</td><td class="py-2 text-center text-amber-300 font-bold">9</td><td class="py-2 text-right text-emerald-400">35.0 %</td><td class="py-2 text-right text-sky-300">19.6 %</td></tr>
+                                    <tr><td class="py-2 font-sans text-white">Quinte bilatérale (OESD)</td><td class="py-2 text-center text-amber-300 font-bold">8</td><td class="py-2 text-right text-emerald-400">31.5 %</td><td class="py-2 text-right text-sky-300">17.4 %</td></tr>
+                                    <tr><td class="py-2 font-sans text-white">Deux Overcards</td><td class="py-2 text-center text-amber-300 font-bold">6</td><td class="py-2 text-right text-emerald-400">24.1 %</td><td class="py-2 text-right text-sky-300">13.0 %</td></tr>
+                                    <tr><td class="py-2 font-sans text-white">Quinte Ventrale (Gutshot)</td><td class="py-2 text-center text-amber-300 font-bold">4</td><td class="py-2 text-right text-emerald-400">16.5 %</td><td class="py-2 text-right text-sky-300">8.7 %</td></tr>
+                                    <tr><td class="py-2 font-sans text-white">Paire vers Brelan (Set)</td><td class="py-2 text-center text-amber-300 font-bold">2</td><td class="py-2 text-right text-emerald-400">8.4 %</td><td class="py-2 text-right text-sky-300">4.3 %</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="bg-[#0d2219] rounded-2xl border gold-border p-5 shadow-xl space-y-3">
+                            <h3 class="text-base font-extrabold text-amber-300 border-b border-emerald-800/70 pb-2">📐 Cotes du Pot Usuelles</h3>
+                            <div class="grid grid-cols-2 gap-2 text-xs font-mono-poker">
+                                <div class="bg-black/35 px-3 py-2 rounded-lg flex justify-between"><span class="text-emerald-300/80">1/4 Pot :</span><span class="text-emerald-400 font-bold">16.7 %</span></div>
+                                <div class="bg-black/35 px-3 py-2 rounded-lg flex justify-between"><span class="text-emerald-300/80">1/3 Pot :</span><span class="text-emerald-400 font-bold">20.0 %</span></div>
+                                <div class="bg-black/35 px-3 py-2 rounded-lg flex justify-between"><span class="text-emerald-300/80">1/2 Pot :</span><span class="text-amber-300 font-bold">25.0 %</span></div>
+                                <div class="bg-black/35 px-3 py-2 rounded-lg flex justify-between"><span class="text-emerald-300/80">2/3 Pot :</span><span class="text-amber-300 font-bold">28.6 %</span></div>
+                                <div class="bg-black/35 px-3 py-2 rounded-lg flex justify-between"><span class="text-emerald-300/80">1× Pot :</span><span class="text-rose-400 font-bold">33.3 %</span></div>
+                                <div class="bg-black/35 px-3 py-2 rounded-lg flex justify-between"><span class="text-emerald-300/80">2× Pot :</span><span class="text-rose-400 font-bold">40.0 %</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- JAVASCRIPT UNIFIÉ : JEU DE 52 VRAIES CARTES, BLACKJACK & POKER HOLD'EM    -->
+    <!-- ========================================================================= -->
+    <script>
+        // =========================================================================
+        // 1. SYSTÈME UNIFIÉ DES 52 VRAIES CARTES À JOUER VISUELLES
+        // =========================================================================
+        // cardId = suitId * 13 + rankAscIdx (0..51)
+        // rankAscIdx : 0='2', 1='3', ..., 8='10', 9='J', 10='Q', 11='K', 12='A'
+        // suitId     : 0='♠' (noir), 1='♥' (rouge), 2='♦' (rouge), 3='♣' (noir)
+        const RANKS_ASC = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+        const RANKS_DESC = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
+        const SUITS_META = [
+            { id: 0, symbol: '♠', name: 'Pique', colorText: 'text-slate-900', cardBg: 'bg-white text-slate-900 border-slate-300' },
+            { id: 1, symbol: '♥', name: 'Cœur', colorText: 'text-rose-600', cardBg: 'bg-white text-rose-600 border-rose-200' },
+            { id: 2, symbol: '♦', name: 'Carreau', colorText: 'text-rose-600', cardBg: 'bg-white text-rose-600 border-rose-200' },
+            { id: 3, symbol: '♣', name: 'Trèfle', colorText: 'text-slate-900', cardBg: 'bg-white text-slate-900 border-slate-300' }
+        ];
+
+        function makeCardId(rankAscIdx, suitId) {
+            return suitId * 13 + rankAscIdx;
+        }
+
+        function getCardInfo(cardId) {
+            const rankIdx = cardId % 13;
+            const suitId = Math.floor(cardId / 13);
+            return {
+                id: cardId,
+                rankIdx,
+                rankLabel: RANKS_ASC[rankIdx],
+                suit: SUITS_META[suitId]
+            };
+        }
+
+        // Génère la grille visuelle des 52 vraies cartes cliquables (4 lignes × 13 colonnes)
+        function renderVisual52DeckGrid(containerId, usedSet, onSelectCallbackName) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            container.innerHTML = SUITS_META.map(suit => {
+                const rowCards = RANKS_DESC.map(rLabel => {
+                    const rIdx = RANKS_ASC.indexOf(rLabel);
+                    const cId = makeCardId(rIdx, suit.id);
+                    const isUsed = usedSet.has(cId);
+
+                    if (isUsed) {
+                        return `
+                            <button disabled title="Carte déjà posée" class="h-12 sm:h-14 rounded-lg bg-slate-800/50 border border-slate-700/60 text-slate-500 flex flex-col items-center justify-center opacity-35 cursor-not-allowed select-none">
+                                <span class="text-[10px] sm:text-xs font-black leading-none">${rLabel}</span>
+                                <span class="text-xs sm:text-sm leading-none">${suit.symbol}</span>
+                            </button>
+                        `;
+                    }
+
+                    return `
+                        <button onclick="${onSelectCallbackName}(${cId})" title="${rLabel} de ${suit.name}" class="h-12 sm:h-14 rounded-lg ${suit.cardBg} border shadow-sm hover:scale-105 hover:ring-2 hover:ring-amber-400 active:scale-95 transition flex flex-col items-center justify-center select-none">
+                            <span class="text-[11px] sm:text-xs font-black leading-none">${rLabel}</span>
+                            <span class="text-sm sm:text-base leading-none mt-0.5">${suit.symbol}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                return `<div class="min-w-[530px] grid grid-cols-13 gap-1">${rowCards}</div>`;
+            }).join('');
+        }
+
+        // Rendu d'une vraie carte posée avec bouton '×' optionnel
+        function renderPlacedCardHTML(cardId, options = {}) {
+            const {
+                isSelected = false,
+                placeholder = '?',
+                onClick = '',
+                onRemove = '',
+                sizeClass = 'w-14 h-20 sm:w-16 sm:h-24'
+            } = options;
+
+            const ringClass = isSelected
+                ? 'ring-2 ring-amber-400 scale-105 shadow-lg shadow-amber-500/25'
+                : 'opacity-95 hover:opacity-100';
+
+            if (cardId === null || cardId === undefined) {
+                return `
+                    <div ${onClick} class="${sizeClass} rounded-xl border-2 border-dashed ${isSelected ? 'border-amber-400 bg-amber-400/15 text-amber-300' : 'border-emerald-700/80 bg-black/30 text-emerald-300/60'} flex flex-col items-center justify-center text-center px-1 cursor-pointer transition select-none ${ringClass}">
+                        <span class="text-[10px] sm:text-xs font-extrabold leading-tight">${placeholder}</span>
+                    </div>
+                `;
+            }
+
+            const info = getCardInfo(cardId);
+            const removeBtn = onRemove
+                ? `<button onclick="event.stopPropagation(); ${onRemove}" title="Retirer cette carte" class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black flex items-center justify-center shadow-md z-10">×</button>`
+                : '';
+
+            return `
+                <div ${onClick} class="playing-card ${sizeClass} rounded-xl p-1.5 flex flex-col justify-between relative cursor-pointer select-none animate-deal ${ringClass}">
+                    ${removeBtn}
+                    <div class="text-xs sm:text-sm font-black ${info.suit.colorText} leading-none text-left">${info.rankLabel}</div>
+                    <div class="text-lg sm:text-2xl text-center ${info.suit.colorText} leading-none">${info.suit.symbol}</div>
+                    <div class="text-xs sm:text-sm font-black ${info.suit.colorText} leading-none self-end rotate-180">${info.rankLabel}</div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 2. NAVIGATION PRINCIPALE (BLACKJACK <-> POKER TEXAS HOLD'EM)
+        // =========================================================================
+        function switchMainGame(game) {
+            const bjMod = document.getElementById('module-blackjack');
+            const pkMod = document.getElementById('module-poker');
+            const bjBtn = document.getElementById('main-game-bj-btn');
+            const pkBtn = document.getElementById('main-game-pk-btn');
+
+            if (game === 'blackjack') {
+                bjMod.classList.remove('hidden');
+                pkMod.classList.add('hidden');
+                bjBtn.className = 'px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all bg-gradient-to-r from-amber-400 to-amber-500 text-emerald-950 shadow-lg';
+                pkBtn.className = 'px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-emerald-200 hover:text-white';
+                bjLiveRenderAll();
+            } else {
+                pkMod.classList.remove('hidden');
+                bjMod.classList.add('hidden');
+                pkBtn.className = 'px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all bg-gradient-to-r from-amber-400 to-amber-500 text-emerald-950 shadow-lg';
+                bjBtn.className = 'px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-emerald-200 hover:text-white';
+                pkLiveRenderAll();
+            }
+        }
+
+        function switchBjTab(tab) {
+            ['live', 'sim', 'charts'].forEach(k => {
+                document.getElementById(`bj-view-${k}`).classList.toggle('hidden', k !== tab);
+                const btn = document.getElementById(`bj-tab-${k}`);
+                btn.className = k === tab
+                    ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition bg-amber-400 text-emerald-950 shadow'
+                    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-emerald-200 hover:text-white';
+            });
+            if (tab === 'sim') bjUpdateSimUI();
+            if (tab === 'charts') bjRenderStrategyCharts();
+            if (tab === 'live') bjLiveRenderAll();
+        }
+
+        function switchPkTab(tab) {
+            ['live', 'table', 'ranges'].forEach(k => {
+                document.getElementById(`pk-view-${k}`).classList.toggle('hidden', k !== tab);
+                const btn = document.getElementById(`pk-tab-${k}`);
+                btn.className = k === tab
+                    ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition bg-amber-400 text-emerald-950 shadow'
+                    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-emerald-200 hover:text-white';
+            });
+            if (tab === 'table') pkRenderTableUI();
+            if (tab === 'ranges') pkInitRangesUI();
+            if (tab === 'live') pkLiveRenderAll();
+        }
+
+        // =========================================================================
+        // 3. MOTEUR MATHÉMATIQUE BLACKJACK (STRATÉGIE DE BASE MULTI-DECKS)
+        // =========================================================================
+        function bjNormalizeRank(rankLabel) {
+            if (['10', 'J', 'Q', 'K'].includes(rankLabel)) return '10';
+            return rankLabel;
+        }
+
+        function bjCardNumVal(rankLabel) {
+            const r = bjNormalizeRank(rankLabel);
+            if (r === 'A') return 11;
+            return parseInt(r, 10);
+        }
+
+        function bjGetRules() {
+            return {
+                s17: document.getElementById('bj-rule-s17').value === 'S17',
+                surrender: document.getElementById('bj-rule-surrender').checked,
+                das: document.getElementById('bj-rule-das').checked
+            };
+        }
+
+        function bjEvaluateHand(cardIds) {
+            let total = 0;
+            let aces = 0;
+            for (const cId of cardIds) {
+                const r = bjNormalizeRank(getCardInfo(cId).rankLabel);
+                if (r === 'A') {
+                    aces++;
+                    total += 11;
+                } else {
+                    total += parseInt(r, 10);
+                }
+            }
+            while (total > 21 && aces > 0) {
+                total -= 10;
+                aces--;
+            }
+            const isSoft = aces > 0;
+            const isPair = cardIds.length === 2 && bjNormalizeRank(getCardInfo(cardIds[0]).rankLabel) === bjNormalizeRank(getCardInfo(cardIds[1]).rankLabel);
+            const pairRank = isPair ? bjNormalizeRank(getCardInfo(cardIds[0]).rankLabel) : null;
+            const isBlackjack = cardIds.length === 2 && total === 21;
+            const isBust = total > 21;
+            return { total, isSoft, isPair, pairRank, isBlackjack, isBust };
+        }
+
+        function bjGetBasicStrategy(playerCardIds, dealerCardId, rules, canSplit = true, canDouble = true, canSurrender = true) {
+            const evalH = bjEvaluateHand(playerCardIds);
+            const dRank = bjNormalizeRank(getCardInfo(dealerCardId).rankLabel);
+            const dVal = bjCardNumVal(dRank);
+            const { s17, das } = rules;
+            const allowSurrender = rules.surrender && canSurrender && playerCardIds.length === 2;
+
+            let rawCode = 'HIT';
+            let reason = '';
+
+            if (evalH.isPair && canSplit) {
+                const p = evalH.pairRank;
+                if (p === 'A') {
+                    rawCode = 'SPLIT';
+                    reason = "Toujours séparer les As : deux mains démarrant à 11 offrent l'espérance de gain la plus élevée du jeu.";
+                } else if (p === '8') {
+                    rawCode = 'SPLIT';
+                    reason = "Toujours séparer les 8 : 16 dur est la pire main de départ, tandis que deux départs à 8 visent 18.";
+                } else if (p === '10') {
+                    rawCode = 'STAND';
+                    reason = "Ne jamais séparer deux 10 : vous avez déjà 20, une main quasi gagnante.";
+                } else if (p === '9') {
+                    if ([2, 3, 4, 5, 6, 8, 9].includes(dVal)) {
+                        rawCode = 'SPLIT';
+                        reason = "Séparer les 9 contre 2-6 ou 8-9 maximise votre gain attendu. On reste à 18 contre 7, 10 ou As.";
+                    } else {
+                        rawCode = 'STAND';
+                        reason = "Gardez 18 contre 7, 10 ou As : séparer dégraderait votre espérance face à un croupier fort.";
+                    }
+                } else if (p === '7') {
+                    if (dVal >= 2 && dVal <= 7) {
+                        rawCode = 'SPLIT';
+                        reason = "Séparer les 7 face à un croupier entre 2 et 7 transforme un faible 14 en deux mains compétitives.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Contre 8 ou plus, tirez simplement sur 14 sans exposer une seconde mise.";
+                    }
+                } else if (p === '6') {
+                    if (dVal === 2 && !das) {
+                        rawCode = 'HIT';
+                        reason = "Sans DAS autorisé, on tire sur 6-6 contre un 2.";
+                    } else if (dVal >= 2 && dVal <= 6) {
+                        rawCode = 'SPLIT';
+                        reason = "Face à un croupier fragile (2 à 6), séparer les 6 est mathématiquement rentable.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Contre 7 à As, un 12 dur est trop faible pour être séparé : tirez une carte.";
+                    }
+                } else if (p === '5') {
+                    if (dVal >= 2 && dVal <= 9) {
+                        rawCode = 'DOUBLE_HIT';
+                        reason = "Ne jamais séparer les 5 ! Vous avez un 10 dur très puissant : doublez la mise contre 2 à 9.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Ne séparez jamais les 5 : contre 10 ou As, tirez simplement sur votre total de 10.";
+                    }
+                } else if (p === '4') {
+                    if ((dVal === 5 || dVal === 6) && das) {
+                        rawCode = 'SPLIT';
+                        reason = "Contre 5 ou 6 avec DAS autorisé, séparer les 4 profite de la fragilité maximale du croupier.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Une paire de 4 vaut 8 : tirez pour améliorer sans exposer deux mises.";
+                    }
+                } else if (p === '2' || p === '3') {
+                    if ((dVal === 2 || dVal === 3) && !das) {
+                        rawCode = 'HIT';
+                        reason = "Sans DAS autorisé, on tire sur 2-2 ou 3-3 contre un 2 ou un 3.";
+                    } else if (dVal >= 2 && dVal <= 7) {
+                        rawCode = 'SPLIT';
+                        reason = "Séparer les 2 ou 3 contre 2 à 7 capitalise sur la vulnérabilité du croupier.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Contre 8 à As, tirez simplement sans doubler votre mise.";
+                    }
+                }
+            } else if (evalH.isSoft) {
+                const t = evalH.total;
+                if (t >= 20) {
+                    rawCode = 'STAND';
+                    reason = "Un 20 souple (As + 9) est quasi imbattable : restez systématiquement.";
+                } else if (t === 19) {
+                    if (!s17 && dVal === 6) {
+                        rawCode = 'DOUBLE_STAND';
+                        reason = "En règle H17, doubler As+8 contre un 6 maximise l'espérance de gain.";
+                    } else {
+                        rawCode = 'STAND';
+                        reason = "Un 19 souple gagne très fréquemment : inutile de prendre le moindre risque.";
+                    }
+                } else if (t === 18) {
+                    if (dVal >= 2 && dVal <= 6) {
+                        if (dVal === 2 && s17) {
+                            rawCode = 'STAND';
+                            reason = "En règle S17, on reste sur 18 souple contre un 2.";
+                        } else {
+                            rawCode = 'DOUBLE_STAND';
+                            reason = "Le croupier montre une carte faible (3 à 6) : doubler sur 18 souple est très rentable car vous ne pouvez pas sauter.";
+                        }
+                    } else if (dVal === 7 || dVal === 8) {
+                        rawCode = 'STAND';
+                        reason = "Contre 7 ou 8, votre 18 bat ou égalise le total probable du croupier.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Contre 9, 10 ou As, un 18 est insuffisant en moyenne : tirez sans risque de sauter.";
+                    }
+                } else if (t === 17) {
+                    if (dVal >= 3 && dVal <= 6) {
+                        rawCode = 'DOUBLE_HIT';
+                        reason = "Un 17 souple contre 3 à 6 est idéal pour doubler : impossible de sauter et croupier fragile.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Un 17 souple n'est pas assez fort pour rester : tirez pour viser 18 à 21.";
+                    }
+                } else if (t === 15 || t === 16) {
+                    if (dVal >= 4 && dVal <= 6) {
+                        rawCode = 'DOUBLE_HIT';
+                        reason = "Face aux cartes les plus faibles du croupier (4, 5, 6), doubler sur 15 ou 16 souple est positif.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Tirez sur 15 ou 16 souple : l'As vous protège contre tout dépassement de 21.";
+                    }
+                } else {
+                    if (dVal === 5 || dVal === 6) {
+                        rawCode = 'DOUBLE_HIT';
+                        reason = "Contre 5 ou 6 (risque maximal que le croupier saute), doubler sur As+2 ou As+3 est optimal.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Tirez pour construire une main plus forte sans risque de dépasser 21.";
+                    }
+                }
+            } else {
+                const t = evalH.total;
+                if (t >= 17) {
+                    rawCode = 'STAND';
+                    reason = `Avec ${t} dur, le risque de sauter en tirant est trop élevé (≥ 69 %). Restez toujours.`;
+                } else if (t === 16) {
+                    if (allowSurrender && (dVal === 9 || dVal === 10 || dVal === 11)) {
+                        rawCode = 'SURRENDER_HIT';
+                        reason = `16 dur contre ${dVal === 11 ? 'As' : dVal} est la pire situation statistique. L'abandon sauve 50 % de votre mise.`;
+                    } else if (dVal >= 2 && dVal <= 6) {
+                        rawCode = 'STAND';
+                        reason = "Contre un croupier faible (2 à 6), restez sur 16 pour le laisser dépasser 21.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Contre 7 à As (sans abandon possible), tirer sur 16 est moins perdant que de rester.";
+                    }
+                } else if (t === 15) {
+                    if (allowSurrender && (dVal === 10 || (!s17 && dVal === 11))) {
+                        rawCode = 'SURRENDER_HIT';
+                        reason = "Contre un 10 (ou As en H17), 15 dur a une espérance inférieure à -50 % : l'abandon est optimal.";
+                    } else if (dVal >= 2 && dVal <= 6) {
+                        rawCode = 'STAND';
+                        reason = "Le croupier montre une carte faible (2 à 6) : restez sur 15 et laissez-le prendre le risque.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Contre 7 à As, le croupier fera souvent 17+ : vous devez tirer malgré le risque.";
+                    }
+                } else if (t === 13 || t === 14) {
+                    if (dVal >= 2 && dVal <= 6) {
+                        rawCode = 'STAND';
+                        reason = `Avec ${t} contre ${dVal}, le croupier a de fortes chances de sauter. Restez.`;
+                    } else {
+                        rawCode = 'HIT';
+                        reason = `Avec ${t} contre ${dVal === 11 ? 'As' : dVal}, rester vous condamne trop souvent : tirez.`;
+                    }
+                } else if (t === 12) {
+                    if (dVal >= 4 && dVal <= 6) {
+                        rawCode = 'STAND';
+                        reason = "12 contre 4, 5 ou 6 est le seul cas où l'on reste sur 12 : le croupier est très vulnérable.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Contre 2 ou 3, tirez sur 12 : seules les bûches (10) vous font sauter.";
+                    }
+                } else if (t === 11) {
+                    if (dVal === 11 && s17) {
+                        rawCode = 'HIT';
+                        reason = "En règle S17 contre un As, on tire sur 11 (en H17 on double).";
+                    } else {
+                        rawCode = 'DOUBLE_HIT';
+                        reason = "11 est la meilleure main de départ pour doubler : près d'une carte sur trois donne 21 !";
+                    }
+                } else if (t === 10) {
+                    if (dVal >= 2 && dVal <= 9) {
+                        rawCode = 'DOUBLE_HIT';
+                        reason = "10 contre 2 à 9 offre une excellente probabilité d'atteindre 20 : doublez votre mise.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Contre 10 ou As, le croupier est trop menaçant pour doubler : tirez simplement.";
+                    }
+                } else if (t === 9) {
+                    if (dVal >= 3 && dVal <= 6) {
+                        rawCode = 'DOUBLE_HIT';
+                        reason = "Contre 3 à 6, doubler sur 9 capitalise sur la faiblesse du croupier.";
+                    } else {
+                        rawCode = 'HIT';
+                        reason = "Contre 2 ou 7+, tirez sur 9 sans doubler la mise.";
+                    }
+                } else {
+                    rawCode = 'HIT';
+                    reason = `Avec ${t}, vous ne pouvez jamais dépasser 21 sur la prochaine carte : tirez toujours.`;
+                }
+            }
+
+            let action = rawCode;
+            let fallbackText = '';
+            if (rawCode === 'DOUBLE_HIT') {
+                if (canDouble && playerCardIds.length === 2) {
+                    action = 'DOUBLE';
+                    fallbackText = '(Sinon : TIRER / HIT)';
+                } else {
+                    action = 'HIT';
+                    reason += " (Doubler indisponible à 3+ cartes → action exacte : TIRER).";
+                }
+            } else if (rawCode === 'DOUBLE_STAND') {
+                if (canDouble && playerCardIds.length === 2) {
+                    action = 'DOUBLE';
+                    fallbackText = '(Sinon : RESTER / STAND)';
+                } else {
+                    action = 'STAND';
+                    reason += " (Doubler indisponible à 3+ cartes → action exacte : RESTER).";
+                }
+            } else if (rawCode === 'SURRENDER_HIT') {
+                if (allowSurrender) {
+                    action = 'SURRENDER';
+                    fallbackText = '(Sinon : TIRER / HIT)';
+                } else {
+                    action = 'HIT';
+                    reason += " (Abandon impossible → action exacte : TIRER).";
+                }
+            } else if (rawCode === 'SPLIT' && !canSplit) {
+                action = 'HIT';
+            }
+
+            return { rawCode, action, fallbackText, reason };
+        }
+
+        // =========================================================================
+        // 4. BJ ONGLET 1 : ASSISTANT LIVE (SÉLECTION VISUELLE 52 CARTES)
+        // =========================================================================
+        let bjLiveDealerCard = makeCardId(8, 0); // 10♠ par défaut
+        let bjLiveHands = [
+            { slots: [makeCardId(8, 1), makeCardId(4, 3)], fromSplit: false } // 10♥, 6♣ par défaut
+        ];
+        let bjLiveActiveHandIdx = 0;
+        let bjLiveTarget = { who: 'player', handIdx: 0, slotIdx: 0 };
+
+        function bjLiveGetUsedCardsSet() {
+            const set = new Set();
+            if (bjLiveDealerCard !== null) set.add(bjLiveDealerCard);
+            bjLiveHands.forEach(h => h.slots.forEach(c => { if (c !== null) set.add(c); }));
+            return set;
+        }
+
+        function bjLiveSelectTarget(who, handIdx, slotIdx) {
+            bjLiveTarget = { who, handIdx, slotIdx };
+            if (who === 'player') bjLiveActiveHandIdx = handIdx;
+            bjLiveRenderAll();
+        }
+
+        function bjLiveAssignCard(cardId) {
+            if (bjLiveGetUsedCardsSet().has(cardId)) return;
+
+            if (bjLiveTarget.who === 'dealer') {
+                bjLiveDealerCard = cardId;
+                // Passage automatique vers la 1re carte vide du joueur
+                const h = bjLiveHands[bjLiveActiveHandIdx];
+                const emptyIdx = h.slots.indexOf(null);
+                if (emptyIdx !== -1) {
+                    bjLiveTarget = { who: 'player', handIdx: bjLiveActiveHandIdx, slotIdx: emptyIdx };
+                } else {
+                    bjLiveTarget = { who: 'player', handIdx: bjLiveActiveHandIdx, slotIdx: 0 };
+                }
+            } else {
+                const h = bjLiveHands[bjLiveTarget.handIdx];
+                if (!h) return;
+                h.slots[bjLiveTarget.slotIdx] = cardId;
+                bjLiveActiveHandIdx = bjLiveTarget.handIdx;
+
+                // Avancer automatiquement vers le prochain slot vide de cette main, ou en créer un 3e si les 2 premiers sont remplis
+                const nextEmpty = h.slots.indexOf(null);
+                if (nextEmpty !== -1) {
+                    bjLiveTarget = { who: 'player', handIdx: bjLiveTarget.handIdx, slotIdx: nextEmpty };
+                } else if (h.slots.length < 7) {
+                    h.slots.push(null);
+                    bjLiveTarget = { who: 'player', handIdx: bjLiveTarget.handIdx, slotIdx: h.slots.length - 1 };
+                }
+            }
+
+            bjLiveRenderAll();
+        }
+
+        function bjLiveRemoveCard(who, handIdx, slotIdx) {
+            if (who === 'dealer') {
+                bjLiveDealerCard = null;
+                bjLiveTarget = { who: 'dealer', handIdx: 0, slotIdx: 0 };
+            } else {
+                const h = bjLiveHands[handIdx];
+                if (!h) return;
+                if (h.slots.length > 2) {
+                    h.slots.splice(slotIdx, 1);
+                    bjLiveTarget = { who: 'player', handIdx, slotIdx: Math.min(slotIdx, h.slots.length - 1) };
+                } else {
+                    h.slots[slotIdx] = null;
+                    bjLiveTarget = { who: 'player', handIdx, slotIdx };
+                }
+            }
+            bjLiveRenderAll();
+        }
+
+        function bjLiveAddSlot() {
+            const h = bjLiveHands[bjLiveActiveHandIdx];
+            if (!h || h.slots.length >= 7) return;
+            h.slots.push(null);
+            bjLiveTarget = { who: 'player', handIdx: bjLiveActiveHandIdx, slotIdx: h.slots.length - 1 };
+            bjLiveRenderAll();
+        }
+
+        function bjLiveClearPlayer() {
+            bjLiveHands = [{ slots: [null, null], fromSplit: false }];
+            bjLiveActiveHandIdx = 0;
+            bjLiveTarget = { who: 'player', handIdx: 0, slotIdx: 0 };
+            bjLiveRenderAll();
+        }
+
+        function bjLiveNewHand() {
+            bjLiveDealerCard = null;
+            bjLiveHands = [{ slots: [null, null], fromSplit: false }];
+            bjLiveActiveHandIdx = 0;
+            bjLiveTarget = { who: 'dealer', handIdx: 0, slotIdx: 0 };
+            bjLiveRenderAll();
+        }
+
+        function bjLiveSplitPair() {
+            if (bjLiveHands.length !== 1) return;
+            const filled = bjLiveHands[0].slots.filter(c => c !== null);
+            if (filled.length !== 2) return;
+            if (bjNormalizeRank(getCardInfo(filled[0]).rankLabel) !== bjNormalizeRank(getCardInfo(filled[1]).rankLabel)) return;
+
+            bjLiveHands = [
+                { slots: [filled[0], null], fromSplit: true },
+                { slots: [filled[1], null], fromSplit: true }
+            ];
+            bjLiveActiveHandIdx = 0;
+            bjLiveTarget = { who: 'player', handIdx: 0, slotIdx: 1 };
+            bjLiveRenderAll();
+        }
+
+        function bjLiveRenderAll() {
+            // 1. Grille des 52 vraies cartes
+            renderVisual52DeckGrid('bj-live-deck-matrix', bjLiveGetUsedCardsSet(), 'bjLiveAssignCard');
+
+            // 2. Libellé de l'emplacement actif
+            const targetLbl = document.getElementById('bj-live-target-label');
+            if (bjLiveTarget.who === 'dealer') {
+                targetLbl.textContent = 'Carte visible du Croupier';
+            } else {
+                const handPrefix = bjLiveHands.length > 1 ? `Main ${bjLiveTarget.handIdx + 1} • ` : '';
+                targetLbl.textContent = `${handPrefix}Votre ${bjLiveTarget.slotIdx + 1}${bjLiveTarget.slotIdx === 0 ? 're' : 'e'} carte`;
+            }
+
+            // 3. Emplacement Croupier
+            const dealerSlotEl = document.getElementById('bj-live-dealer-slot');
+            dealerSlotEl.innerHTML = renderPlacedCardHTML(bjLiveDealerCard, {
+                isSelected: bjLiveTarget.who === 'dealer',
+                placeholder: 'Croupier',
+                onClick: `onclick="bjLiveSelectTarget('dealer', 0, 0)"`,
+                onRemove: bjLiveDealerCard !== null ? `bjLiveRemoveCard('dealer', 0, 0)` : ''
+            });
+
+            // 4. Emplacements Mains Joueur
+            const handsWrap = document.getElementById('bj-live-player-hands-wrap');
+            const isSplit = bjLiveHands.length > 1;
+            handsWrap.className = isSplit ? 'sm:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3' : 'sm:col-span-8 space-y-3';
+
+            handsWrap.innerHTML = bjLiveHands.map((h, hIdx) => {
+                const filledCards = h.slots.filter(c => c !== null);
+                const ev = filledCards.length > 0 ? bjEvaluateHand(filledCards) : null;
+                let badgeText = 'En attente';
+                if (ev) {
+                    if (ev.isBust) badgeText = `${ev.total} (Dépassé)`;
+                    else if (ev.isBlackjack && !h.fromSplit) badgeText = '21 (BLACKJACK)';
+                    else if (ev.isPair && !h.fromSplit) badgeText = `Paire ${ev.pairRank}-${ev.pairRank} (${ev.total})`;
+                    else if (ev.isSoft) badgeText = `Souple : ${ev.total}`;
+                    else badgeText = `Dure : ${ev.total}`;
+                }
+
+                const isHandSelected = hIdx === bjLiveActiveHandIdx;
+                const slotsHTML = h.slots.map((cId, sIdx) => {
+                    const isSlotSel = bjLiveTarget.who === 'player' && bjLiveTarget.handIdx === hIdx && bjLiveTarget.slotIdx === sIdx;
+                    return renderPlacedCardHTML(cId, {
+                        isSelected: isSlotSel,
+                        placeholder: `${sIdx + 1}${sIdx === 0 ? 're' : 'e'} carte`,
+                        onClick: `onclick="bjLiveSelectTarget('player', ${hIdx}, ${sIdx})"`,
+                        onRemove: cId !== null ? `bjLiveRemoveCard('player', ${hIdx}, ${sIdx})` : ''
+                    });
+                }).join('');
+
+                return `
+                    <div onclick="bjLiveSelectTarget('player', ${hIdx}, ${Math.max(0, h.slots.indexOf(null))})" class="bg-black/30 rounded-xl p-3 border transition cursor-pointer ${isHandSelected ? 'border-amber-400/70' : 'border-emerald-800/70 opacity-80'}">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-[11px] font-bold text-amber-300">${isSplit ? `Main ${hIdx + 1}` : 'Vos Cartes'}</span>
+                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-200 border border-emerald-700/60">${badgeText}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            ${slotsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 5. Bouton Split si paire détectée
+            const splitBtn = document.getElementById('bj-live-split-btn');
+            const firstFilled = bjLiveHands[0].slots.filter(c => c !== null);
+            if (!isSplit && firstFilled.length === 2 && bjNormalizeRank(getCardInfo(firstFilled[0]).rankLabel) === bjNormalizeRank(getCardInfo(firstFilled[1]).rankLabel)) {
+                splitBtn.classList.remove('hidden');
+            } else {
+                splitBtn.classList.add('hidden');
+            }
+
+            // 6. Calcul et affichage du Conseil Live
+            bjLiveUpdateDecision();
+        }
+
+        function bjLiveUpdateDecision() {
+            const pill = document.getElementById('bj-live-matchup-pill');
+            const card = document.getElementById('bj-live-decision-card');
+            const title = document.getElementById('bj-live-decision-title');
+            const sub = document.getElementById('bj-live-decision-sub');
+            const typeEl = document.getElementById('bj-live-hand-type');
+            const countEl = document.getElementById('bj-live-hand-cards-count');
+            const expEl = document.getElementById('bj-live-explanation');
+
+            const activeHand = bjLiveHands[bjLiveActiveHandIdx];
+            const playerCards = activeHand ? activeHand.slots.filter(c => c !== null) : [];
+
+            if (bjLiveDealerCard === null || playerCards.length < 2) {
+                pill.textContent = 'En attente de cartes';
+                card.className = 'rounded-2xl p-6 text-center border-2 transition-all shadow-xl bg-emerald-950/80 border-emerald-700 text-emerald-100';
+                title.textContent = bjLiveDealerCard === null ? 'CHOISISSEZ LE CROUPIER' : 'AJOUTEZ VOS 2 CARTES';
+                sub.textContent = 'Cliquez sur les vraies cartes dans le jeu à gauche';
+                typeEl.textContent = playerCards.length === 1 ? `1 carte (${getCardInfo(playerCards[0]).rankLabel})` : 'Incomplet';
+                countEl.textContent = `${playerCards.length} carte(s)`;
+                expEl.textContent = "Sélectionnez la carte visible du croupier et vos deux premières cartes : l'action mathématique optimale s'affiche instantanément.";
+                return;
+            }
+
+            const dInfo = getCardInfo(bjLiveDealerCard);
+            const dLabel = bjNormalizeRank(dInfo.rankLabel) === '10' ? '10 / Figure' : (dInfo.rankLabel === 'A' ? 'As' : dInfo.rankLabel);
+            const ev = bjEvaluateHand(playerCards);
+
+            if (ev.isBust) {
+                pill.textContent = `${ev.total} vs Croupier ${dLabel}`;
+                card.className = 'rounded-2xl p-6 text-center border-2 transition-all shadow-xl bg-rose-950/90 border-rose-500 text-rose-100';
+                title.textContent = 'DÉPASSÉ (BUST)';
+                sub.textContent = `Total de ${ev.total} (> 21)`;
+                typeEl.textContent = `Main Dure : ${ev.total}`;
+                countEl.textContent = `${playerCards.length} cartes`;
+                expEl.textContent = "Vous avez dépassé 21. Cliquez sur « Nouvelle main » dès que le tour suivant commence.";
+                return;
+            }
+
+            if (ev.isBlackjack && !activeHand.fromSplit) {
+                pill.textContent = `BLACKJACK vs ${dLabel}`;
+                card.className = 'rounded-2xl p-6 text-center border-2 transition-all shadow-xl bg-amber-500/25 border-amber-400 text-amber-100';
+                title.textContent = 'BLACKJACK !';
+                sub.textContent = dInfo.rankLabel === 'A' ? 'Refusez l\'assurance / Even Money !' : 'Paiement 3:2';
+                typeEl.textContent = 'Blackjack (21)';
+                countEl.textContent = '2 cartes';
+                expEl.textContent = "Ne prenez jamais l'assurance ni le paiement 1:1 même si le croupier montre un As.";
+                return;
+            }
+
+            const rules = bjGetRules();
+            const canSplit = playerCards.length === 2 && !activeHand.fromSplit && ev.isPair;
+            const canDouble = playerCards.length === 2 && (!activeHand.fromSplit || rules.das);
+            const canSurrender = rules.surrender && playerCards.length === 2 && !activeHand.fromSplit;
+
+            const dec = bjGetBasicStrategy(playerCards, bjLiveDealerCard, rules, canSplit, canDouble, canSurrender);
+            const handDesc = canSplit
+                ? `Paire ${ev.pairRank}-${ev.pairRank}`
+                : (ev.isSoft ? `Main Souple : ${ev.total}` : `Main Dure : ${ev.total}`);
+
+            pill.textContent = `${handDesc} vs Croupier ${dLabel}`;
+            typeEl.textContent = handDesc;
+            countEl.textContent = playerCards.length >= 3 ? `${playerCards.length} cartes (Repli auto)` : '2 cartes (Initial)';
+
+            const themes = {
+                'HIT': { cls: 'bg-emerald-600/30 border-emerald-400 text-emerald-100', t: 'TIRER (HIT)' },
+                'STAND': { cls: 'bg-rose-600/30 border-rose-400 text-rose-100', t: 'RESTER (STAND)' },
+                'DOUBLE': { cls: 'bg-amber-400/25 border-amber-300 text-amber-100', t: 'DOUBLER (DOUBLE)' },
+                'SPLIT': { cls: 'bg-sky-500/30 border-sky-400 text-sky-100', t: 'SÉPARER (SPLIT)' },
+                'SURRENDER': { cls: 'bg-slate-600/45 border-orange-400 text-orange-100', t: 'ABANDONNER' }
+            };
+            const th = themes[dec.action] || themes['HIT'];
+            card.className = `rounded-2xl p-6 text-center border-2 transition-all shadow-xl ${th.cls}`;
+            title.textContent = th.t;
+            sub.textContent = dec.fallbackText || (playerCards.length >= 3 ? 'Action exacte à 3+ cartes' : 'Coup mathématique optimal');
+            expEl.textContent = dec.reason;
+
+            bjRenderStrategyCharts();
+        }
+
+        // =========================================================================
+        // 5. BJ ONGLET 3 : TABLEAUX COMPLETS DE STRATÉGIE DE BASE
+        // =========================================================================
+        function bjRenderStrategyCharts() {
+            const rules = bjGetRules();
+            const activeHand = bjLiveHands[bjLiveActiveHandIdx];
+            const filled = activeHand ? activeHand.slots.filter(c => c !== null) : [];
+            const activeEv = filled.length >= 2 ? bjEvaluateHand(filled) : null;
+            const activeDealerNorm = bjLiveDealerCard !== null ? bjNormalizeRank(getCardInfo(bjLiveDealerCard).rankLabel) : null;
+
+            const dealerHeaders = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
+            const dealerSampleIds = [
+                makeCardId(0, 0), makeCardId(1, 0), makeCardId(2, 0), makeCardId(3, 0), makeCardId(4, 0),
+                makeCardId(5, 0), makeCardId(6, 0), makeCardId(7, 0), makeCardId(8, 0), makeCardId(12, 0)
+            ];
+
+            const badgeHTML = (code, hi) => {
+                const map = {
+                    'STAND': { t: 'R', c: 'bg-rose-600 text-white' },
+                    'HIT': { t: 'T', c: 'bg-emerald-600 text-white' },
+                    'DOUBLE_HIT': { t: 'D', c: 'bg-amber-500 text-emerald-950' },
+                    'DOUBLE_STAND': { t: 'Dr', c: 'bg-amber-300 text-emerald-950' },
+                    'SPLIT': { t: 'S', c: 'bg-sky-500 text-emerald-950' },
+                    'SURRENDER_HIT': { t: 'A', c: 'bg-slate-600 text-white' }
+                };
+                const item = map[code] || { t: 'T', c: 'bg-emerald-600 text-white' };
+                const ring = hi ? 'ring-2 ring-white scale-125 shadow-lg z-10 relative' : 'opacity-90';
+                return `<span class="inline-block w-6 py-0.5 rounded font-black text-[11px] transition ${item.c} ${ring}">${item.t}</span>`;
+            };
+
+            const buildMatrix = (rows, type) => {
+                let html = `<table class="w-full text-center border-collapse text-xs">
+                    <thead><tr class="text-emerald-300 border-b border-emerald-800">
+                        <th class="py-1.5 text-left pl-1">Main</th>
+                        ${dealerHeaders.map(h => `<th class="py-1.5">${h}</th>`).join('')}
+                    </tr></thead><tbody class="divide-y divide-emerald-900/60">`;
+
+                rows.forEach(row => {
+                    html += `<tr><td class="py-1.5 text-left pl-1 font-bold text-amber-200 whitespace-nowrap">${row.label}</td>`;
+                    dealerSampleIds.forEach((dId, i) => {
+                        const dLabel = dealerHeaders[i];
+                        const dec = bjGetBasicStrategy(row.cards, dId, rules, row.canSplit, true, true);
+                        let hi = false;
+                        if (activeEv && !activeEv.isBust && dLabel === activeDealerNorm) {
+                            if (type === 'pairs' && activeEv.isPair && !activeHand.fromSplit && row.key === activeEv.pairRank) hi = true;
+                            else if (type === 'soft' && activeEv.isSoft && !(activeEv.isPair && !activeHand.fromSplit) && row.key === activeEv.total) hi = true;
+                            else if (type === 'hard' && !activeEv.isSoft && !(activeEv.isPair && !activeHand.fromSplit)) {
+                                if (row.key === 17 && activeEv.total >= 17) hi = true;
+                                else if (row.key === 8 && activeEv.total <= 8) hi = true;
+                                else if (row.key === activeEv.total) hi = true;
+                            }
+                        }
+                        html += `<td class="py-1">${badgeHTML(dec.rawCode, hi)}</td>`;
+                    });
+                    html += `</tr>`;
+                });
+                return html + `</tbody></table>`;
+            };
+
+            const hardRows = [
+                { label: '17+', key: 17, cards: [makeCardId(8, 0), makeCardId(5, 1)], canSplit: false },
+                { label: '16', key: 16, cards: [makeCardId(8, 0), makeCardId(4, 1)], canSplit: false },
+                { label: '15', key: 15, cards: [makeCardId(8, 0), makeCardId(3, 1)], canSplit: false },
+                { label: '14', key: 14, cards: [makeCardId(8, 0), makeCardId(2, 1)], canSplit: false },
+                { label: '13', key: 13, cards: [makeCardId(8, 0), makeCardId(1, 1)], canSplit: false },
+                { label: '12', key: 12, cards: [makeCardId(8, 0), makeCardId(0, 1)], canSplit: false },
+                { label: '11', key: 11, cards: [makeCardId(4, 0), makeCardId(3, 1)], canSplit: false },
+                { label: '10', key: 10, cards: [makeCardId(4, 0), makeCardId(2, 1)], canSplit: false },
+                { label: '9', key: 9, cards: [makeCardId(3, 0), makeCardId(2, 1)], canSplit: false },
+                { label: '8-', key: 8, cards: [makeCardId(3, 0), makeCardId(1, 1)], canSplit: false }
+            ];
+            document.getElementById('bj-chart-hard').innerHTML = buildMatrix(hardRows, 'hard');
+
+            const softRows = [
+                { label: 'A,9 (20)', key: 20, cards: [makeCardId(12, 0), makeCardId(7, 1)], canSplit: false },
+                { label: 'A,8 (19)', key: 19, cards: [makeCardId(12, 0), makeCardId(6, 1)], canSplit: false },
+                { label: 'A,7 (18)', key: 18, cards: [makeCardId(12, 0), makeCardId(5, 1)], canSplit: false },
+                { label: 'A,6 (17)', key: 17, cards: [makeCardId(12, 0), makeCardId(4, 1)], canSplit: false },
+                { label: 'A,5 (16)', key: 16, cards: [makeCardId(12, 0), makeCardId(3, 1)], canSplit: false },
+                { label: 'A,4 (15)', key: 15, cards: [makeCardId(12, 0), makeCardId(2, 1)], canSplit: false },
+                { label: 'A,3 (14)', key: 14, cards: [makeCardId(12, 0), makeCardId(1, 1)], canSplit: false },
+                { label: 'A,2 (13)', key: 13, cards: [makeCardId(12, 0), makeCardId(0, 1)], canSplit: false }
+            ];
+            document.getElementById('bj-chart-soft').innerHTML = buildMatrix(softRows, 'soft');
+
+            const pairLabels = ['A', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
+            const pairRows = pairLabels.map(lbl => {
+                const rIdx = RANKS_ASC.indexOf(lbl);
+                return { label: `${lbl},${lbl}`, key: lbl, cards: [makeCardId(rIdx, 0), makeCardId(rIdx, 1)], canSplit: true };
+            });
+            document.getElementById('bj-chart-pairs').innerHTML = buildMatrix(pairRows, 'pairs');
+        }
+
+        // =========================================================================
+        // 6. BJ ONGLET 2 : SIMULATEUR DE TABLE & BAC À SABLE VISUEL 52 CARTES
+        // =========================================================================
+        let bjShoe = [];
+        let bjBankroll = 1000;
+        let bjCurrentBet = 25;
+        let bjLastBet = 25;
+        let bjHistory = [1000];
+        let bjHandsPlayed = 0;
+        let bjWins = 0, bjLosses = 0, bjPushes = 0;
+        let bjOptimalMoves = 0, bjTotalMoves = 0;
+        let bjState = 'BETTING'; // 'BETTING' | 'INSURANCE' | 'PLAYER_TURN' | 'ROUND_OVER'
+        let bjDealerCards = [];
+        let bjPlayerHands = [];
+        let bjActiveHandIdx = 0;
+        let bjInsBet = 0;
+        let bjParoliStreak = 0;
+        let bjLastNet = 0;
+        let bjSandboxOn = false;
+        let bjSandboxTarget = { who: 'player', handIdx: 0, cardIdx: 0 };
+
+        function bjBuildShoe() {
+            const s = [];
+            for (let d = 0; d < 6; d++) {
+                for (let c = 0; c < 52; c++) s.push(c);
+            }
+            for (let i = s.length - 1; i > 0; i--) {
+                const j = (Math.random() * (i + 1)) | 0;
+                [s[i], s[j]] = [s[j], s[i]];
+            }
+            return s;
+        }
+
+        function bjDraw() {
+            if (bjShoe.length < 52) bjShoe = bjBuildShoe();
+            return bjShoe.pop();
+        }
+
+        function bjToggleSandbox() {
+            bjSandboxOn = !bjSandboxOn;
+            const bar = document.getElementById('bj-sandbox-bar');
+            const btn = document.getElementById('bj-sandbox-btn');
+            if (bjSandboxOn) {
+                bar.classList.remove('hidden');
+                btn.className = 'w-full text-[11px] font-black bg-sky-400 text-emerald-950 py-1.5 px-2 rounded-lg shadow';
+                btn.textContent = '✓ Édition des cartes active';
+                if (bjDealerCards.length === 0) {
+                    if (bjCurrentBet <= 0 || bjCurrentBet > bjBankroll) bjCurrentBet = Math.min(25, bjBankroll);
+                    if (bjBankroll > 0) bjDeal();
+                }
+                bjSandboxTarget = { who: 'player', handIdx: bjActiveHandIdx, cardIdx: 0 };
+                bjRenderSandboxDeck();
+            } else {
+                bar.classList.add('hidden');
+                btn.className = 'w-full text-[11px] font-bold bg-sky-950 hover:bg-sky-900 text-sky-300 py-1.5 px-2 rounded-lg border border-sky-600/60';
+                btn.textContent = '✏️ Modifier cartes sur la table';
+            }
+            bjUpdateSimUI();
+        }
+
+        function bjSelectSandboxTarget(who, handIdx, cardIdx) {
+            if (!bjSandboxOn) return;
+            bjSandboxTarget = { who, handIdx, cardIdx };
+            document.getElementById('bj-sandbox-prompt').textContent = who === 'dealer'
+                ? `Carte ${cardIdx + 1} du Croupier sélectionnée — Choisissez la nouvelle carte :`
+                : `Carte ${cardIdx + 1} de votre main sélectionnée — Choisissez la nouvelle carte :`;
+            bjUpdateSimUI();
+        }
+
+        function bjRenderSandboxDeck() {
+            const used = new Set([...bjDealerCards]);
+            bjPlayerHands.forEach(h => h.cards.forEach(c => used.add(c)));
+            renderVisual52DeckGrid('bj-sandbox-deck', used, 'bjApplySandboxCard');
+        }
+
+        function bjApplySandboxCard(newCardId) {
+            if (!bjSandboxOn) return;
+            const { who, handIdx, cardIdx } = bjSandboxTarget;
+            if (who === 'dealer' && bjDealerCards[cardIdx] !== undefined) {
+                bjDealerCards[cardIdx] = newCardId;
+            } else if (who === 'player' && bjPlayerHands[handIdx] && bjPlayerHands[handIdx].cards[cardIdx] !== undefined) {
+                bjPlayerHands[handIdx].cards[cardIdx] = newCardId;
+            }
+            if (bjDealerCards[0] !== undefined && getCardInfo(bjDealerCards[0]).rankLabel !== 'A' && bjState === 'INSURANCE') {
+                bjState = 'PLAYER_TURN';
+            }
+            bjRenderSandboxDeck();
+            bjUpdateSimUI();
+        }
+
+        function bjAddBet(v) {
+            if (bjState !== 'BETTING') return;
+            if (bjCurrentBet + v > bjBankroll) return;
+            bjCurrentBet += v;
+            bjUpdateSimUI();
+        }
+
+        function bjClearBet() {
+            if (bjState !== 'BETTING') return;
+            bjCurrentBet = 0;
+            bjUpdateSimUI();
+        }
+
+        function bjRebet() {
+            if (bjState !== 'BETTING') return;
+            bjCurrentBet = Math.min(bjLastBet > 0 ? bjLastBet : 25, bjBankroll);
+            bjUpdateSimUI();
+        }
+
+        function bjUpdateSystemDesc() {
+            const sys = document.getElementById('bj-bet-system').value;
+            const map = {
+                manual: "Ajustez librement vos jetons avant chaque donne.",
+                flat: "Mise fixe constante à chaque tour : idéal pour limiter la variance.",
+                martingale: "Double la mise après chaque perte nette et revient à la mise de base après un gain.",
+                paroli: "Double la mise après un gain (jusqu'à 3 victoires consécutives)."
+            };
+            document.getElementById('bj-bet-system-desc').textContent = map[sys];
+        }
+
+        function bjApplyBetSystem() {
+            const sys = document.getElementById('bj-bet-system').value;
+            const unit = parseInt(document.getElementById('bj-base-unit').value, 10);
+            if (sys === 'manual') {
+                if (bjCurrentBet > bjBankroll) bjCurrentBet = Math.min(unit, bjBankroll);
+                return;
+            }
+            if (sys === 'flat') {
+                bjParoliStreak = 0;
+                bjCurrentBet = Math.min(unit, bjBankroll);
+            } else if (sys === 'martingale') {
+                bjCurrentBet = bjLastNet < 0 ? Math.min(bjCurrentBet * 2, bjBankroll) : Math.min(unit, bjBankroll);
+            } else if (sys === 'paroli') {
+                if (bjLastNet > 0 && bjParoliStreak < 3) {
+                    bjParoliStreak++;
+                    bjCurrentBet = Math.min(bjCurrentBet * 2, bjBankroll);
+                } else {
+                    bjParoliStreak = 0;
+                    bjCurrentBet = Math.min(unit, bjBankroll);
+                }
+            }
+        }
+
+        function bjUpdateAdvisorAndHighlight() {
+            ['bj-btn-hit', 'bj-btn-stand', 'bj-btn-double', 'bj-btn-split', 'bj-btn-surrender', 'bj-btn-no-ins', 'bj-btn-yes-ins'].forEach(id => {
+                const b = document.getElementById(id);
+                if (!b) return;
+                b.classList.remove('btn-recommended');
+                const badge = b.querySelector('.rec-badge');
+                if (badge) badge.classList.add('hidden');
+            });
+
+            const phase = document.getElementById('bj-coach-phase');
+            const matchup = document.getElementById('bj-coach-matchup');
+            const badge = document.getElementById('bj-coach-badge');
+            const typePill = document.getElementById('bj-coach-type');
+            const reason = document.getElementById('bj-coach-reason');
+            const hiOn = document.getElementById('bj-guided-toggle').checked;
+
+            const highlightBtn = (id) => {
+                if (!hiOn) return;
+                const b = document.getElementById(id);
+                if (!b || b.disabled) return;
+                b.classList.add('btn-recommended');
+                const bd = b.querySelector('.rec-badge');
+                if (bd) bd.classList.remove('hidden');
+            };
+
+            if (bjState === 'BETTING' || bjState === 'ROUND_OVER') {
+                phase.textContent = bjHandsPlayed === 0 ? "En attente" : "Manche terminée";
+                typePill.classList.add('hidden');
+                matchup.textContent = bjHandsPlayed === 0 ? "Prêt pour la donne" : `Main #${bjHandsPlayed} terminée`;
+                badge.textContent = bjHandsPlayed === 0 ? "★ PRÊT À DISTRIBUER" : "🃏 DISTRIBUER LA MAIN SUIVANTE";
+                badge.className = "inline-block px-3 py-1 rounded-lg text-xs sm:text-sm font-black uppercase bg-amber-400 text-emerald-950 shadow";
+                reason.textContent = "Cliquez sur « Distribuer » : le conseil et la surbrillance dorée s'activent automatiquement sur chaque nouvelle partie.";
+                return;
+            }
+
+            if (bjState === 'INSURANCE') {
+                phase.textContent = "Assurance";
+                matchup.textContent = "Croupier montre un As";
+                typePill.classList.add('hidden');
+                badge.textContent = "★ NE PAS PRENDRE L'ASSURANCE";
+                badge.className = "inline-block px-3 py-1 rounded-lg text-xs sm:text-sm font-black uppercase bg-emerald-400 text-emerald-950 shadow";
+                reason.textContent = "L'assurance a une espérance mathématique négative (-7,4 %). Cliquez sur « Non merci (Continuer) ».";
+                highlightBtn('bj-btn-no-ins');
+                return;
+            }
+
+            const hand = bjPlayerHands[bjActiveHandIdx];
+            if (bjState === 'PLAYER_TURN' && hand && !hand.done) {
+                const dInfo = getCardInfo(bjDealerCards[0]);
+                const dLabel = bjNormalizeRank(dInfo.rankLabel) === '10' ? '10 / Figure' : (dInfo.rankLabel === 'A' ? 'As' : dInfo.rankLabel);
+                const rules = bjGetRules();
+                const canSplit = hand.cards.length === 2 && !hand.fromSplit && bjBankroll >= hand.bet && bjNormalizeRank(getCardInfo(hand.cards[0]).rankLabel) === bjNormalizeRank(getCardInfo(hand.cards[1]).rankLabel);
+                const canDouble = hand.cards.length === 2 && bjBankroll >= hand.bet && (!hand.fromSplit || rules.das);
+                const canSurrender = rules.surrender && hand.cards.length === 2 && !hand.fromSplit;
+
+                const ev = bjEvaluateHand(hand.cards);
+                const dec = bjGetBasicStrategy(hand.cards, bjDealerCards[0], rules, canSplit, canDouble, canSurrender);
+
+                phase.textContent = "À vous de jouer";
+                const cat = (ev.isPair && canSplit) ? `Paire ${ev.pairRank}-${ev.pairRank}` : (ev.isSoft ? `Main Souple (${ev.total})` : `Main Dure (${ev.total})`);
+                typePill.textContent = cat;
+                typePill.classList.remove('hidden');
+                matchup.textContent = `${bjPlayerHands.length > 1 ? `Main ${bjActiveHandIdx + 1} • ` : ''}${cat} vs ${dLabel}`;
+
+                const cfgMap = {
+                    'HIT': { lbl: '★ TIRER UNE CARTE (HIT)', cls: 'bg-emerald-400 text-emerald-950', btn: 'bj-btn-hit' },
+                    'STAND': { lbl: '★ RESTER (STAND)', cls: 'bg-rose-500 text-white', btn: 'bj-btn-stand' },
+                    'DOUBLE': { lbl: '★ DOUBLER LA MISE (DOUBLE)', cls: 'bg-amber-400 text-emerald-950', btn: 'bj-btn-double' },
+                    'SPLIT': { lbl: '★ SÉPARER LA PAIRE (SPLIT)', cls: 'bg-sky-400 text-emerald-950', btn: 'bj-btn-split' },
+                    'SURRENDER': { lbl: '★ ABANDONNER (SURRENDER)', cls: 'bg-slate-500 text-white', btn: 'bj-btn-surrender' }
+                };
+                const cfg = cfgMap[dec.action] || cfgMap['HIT'];
+                badge.textContent = cfg.lbl;
+                badge.className = `inline-block px-3 py-1 rounded-lg text-xs sm:text-sm font-black uppercase shadow ${cfg.cls}`;
+                reason.textContent = dec.reason;
+                highlightBtn(cfg.btn);
+            }
+        }
+
+        function bjDeal() {
+            if (bjState !== 'BETTING') return;
+            if (bjCurrentBet <= 0 || bjCurrentBet > bjBankroll) {
+                document.getElementById('bj-sim-status').textContent = "Veuillez choisir une mise valide.";
+                return;
+            }
+            bjLastBet = bjCurrentBet;
+            bjBankroll -= bjCurrentBet;
+            bjInsBet = 0;
+            bjDealerCards = [bjDraw(), bjDraw()];
+            bjPlayerHands = [{ cards: [bjDraw(), bjDraw()], bet: bjCurrentBet, done: false, surrendered: false, fromSplit: false }];
+            bjActiveHandIdx = 0;
+
+            const pEv = bjEvaluateHand(bjPlayerHands[0].cards);
+            const dEv = bjEvaluateHand(bjDealerCards);
+            const insCost = Math.floor(bjCurrentBet / 2);
+
+            if (getCardInfo(bjDealerCards[0]).rankLabel === 'A' && !pEv.isBlackjack && insCost > 0 && bjBankroll >= insCost && !bjSandboxOn) {
+                bjState = 'INSURANCE';
+                document.getElementById('bj-sim-status').textContent = "Le croupier montre un As : décidez pour l'assurance.";
+                bjUpdateSimUI();
+                return;
+            }
+
+            if ((pEv.isBlackjack || dEv.isBlackjack) && !bjSandboxOn) {
+                document.getElementById('bj-sim-status').textContent = pEv.isBlackjack && !dEv.isBlackjack ? "BLACKJACK ! Paiement 3:2 !" : (dEv.isBlackjack && !pEv.isBlackjack ? "Le croupier a Blackjack !" : "Double Blackjack (Push)");
+                bjFinishRound();
+                return;
+            }
+
+            bjState = 'PLAYER_TURN';
+            document.getElementById('bj-sim-status').textContent = "À vous de jouer : le coup optimal est illuminé en doré.";
+            bjUpdateSimUI();
+        }
+
+        function bjResolveInsurance(take) {
+            if (bjState !== 'INSURANCE') return;
+            const hand = bjPlayerHands[0];
+            const cost = Math.floor(hand.bet / 2);
+            bjTotalMoves++;
+            if (!take) bjOptimalMoves++;
+            if (take && bjBankroll >= cost) {
+                bjBankroll -= cost;
+                bjInsBet = cost;
+            }
+            const pEv = bjEvaluateHand(hand.cards);
+            const dEv = bjEvaluateHand(bjDealerCards);
+            if (dEv.isBlackjack || pEv.isBlackjack) {
+                bjFinishRound();
+                return;
+            }
+            bjState = 'PLAYER_TURN';
+            document.getElementById('bj-sim-status').textContent = "Pas de Blackjack chez le croupier. À vous de jouer !";
+            bjUpdateSimUI();
+        }
+
+        function bjRecordMove(action) {
+            const hand = bjPlayerHands[bjActiveHandIdx];
+            if (!hand) return;
+            const rules = bjGetRules();
+            const canSplit = hand.cards.length === 2 && !hand.fromSplit && bjBankroll >= hand.bet && bjNormalizeRank(getCardInfo(hand.cards[0]).rankLabel) === bjNormalizeRank(getCardInfo(hand.cards[1]).rankLabel);
+            const canDouble = hand.cards.length === 2 && bjBankroll >= hand.bet && (!hand.fromSplit || rules.das);
+            const canSurrender = rules.surrender && hand.cards.length === 2 && !hand.fromSplit;
+            const opt = bjGetBasicStrategy(hand.cards, bjDealerCards[0], rules, canSplit, canDouble, canSurrender);
+            bjTotalMoves++;
+            if (action === opt.action) bjOptimalMoves++;
+        }
+
+        function bjHit() {
+            if (bjState !== 'PLAYER_TURN') return;
+            const h = bjPlayerHands[bjActiveHandIdx];
+            if (!h || h.done) return;
+            bjRecordMove('HIT');
+            h.cards.push(bjDraw());
+            const ev = bjEvaluateHand(h.cards);
+            if (ev.isBust || ev.total === 21) {
+                h.done = true;
+                bjNextHandOrDealer();
+            } else {
+                bjUpdateSimUI();
+            }
+        }
+
+        function bjStand() {
+            if (bjState !== 'PLAYER_TURN') return;
+            const h = bjPlayerHands[bjActiveHandIdx];
+            if (!h || h.done) return;
+            bjRecordMove('STAND');
+            h.done = true;
+            bjNextHandOrDealer();
+        }
+
+        function bjDouble() {
+            if (bjState !== 'PLAYER_TURN') return;
+            const h = bjPlayerHands[bjActiveHandIdx];
+            const rules = bjGetRules();
+            if (!h || h.done || h.cards.length !== 2 || bjBankroll < h.bet || (h.fromSplit && !rules.das)) return;
+            bjRecordMove('DOUBLE');
+            bjBankroll -= h.bet;
+            h.bet *= 2;
+            h.cards.push(bjDraw());
+            h.done = true;
+            bjNextHandOrDealer();
+        }
+
+        function bjSurrender() {
+            if (bjState !== 'PLAYER_TURN') return;
+            const h = bjPlayerHands[bjActiveHandIdx];
+            if (!h || h.done || !bjGetRules().surrender || h.cards.length !== 2 || h.fromSplit) return;
+            bjRecordMove('SURRENDER');
+            h.surrendered = true;
+            h.done = true;
+            bjNextHandOrDealer();
+        }
+
+        function bjSplit() {
+            if (bjState !== 'PLAYER_TURN') return;
+            const h = bjPlayerHands[bjActiveHandIdx];
+            if (!h || h.done || h.cards.length !== 2 || h.fromSplit || bjBankroll < h.bet) return;
+            if (bjNormalizeRank(getCardInfo(h.cards[0]).rankLabel) !== bjNormalizeRank(getCardInfo(h.cards[1]).rankLabel)) return;
+
+            bjRecordMove('SPLIT');
+            bjBankroll -= h.bet;
+            const c1 = h.cards[0], c2 = h.cards[1];
+            const splitAces = getCardInfo(c1).rankLabel === 'A';
+            bjPlayerHands = [
+                { cards: [c1, bjDraw()], bet: h.bet, done: splitAces, surrendered: false, fromSplit: true },
+                { cards: [c2, bjDraw()], bet: h.bet, done: splitAces, surrendered: false, fromSplit: true }
+            ];
+            bjActiveHandIdx = 0;
+            if (splitAces) {
+                bjFinishRound();
+            } else {
+                document.getElementById('bj-sim-status').textContent = "Paire séparée ! Jouez d'abord la Main 1.";
+                bjUpdateSimUI();
+            }
+        }
+
+        function bjNextHandOrDealer() {
+            if (bjActiveHandIdx + 1 < bjPlayerHands.length) {
+                bjActiveHandIdx++;
+                document.getElementById('bj-sim-status').textContent = `Passez à la Main ${bjActiveHandIdx + 1}.`;
+                bjUpdateSimUI();
+            } else {
+                bjFinishRound();
+            }
+        }
+
+        function bjFinishRound() {
+            bjState = 'ROUND_OVER';
+            const rules = bjGetRules();
+            const needDealer = bjPlayerHands.some(h => {
+                const ev = bjEvaluateHand(h.cards);
+                return !h.surrendered && !ev.isBust && !(ev.isBlackjack && !h.fromSplit);
+            });
+            if (needDealer) {
+                while (true) {
+                    const dEv = bjEvaluateHand(bjDealerCards);
+                    if (dEv.total < 17) bjDealerCards.push(bjDraw());
+                    else if (dEv.total === 17 && dEv.isSoft && !rules.s17) bjDealerCards.push(bjDraw());
+                    else break;
+                }
+            }
+            const dFinal = bjEvaluateHand(bjDealerCards);
+            let returned = 0, wagered = bjInsBet, parts = [];
+            if (bjInsBet > 0) returned += dFinal.isBlackjack ? bjInsBet * 3 : 0;
+
+            bjPlayerHands.forEach((h, i) => {
+                wagered += h.bet;
+                const pEv = bjEvaluateHand(h.cards);
+                const pfx = bjPlayerHands.length > 1 ? `Main ${i + 1}: ` : '';
+                if (h.surrendered) { returned += h.bet * 0.5; parts.push(`${pfx}Abandon`); }
+                else if (pEv.isBust) { parts.push(`${pfx}Bust (${pEv.total})`); }
+                else if (pEv.isBlackjack && !h.fromSplit) {
+                    returned += dFinal.isBlackjack ? h.bet : h.bet * 2.5;
+                    parts.push(dFinal.isBlackjack ? `${pfx}Égalité BJ` : `${pfx}Blackjack !`);
+                } else if (dFinal.isBlackjack) { parts.push(`${pfx}Perdu vs BJ`); }
+                else if (dFinal.isBust || pEv.total > dFinal.total) { returned += h.bet * 2; parts.push(`${pfx}Gagné (${pEv.total})`); }
+                else if (pEv.total < dFinal.total) { parts.push(`${pfx}Perdu (${pEv.total} vs ${dFinal.total})`); }
+                else { returned += h.bet; parts.push(`${pfx}Égalité (${pEv.total})`); }
+            });
+
+            bjBankroll += returned;
+            bjLastNet = returned - wagered;
+            bjHandsPlayed++;
+            bjHistory.push(bjBankroll);
+            if (bjLastNet > 0) bjWins++; else if (bjLastNet < 0) bjLosses++; else bjPushes++;
+
+            const sign = bjLastNet > 0 ? `+${bjLastNet} €` : `${bjLastNet} €`;
+            document.getElementById('bj-sim-status').textContent = `${parts.join(' • ')} | Bilan : ${sign}`;
+
+            const log = document.getElementById('bj-session-log');
+            if (bjHandsPlayed === 1) log.innerHTML = '';
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between bg-black/30 px-3 py-1.5 rounded-lg border border-emerald-900/60';
+            row.innerHTML = `<span class="truncate pr-2">#${bjHandsPlayed} ${parts.join(', ')}</span><span class="font-extrabold ${bjLastNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${sign}</span>`;
+            log.prepend(row);
+
+            bjState = 'BETTING';
+            if (bjBankroll <= 0) bjCurrentBet = 0; else bjApplyBetSystem();
+            bjUpdateSimUI();
+            bjUpdateChart();
+        }
+
+        function bjRenderTableCard(cardId, hidden, who, handIdx, cardIdx) {
+            if (hidden) return `<div class="card-back w-16 h-24 sm:w-20 sm:h-28 rounded-xl shadow-xl animate-deal"></div>`;
+            const info = getCardInfo(cardId);
+            const isSel = bjSandboxOn && bjSandboxTarget.who === who && bjSandboxTarget.handIdx === handIdx && bjSandboxTarget.cardIdx === cardIdx;
+            const editCls = bjSandboxOn ? (isSel ? 'editable-card-ring scale-105' : 'cursor-pointer ring-1 ring-sky-400/60') : '';
+            const clickAttr = bjSandboxOn ? `onclick="bjSelectSandboxTarget('${who}', ${handIdx}, ${cardIdx})"` : '';
+            return `
+                <div ${clickAttr} class="playing-card w-16 h-24 sm:w-20 sm:h-28 rounded-xl p-2 flex flex-col justify-between select-none animate-deal ${editCls}">
+                    <div class="text-sm sm:text-base font-black ${info.suit.colorText} leading-none text-left">${info.rankLabel}</div>
+                    <div class="text-2xl sm:text-3xl text-center ${info.suit.colorText}">${info.suit.symbol}</div>
+                    <div class="text-sm sm:text-base font-black ${info.suit.colorText} leading-none self-end rotate-180">${info.rankLabel}</div>
+                </div>
+            `;
+        }
+
+        function bjUpdateSimUI() {
+            document.getElementById('bj-stat-bankroll').textContent = `${bjBankroll.toLocaleString('fr-FR')} €`;
+            const prof = bjBankroll - 1000;
+            const profEl = document.getElementById('bj-stat-profit');
+            profEl.textContent = `${prof > 0 ? '+' : ''}${prof.toLocaleString('fr-FR')} €`;
+            profEl.className = `text-xl sm:text-2xl font-extrabold mt-0.5 ${prof > 0 ? 'text-emerald-400' : (prof < 0 ? 'text-rose-400' : 'text-white')}`;
+            document.getElementById('bj-stat-hands').textContent = bjHandsPlayed;
+            document.getElementById('bj-stat-wld').textContent = `${bjWins}V • ${bjLosses}D • ${bjPushes}É`;
+            document.getElementById('bj-stat-accuracy').textContent = bjTotalMoves === 0 ? '— %' : `${Math.round((bjOptimalMoves / bjTotalMoves) * 100)} %`;
+            document.getElementById('bj-current-bet').textContent = `${bjCurrentBet} €`;
+
+            const dBox = document.getElementById('bj-sim-dealer-cards');
+            const dBadge = document.getElementById('bj-sim-dealer-score');
+            if (bjDealerCards.length === 0) {
+                dBox.innerHTML = `<div class="text-xs text-emerald-200/50 italic">Placez votre mise et lancez la donne</div>`;
+                dBadge.textContent = '—';
+            } else {
+                const hide2 = (bjState === 'PLAYER_TURN' || bjState === 'INSURANCE');
+                dBox.innerHTML = bjDealerCards.map((c, idx) => bjRenderTableCard(c, hide2 && idx === 1, 'dealer', 0, idx)).join('');
+                dBadge.textContent = hide2 ? `${bjCardNumVal(getCardInfo(bjDealerCards[0]).rankLabel)} + ?` : bjEvaluateHand(bjDealerCards).total;
+            }
+
+            const pBox = document.getElementById('bj-sim-player-hands');
+            pBox.innerHTML = bjPlayerHands.map((h, idx) => {
+                const ev = bjEvaluateHand(h.cards);
+                const active = (bjState === 'PLAYER_TURN' || bjState === 'INSURANCE') && idx === bjActiveHandIdx;
+                return `
+                    <div class="p-3 rounded-2xl ${active ? 'bg-amber-400/15 ring-2 ring-amber-400' : 'bg-black/25'}">
+                        <div class="flex items-center justify-center gap-2 mb-2">
+                            <span class="text-xs font-bold text-emerald-200">${bjPlayerHands.length > 1 ? `Main ${idx + 1}` : 'Votre Main'}</span>
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-950 text-amber-300">${ev.total}${ev.isSoft && ev.total <= 21 ? ' souple' : ''}</span>
+                            <span class="text-xs text-amber-200/80">(${h.bet} €)</span>
+                        </div>
+                        <div class="flex items-center justify-center gap-2.5">
+                            ${h.cards.map((c, cIdx) => bjRenderTableCard(c, false, 'player', idx, cIdx)).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('bj-betting-controls').classList.toggle('hidden', bjState !== 'BETTING');
+            document.getElementById('bj-insurance-controls').classList.toggle('hidden', bjState !== 'INSURANCE');
+            document.getElementById('bj-action-controls').classList.toggle('hidden', bjState !== 'PLAYER_TURN');
+
+            if (bjState === 'PLAYER_TURN' && bjPlayerHands[bjActiveHandIdx]) {
+                const h = bjPlayerHands[bjActiveHandIdx];
+                const rules = bjGetRules();
+                document.getElementById('bj-btn-double').disabled = !(h.cards.length === 2 && bjBankroll >= h.bet && (!h.fromSplit || rules.das));
+                document.getElementById('bj-btn-split').disabled = !(h.cards.length === 2 && !h.fromSplit && bjBankroll >= h.bet && bjNormalizeRank(getCardInfo(h.cards[0]).rankLabel) === bjNormalizeRank(getCardInfo(h.cards[1]).rankLabel));
+                document.getElementById('bj-btn-surrender').disabled = !(rules.surrender && h.cards.length === 2 && !h.fromSplit);
+            }
+
+            bjUpdateAdvisorAndHighlight();
+        }
+
+        function bjUpdateChart() {
+            const minV = Math.min(...bjHistory), maxV = Math.max(...bjHistory);
+            document.getElementById('bj-chart-minmax').textContent = `Min: ${minV}€ • Max: ${maxV}€`;
+            const span = Math.max(maxV - minV, 100);
+            const pMin = minV - span * 0.1, pMax = maxV + span * 0.1;
+            const pts = bjHistory.map((v, i) => {
+                const x = bjHistory.length === 1 ? 160 : (i / (bjHistory.length - 1)) * 320;
+                const y = 140 - ((v - pMin) / (pMax - pMin)) * 140;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+            document.getElementById('bj-bankroll-line').setAttribute('points', pts);
+        }
+
+        function bjResetBankroll() {
+            bjBankroll = 1000; bjCurrentBet = 25; bjLastBet = 25; bjHistory = [1000];
+            bjHandsPlayed = 0; bjWins = 0; bjLosses = 0; bjPushes = 0; bjOptimalMoves = 0; bjTotalMoves = 0;
+            bjState = 'BETTING'; bjDealerCards = []; bjPlayerHands = [];
+            document.getElementById('bj-session-log').innerHTML = '<div class="text-emerald-400/60 italic">Bankroll rechargée à 1 000 €.</div>';
+            bjUpdateSimUI();
+            bjUpdateChart();
+        }
+
+        function onBjRulesChange() {
+            bjLiveRenderAll();
+            bjRenderStrategyCharts();
+            if (bjState !== 'BETTING') bjUpdateSimUI();
+        }
+
+        // =========================================================================
+        // 7. MOTEUR POKER TEXAS HOLD'EM (ÉVALUATION 7 CARTES, MONTE CARLO, RANGES)
+        // =========================================================================
+        const PK_CAT_NAMES = ['Carte Haute', 'Paire', 'Double Paire', 'Brelan', 'Quinte (Suite)', 'Couleur (Flush)', 'Full House', 'Carré', 'Quinte Flush'];
+        const PK_POSITIONS = ['UTG', 'MP', 'CO', 'BTN', 'SB', 'BB'];
+        const PK_RANKS_CHAR_DESC = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
+        const PK_RANKS_CHAR_ASC = ['2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
+
+        function pkGetNotation(c1, c2) {
+            if (c1 === null || c2 === null) return null;
+            const r1 = c1 % 13, s1 = (c1 / 13) | 0;
+            const r2 = c2 % 13, s2 = (c2 / 13) | 0;
+            const hi = r1 >= r2 ? r1 : r2;
+            const lo = r1 >= r2 ? r2 : r1;
+            if (hi === lo) return `${PK_RANKS_CHAR_ASC[hi]}${PK_RANKS_CHAR_ASC[lo]}`;
+            return `${PK_RANKS_CHAR_ASC[hi]}${PK_RANKS_CHAR_ASC[lo]}${s1 === s2 ? 's' : 'o'}`;
+        }
+
+        function pkEvalHand(cards) {
+            const n = cards.length;
+            const rc = new Int32Array(13), sc = new Int32Array(4), sm = new Int32Array(4);
+            let rm = 0;
+            for (let i = 0; i < n; i++) {
+                const c = cards[i], r = c % 13, s = (c / 13) | 0;
+                rc[r]++; sc[s]++; sm[s] |= (1 << r); rm |= (1 << r);
+            }
+            let fSuit = -1;
+            for (let s = 0; s < 4; s++) if (sc[s] >= 5) { fSuit = s; break; }
+
+            const stHigh = (m) => {
+                for (let t = 12; t >= 4; t--) { const p = 0x1F << (t - 4); if ((m & p) === p) return t; }
+                return (m & 0x100F) === 0x100F ? 3 : -1;
+            };
+
+            if (fSuit !== -1) {
+                const sf = stHigh(sm[fSuit]);
+                if (sf !== -1) return (8 << 20) | sf;
+            }
+
+            let quads = -1, trips = [], pairs = [], singles = [];
+            for (let r = 12; r >= 0; r--) {
+                if (rc[r] === 4) quads = r;
+                else if (rc[r] === 3) trips.push(r);
+                else if (rc[r] === 2) pairs.push(r);
+                else if (rc[r] === 1) singles.push(r);
+            }
+
+            if (quads !== -1) {
+                let k = 0;
+                for (let r = 12; r >= 0; r--) if (r !== quads && rc[r] > 0) { k = r; break; }
+                return (7 << 20) | (quads << 4) | k;
+            }
+            if (trips.length >= 2) return (6 << 20) | (trips[0] << 4) | trips[1];
+            if (trips.length === 1 && pairs.length >= 1) return (6 << 20) | (trips[0] << 4) | pairs[0];
+            if (fSuit !== -1) {
+                let score = (5 << 20), sh = 16, p = 0;
+                for (let r = 12; r >= 0 && p < 5; r--) if (sm[fSuit] & (1 << r)) { score |= (r << sh); sh -= 4; p++; }
+                return score;
+            }
+            const st = stHigh(rm);
+            if (st !== -1) return (4 << 20) | st;
+            if (trips.length === 1) return (3 << 20) | (trips[0] << 8) | ((singles[0] || 0) << 4) | (singles[1] || 0);
+            if (pairs.length >= 2) {
+                let k = singles[0] || 0;
+                if (pairs.length >= 3 && pairs[2] > k) k = pairs[2];
+                return (2 << 20) | (pairs[0] << 8) | (pairs[1] << 4) | k;
+            }
+            if (pairs.length === 1) return (1 << 20) | (pairs[0] << 12) | ((singles[0] || 0) << 8) | ((singles[1] || 0) << 4) | (singles[2] || 0);
+            return ((singles[0] || 0) << 16) | ((singles[1] || 0) << 12) | ((singles[2] || 0) << 8) | ((singles[3] || 0) << 4) | (singles[4] || 0);
+        }
+
+        function pkAnalyzeOuts(hero, board) {
+            if (hero.length < 2 || board.length < 3 || board.length >= 5) return { outs: 0, labels: [] };
+            const all = [...hero, ...board];
+            const labels = [];
+            let flushOuts = 0, stOuts = 0, overOuts = 0;
+
+            const sc = [0, 0, 0, 0];
+            all.forEach(c => sc[(c / 13) | 0]++);
+            if (!sc.some(c => c >= 5) && sc.some(c => c === 4)) {
+                flushOuts = 9;
+                labels.push('Tirage Couleur (9 outs)');
+            }
+
+            const curCat = pkEvalHand(all) >> 20;
+            const used = new Set(all);
+            let stHits = 0;
+            for (let c = 0; c < 52; c++) {
+                if (used.has(c)) continue;
+                if (curCat < 4 && (pkEvalHand([...all, c]) >> 20) === 4) stHits++;
+            }
+            if (stHits >= 8) { stOuts = stHits; labels.push(`Quinte bilatérale (${stHits} outs)`); }
+            else if (stHits >= 4) { stOuts = stHits; labels.push(`Quinte ventrale (${stHits} outs)`); }
+
+            if (curCat === 0) {
+                const maxB = Math.max(...board.map(c => c % 13));
+                const ov = hero.filter(c => (c % 13) > maxB).length;
+                if (ov === 2) { overOuts = 6; labels.push('2 Overcards (6 outs)'); }
+                else if (ov === 1) { overOuts = 3; labels.push('1 Overcard (3 outs)'); }
+            }
+
+            let total = flushOuts + stOuts + overOuts;
+            if (flushOuts > 0 && stOuts > 0) total = Math.min(15, flushOuts + stOuts - 2);
+            return { outs: Math.min(18, total), labels };
+        }
+
+        function pkMonteCarlo(hero, board, opps = 1, iters = 2500) {
+            if (hero.length < 2) return { win: 0, tie: 0, eq: 0 };
+            const dead = new Set([...hero, ...board]);
+            const deck = [];
+            for (let c = 0; c < 52; c++) if (!dead.has(c)) deck.push(c);
+
+            const miss = 5 - board.length;
+            const need = miss + opps * 2;
+            const dLen = deck.length;
+            let wins = 0, ties = 0;
+            const hArr = new Array(7), oArr = new Array(7);
+
+            for (let it = 0; it < iters; it++) {
+                for (let k = 0; k < need; k++) {
+                    const r = k + ((Math.random() * (dLen - k)) | 0);
+                    const t = deck[k]; deck[k] = deck[r]; deck[r] = t;
+                }
+                let p = 0;
+                for (let b = 0; b < board.length; b++) { hArr[b] = board[b]; oArr[b] = board[b]; }
+                for (let m = 0; m < miss; m++) { const bc = deck[p++]; hArr[board.length + m] = bc; oArr[board.length + m] = bc; }
+                hArr[5] = hero[0]; hArr[6] = hero[1];
+                const hScore = pkEvalHand(hArr);
+
+                let beatAll = true, anyTie = false;
+                for (let o = 0; o < opps; o++) {
+                    oArr[5] = deck[p++]; oArr[6] = deck[p++];
+                    const oScore = pkEvalHand(oArr);
+                    if (oScore > hScore) { beatAll = false; break; }
+                    if (oScore === hScore) anyTie = true;
+                }
+                if (beatAll) { if (anyTie) ties++; else wins++; }
+            }
+            const win = (wins / iters) * 100, tie = (ties / iters) * 100;
+            return { win, tie, eq: win + tie * 0.5 };
+        }
+
+        // Ranges Pré-flop par position
+        const PK_RANGES = {
+            UTG: { vpip: '~15 % (Tight)', tb: new Set(['AA','KK','QQ','JJ','AKs','AQs','AKo']), op: new Set(['TT','99','88','77','AJs','ATs','A5s','KQs','KJs','QJs','JTs','AQo']) },
+            MP:  { vpip: '~20 %', tb: new Set(['AA','KK','QQ','JJ','AKs','AQs','AKo']), op: new Set(['TT','99','88','77','66','AJs','ATs','A9s','A5s','A4s','KQs','KJs','KTs','QJs','QTs','JTs','T9s','AQo','AJo','KQo']) },
+            CO:  { vpip: '~28 %', tb: new Set(['AA','KK','QQ','JJ','TT','AKs','AQs','AJs','AKo','AQo']), op: new Set(['99','88','77','66','55','44','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KQs','KJs','KTs','K9s','QJs','QTs','Q9s','JTs','J9s','T9s','98s','87s','AJo','ATo','KQo','KJo','QJo']) },
+            BTN: { vpip: '~44 % (Bouton)', tb: new Set(['AA','KK','QQ','JJ','TT','99','AKs','AQs','AJs','ATs','KQs','AKo','AQo']), op: new Set(['88','77','66','55','44','33','22','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KJs','KTs','K9s','K8s','K7s','K6s','K5s','QJs','QTs','Q9s','Q8s','JTs','J9s','J8s','T9s','T8s','98s','97s','87s','86s','76s','65s','54s','AJo','ATo','A9o','A8o','A7o','A5o','KQo','KJo','KTo','K9o','QJo','QTo','JTo','T9o']) },
+            SB:  { vpip: '~36 %', tb: new Set(['AA','KK','QQ','JJ','TT','AKs','AQs','AJs','KQs','AKo','AQo']), op: new Set(['99','88','77','66','55','44','33','22','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KJs','KTs','K9s','K8s','QJs','QTs','Q9s','JTs','J9s','T9s','T8s','98s','87s','76s','65s','AJo','ATo','A9o','KQo','KJo','KTo','QJo','QTo','JTo']) },
+            BB:  { vpip: 'Défense BB (~48 %)', tb: new Set(['AA','KK','QQ','JJ','TT','AKs','AQs','A5s','AKo']), op: new Set(['99','88','AJs','ATs','KQs','KJs','QJs','JTs','AQo']), ca: new Set(['77','66','55','44','33','22','A9s','A8s','A7s','A6s','A4s','A3s','A2s','KTs','K9s','K8s','K7s','K6s','K5s','K4s','QTs','Q9s','Q8s','Q7s','J9s','J8s','T9s','T8s','98s','97s','87s','86s','76s','75s','65s','54s','AJo','ATo','A9o','A8o','KQo','KJo','KTo','QJo','QTo','JTo','T9o','98o']) }
+        };
+
+        function pkGetRangeAction(notation, pos) {
+            const c = PK_RANGES[pos] || PK_RANGES.BTN;
+            if (c.tb && c.tb.has(notation)) return '3BET';
+            if (c.op && c.op.has(notation)) return 'OPEN';
+            if (c.ca && c.ca.has(notation)) return 'CALL';
+            return 'FOLD';
+        }
+
+        // =========================================================================
+        // 8. POKER ONGLET 1 : ASSISTANT LIVE (52 VRAIES CARTES)
+        // =========================================================================
+        let pkLiveSlots = [makeCardId(12, 0), makeCardId(11, 0), null, null, null, null, null]; // A♠ K♠ par défaut
+        let pkLiveActiveSlot = 2;
+        let pkLivePos = 'BTN';
+        let pkRangeTabPos = 'BTN';
+        const PK_SLOT_NAMES = ['Ma Carte 1', 'Ma Carte 2', 'Flop 1', 'Flop 2', 'Flop 3', 'Turn (4e)', 'River (5e)'];
+
+        function pkLiveSelectSlot(idx) {
+            pkLiveActiveSlot = idx;
+            pkLiveRenderAll();
+        }
+
+        function pkLiveAssignCard(cardId) {
+            if (pkLiveSlots.includes(cardId)) return;
+            pkLiveSlots[pkLiveActiveSlot] = cardId;
+            if (pkLiveActiveSlot < 6) pkLiveActiveSlot++;
+            pkLiveRenderAll();
+        }
+
+        function pkLiveRemoveSlot(idx) {
+            pkLiveSlots[idx] = null;
+            pkLiveActiveSlot = idx;
+            pkLiveRenderAll();
+        }
+
+        function pkLiveClearBoard() {
+            for (let i = 2; i < 7; i++) pkLiveSlots[i] = null;
+            pkLiveActiveSlot = 2;
+            pkLiveRenderAll();
+        }
+
+        function pkLiveResetAll() {
+            pkLiveSlots = [null, null, null, null, null, null, null];
+            pkLiveActiveSlot = 0;
+            document.getElementById('pk-live-pot').value = 15;
+            document.getElementById('pk-live-call').value = 10;
+            pkLiveRenderAll();
+        }
+
+        function pkSetPos(pos) {
+            pkLivePos = pos;
+            pkRangeTabPos = pos;
+            pkLiveRenderAll();
+        }
+
+        function pkSetPot(v) { document.getElementById('pk-live-pot').value = v; pkOnContextChange(); }
+        function pkSetCall(v) { document.getElementById('pk-live-call').value = v; pkOnContextChange(); }
+        function pkSetCallRatio(r) {
+            const p = parseFloat(document.getElementById('pk-live-pot').value) || 0;
+            document.getElementById('pk-live-call').value = Math.round(p * r);
+            pkOnContextChange();
+        }
+
+        function pkOnContextChange() {
+            const opps = parseInt(document.getElementById('pk-live-opp-slider').value, 10);
+            document.getElementById('pk-live-opp-label').textContent = opps === 1 ? '1 adversaire' : `${opps} adversaires`;
+            pkLiveUpdateDecision();
+        }
+
+        function pkLiveRenderAll() {
+            document.getElementById('pk-live-pos-buttons').innerHTML = PK_POSITIONS.map(p => `
+                <button onclick="pkSetPos('${p}')" class="py-1.5 rounded-lg font-mono-poker text-xs font-extrabold border transition ${
+                    pkLivePos === p ? 'bg-amber-400 text-emerald-950 border-amber-200 shadow' : 'bg-emerald-950 text-emerald-200 border-emerald-700/70 hover:bg-emerald-800'
+                }">${p}</button>
+            `).join('');
+
+            document.getElementById('pk-live-active-slot-name').textContent = PK_SLOT_NAMES[pkLiveActiveSlot];
+
+            document.getElementById('pk-live-hero-slots').innerHTML = [0, 1].map(idx =>
+                renderPlacedCardHTML(pkLiveSlots[idx], {
+                    isSelected: pkLiveActiveSlot === idx,
+                    placeholder: `Carte ${idx + 1}`,
+                    onClick: `onclick="pkLiveSelectSlot(${idx})"`,
+                    onRemove: pkLiveSlots[idx] !== null ? `pkLiveRemoveSlot(${idx})` : '',
+                    sizeClass: 'w-12 h-16 sm:w-14 sm:h-20'
+                })
+            ).join('');
+
+            const bLabels = ['Flop 1', 'Flop 2', 'Flop 3', 'Turn', 'River'];
+            document.getElementById('pk-live-board-slots').innerHTML = [2, 3, 4, 5, 6].map((sIdx, i) =>
+                renderPlacedCardHTML(pkLiveSlots[sIdx], {
+                    isSelected: pkLiveActiveSlot === sIdx,
+                    placeholder: bLabels[i],
+                    onClick: `onclick="pkLiveSelectSlot(${sIdx})"`,
+                    onRemove: pkLiveSlots[sIdx] !== null ? `pkLiveRemoveSlot(${sIdx})` : '',
+                    sizeClass: 'w-12 h-16 sm:w-14 sm:h-20'
+                })
+            ).join('');
+
+            const used = new Set(pkLiveSlots.filter(c => c !== null));
+            renderVisual52DeckGrid('pk-live-deck-matrix', used, 'pkLiveAssignCard');
+            pkLiveUpdateDecision();
+        }
+
+        function pkLiveUpdateDecision() {
+            const hero = [pkLiveSlots[0], pkLiveSlots[1]].filter(c => c !== null);
+            const board = [pkLiveSlots[2], pkLiveSlots[3], pkLiveSlots[4], pkLiveSlots[5], pkLiveSlots[6]].filter(c => c !== null);
+            const opps = parseInt(document.getElementById('pk-live-opp-slider').value, 10);
+            const pot = Math.max(0, parseFloat(document.getElementById('pk-live-pot').value) || 0);
+            const call = Math.max(0, parseFloat(document.getElementById('pk-live-call').value) || 0);
+
+            const streetEl = document.getElementById('pk-live-street-badge');
+            streetEl.textContent = board.length === 0 ? 'PRÉ-FLOP' : (board.length === 3 ? 'FLOP' : (board.length === 4 ? 'TURN' : (board.length === 5 ? 'RIVER' : `FLOP (${board.length}/3)`)));
+
+            const cardEl = document.getElementById('pk-live-decision-card');
+            const titleEl = document.getElementById('pk-live-decision-title');
+            const subEl = document.getElementById('pk-live-decision-sub');
+            const eqEl = document.getElementById('pk-live-equity-pct');
+            const oddsEl = document.getElementById('pk-live-pot-odds');
+            const outsEl = document.getElementById('pk-live-outs');
+            const evEl = document.getElementById('pk-live-ev');
+            const expEl = document.getElementById('pk-live-explanation');
+
+            if (hero.length < 2) {
+                document.getElementById('pk-live-notation-pill').textContent = `En attente • ${pkLivePos}`;
+                document.getElementById('pk-live-hand-cat').textContent = '—';
+                cardEl.className = 'rounded-2xl p-5 text-center border-2 transition-all shadow-xl bg-emerald-950/80 border-emerald-700 text-emerald-100';
+                titleEl.textContent = 'CHOISISSEZ VOS 2 CARTES';
+                subEl.textContent = 'Cliquez sur vos 2 cartes privatives à gauche';
+                eqEl.textContent = '— %';
+                oddsEl.textContent = '— %';
+                outsEl.textContent = '0 out';
+                evEl.textContent = '—';
+                expEl.textContent = "Sélectionnez vos deux cartes de départ dans le jeu visuel pour lancer la simulation Monte Carlo.";
+                return;
+            }
+
+            const notation = pkGetNotation(hero[0], hero[1]);
+            document.getElementById('pk-live-notation-pill').textContent = `${notation} • ${pkLivePos}`;
+            const comb = [...hero, ...board];
+            document.getElementById('pk-live-hand-cat').textContent = comb.length >= 5 ? PK_CAT_NAMES[pkEvalHand(comb) >> 20] : notation;
+
+            const mc = pkMonteCarlo(hero, board, opps, 2500);
+            const eq = mc.eq;
+            eqEl.textContent = `${eq.toFixed(1)} %`;
+            document.getElementById('pk-live-win-bar').style.width = `${Math.min(100, mc.win).toFixed(1)}%`;
+            document.getElementById('pk-live-tie-bar').style.width = `${Math.min(100 - mc.win, mc.tie).toFixed(1)}%`;
+            document.getElementById('pk-live-win-detail').textContent = `Victoire : ${mc.win.toFixed(1)}%`;
+            document.getElementById('pk-live-tie-detail').textContent = `Égalité : ${mc.tie.toFixed(1)}%`;
+
+            const potOdds = call > 0 ? (call / (pot + call)) * 100 : 0;
+            oddsEl.textContent = call > 0 ? `${potOdds.toFixed(1)} %` : '0.0 % (Check)';
+
+            const ev = call > 0 ? ((eq / 100) * (pot + call)) - call : (eq / 100) * pot;
+            evEl.textContent = `${ev >= 0 ? '+' : ''}${ev.toFixed(2)} €`;
+            evEl.className = `font-mono-poker text-xs sm:text-sm font-extrabold mt-0.5 ${ev >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            const draws = pkAnalyzeOuts(hero, board);
+            outsEl.textContent = `${draws.outs} out${draws.outs > 1 ? 's' : ''}`;
+            document.getElementById('pk-live-draws-badge').textContent = draws.labels.length > 0 ? draws.labels.join(' + ') : 'Aucun tirage';
+
+            let act = 'CALL', t = '', s = '', r = '';
+            if (board.length === 0) {
+                const pf = pkGetRangeAction(notation, pkLivePos);
+                if (call === 0) {
+                    if (pf === '3BET' || pf === 'OPEN') {
+                        act = 'RAISE'; t = 'RELANCER / VALUE BET'; s = `Main dans votre range d'ouverture en ${pkLivePos}`;
+                        r = `${notation} fait partie des mains rentables à ouvrir depuis ${pkLivePos} (${eq.toFixed(1)} % d'équité).`;
+                    } else {
+                        act = 'CALL'; t = 'PAROLE / SUIVRE'; s = 'Aucune mise à payer : voyez le flop gratuitement';
+                        r = `Comme vous n'avez rien à ajouter (0 €), voyez le flop gratuitement avec ${notation}.`;
+                    }
+                } else if (pf === '3BET') {
+                    act = 'RAISE'; t = 'RELANCER / VALUE BET (3-BET)'; s = `Main Premium (${eq.toFixed(1)} % d'équité)`;
+                    r = `${notation} domine la range adverse en ${pkLivePos} : sur-relancez pour isoler et construire le pot.`;
+                } else if (pf === 'OPEN' || pf === 'CALL' || eq >= potOdds + 4) {
+                    act = 'CALL'; t = 'PAROLE / SUIVRE (CALL)'; s = `Équité ${eq.toFixed(1)}% ≥ Cote ${potOdds.toFixed(1)}%`;
+                    r = `Votre équité (${eq.toFixed(1)} %) dépasse la cote du pot (${potOdds.toFixed(1)} %) : le Call est rentable (EV : ${ev >= 0 ? '+' : ''}${ev.toFixed(2)} €).`;
+                } else {
+                    act = 'FOLD'; t = 'SE COUCHER (FOLD)'; s = `Équité insuffisante face à la relance`;
+                    r = `${notation} est hors de votre range de défense rentable en ${pkLivePos}. Économisez vos jetons.`;
+                }
+            } else {
+                const fair = 100 / (opps + 1);
+                if (call === 0) {
+                    if (eq >= fair * 1.35) {
+                        act = 'RAISE'; t = 'RELANCER / VALUE BET'; s = `Forte équité (${eq.toFixed(1)} %)`;
+                        r = `Avec ${eq.toFixed(1)} % d'équité, misez 50 % à 75 % du pot pour valoriser votre main.`;
+                    } else if (draws.outs >= 8 && board.length < 5) {
+                        act = 'RAISE'; t = 'SEMI-BLUFF (MISER)'; s = `${draws.labels.join(' + ')} (${draws.outs} outs)`;
+                        r = `Votre tirage (${draws.outs} outs) offre deux façons de gagner : faire coucher l'adversaire ou toucher au Turn/River.`;
+                    } else {
+                        act = 'CALL'; t = 'PAROLE / SUIVRE (CHECK)'; s = `Contrôlez la taille du pot (${eq.toFixed(1)} %)`;
+                        r = `Checkez pour voir la carte suivante gratuitement sans gonfler le pot.`;
+                    }
+                } else if (eq >= Math.max(68, potOdds + 24)) {
+                    act = 'RAISE'; t = 'RELANCER / VALUE BET'; s = `Équité dominante (${eq.toFixed(1)} %)`;
+                    r = `Votre équité de ${eq.toFixed(1)} % écrase la cote du pot (${potOdds.toFixed(1)} %) : relancez pour extraire un maximum de valeur.`;
+                } else if (eq >= potOdds) {
+                    act = 'CALL'; t = 'PAROLE / SUIVRE (CALL)'; s = `Équité ${eq.toFixed(1)}% ≥ Cote ${potOdds.toFixed(1)}%`;
+                    r = `Votre équité (${eq.toFixed(1)} %) est supérieure aux ${potOdds.toFixed(1)} % requis : suivre est mathématiquement gagnant.`;
+                } else {
+                    act = 'FOLD'; t = 'SE COUCHER (FOLD)'; s = `Équité ${eq.toFixed(1)}% < Cote ${potOdds.toFixed(1)}%`;
+                    r = `Il faut au moins ${potOdds.toFixed(1)} % d'équité pour suivre, vous n'avez que ${eq.toFixed(1)} % (EV négative : ${ev.toFixed(2)} €).`;
+                }
+            }
+
+            const sty = {
+                'RAISE': 'bg-amber-500/20 border-amber-400 text-amber-100',
+                'CALL': 'bg-emerald-600/25 border-emerald-400 text-emerald-100',
+                'FOLD': 'bg-rose-600/25 border-rose-500 text-rose-100'
+            };
+            cardEl.className = `rounded-2xl p-5 text-center border-2 transition-all shadow-xl ${sty[act]}`;
+            titleEl.textContent = t;
+            subEl.textContent = s;
+            expEl.textContent = r;
+            pkRenderMatrix();
+        }
+
+        // =========================================================================
+        // 9. POKER ONGLET 3 : MATRICE 13x13 INTERACTIVE
+        // =========================================================================
+        function pkInitRangesUI() {
+            document.getElementById('pk-range-pos-tabs').innerHTML = PK_POSITIONS.map(p => `
+                <button onclick="pkSelectRangePos('${p}')" class="px-2.5 py-1 rounded-lg font-mono-poker text-xs font-extrabold transition ${
+                    pkRangeTabPos === p ? 'bg-amber-400 text-emerald-950 shadow' : 'text-emerald-200 hover:text-white'
+                }">${p}</button>
+            `).join('');
+            const c = PK_RANGES[pkRangeTabPos] || PK_RANGES.BTN;
+            document.getElementById('pk-range-vpip').textContent = `Position ${pkRangeTabPos} : ${c.vpip}`;
+            pkRenderMatrix();
+        }
+
+        function pkSelectRangePos(pos) {
+            pkRangeTabPos = pos;
+            pkInitRangesUI();
+        }
+
+        function pkRenderMatrix() {
+            const grid = document.getElementById('pk-preflop-matrix');
+            if (!grid) return;
+            const activeNot = pkGetNotation(pkLiveSlots[0], pkLiveSlots[1]);
+            let html = '';
+
+            for (let r = 0; r < 13; r++) {
+                for (let c = 0; c < 13; c++) {
+                    const r1 = PK_RANKS_CHAR_DESC[r], r2 = PK_RANKS_CHAR_DESC[c];
+                    const not = r === c ? `${r1}${r2}` : (r < c ? `${r1}${r2}s` : `${r2}${r1}o`);
+                    const act = pkGetRangeAction(not, pkRangeTabPos);
+                    const isHi = not === activeNot;
+                    const bg = {
+                        '3BET': 'bg-amber-500 text-emerald-950 font-black',
+                        'OPEN': 'bg-emerald-600 text-white font-bold',
+                        'CALL': 'bg-sky-600 text-white font-semibold',
+                        'FOLD': 'bg-slate-900/90 text-slate-500'
+                    }[act];
+                    html += `<div onclick="pkLoadMatrixHand('${not}')" class="py-1.5 text-center rounded cursor-pointer select-none transition ${bg} ${isHi ? 'ring-2 ring-white scale-110 z-10 relative shadow-lg' : 'hover:brightness-125'}">${not}</div>`;
+                }
+            }
+            grid.innerHTML = html;
+        }
+
+        function pkLoadMatrixHand(not) {
+            const r1 = PK_RANKS_CHAR_ASC.indexOf(not[0]);
+            const r2 = PK_RANKS_CHAR_ASC.indexOf(not[1]);
+            const suited = not[2] === 's';
+            pkLiveSlots[0] = makeCardId(r1, 0);
+            pkLiveSlots[1] = makeCardId(r2, suited ? 0 : 1);
+            pkLivePos = pkRangeTabPos;
+            switchPkTab('live');
+            pkLiveRenderAll();
+        }
+
+        // =========================================================================
+        // 10. POKER ONGLET 2 : TABLE DE POKER HEADS-UP & BAC À SABLE 52 CARTES
+        // =========================================================================
+        let pkHStack = 1000, pkVStack = 1000, pkHands = 0, pkHDealer = true, pkPot = 0;
+        let pkHBet = 0, pkVBet = 0, pkHCards = [], pkVCards = [], pkBoard = [], pkDeck = [];
+        let pkTblState = 'IDLE';
+        let pkSandboxOn = false;
+        let pkSandboxTarget = { who: 'hero', idx: 0 };
+
+        function pkBuildDeck() {
+            const d = [];
+            for (let i = 0; i < 52; i++) d.push(i);
+            for (let i = 51; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [d[i], d[j]] = [d[j], d[i]]; }
+            return d;
+        }
+
+        function pkResetTable() {
+            pkHStack = 1000; pkVStack = 1000; pkHands = 0; pkPot = 0; pkHCards = []; pkVCards = []; pkBoard = []; pkTblState = 'IDLE';
+            document.getElementById('pk-tbl-status').textContent = "Tapis rechargés à 1 000 €. Cliquez sur « Nouvelle Main ».";
+            pkRenderTableUI();
+        }
+
+        function pkStartHand() {
+            if (pkHStack < 10) pkHStack = 1000;
+            if (pkVStack < 10) pkVStack = 1000;
+            pkDeck = pkBuildDeck();
+            pkHCards = [pkDeck.pop(), pkDeck.pop()];
+            pkVCards = [pkDeck.pop(), pkDeck.pop()];
+            pkBoard = [];
+            pkHDealer = !pkHDealer;
+            pkHands++;
+
+            if (pkHDealer) {
+                pkHStack -= 5; pkVStack -= 10; pkHBet = 5; pkVBet = 10; pkPot = 15;
+                pkTblState = 'HERO_TURN';
+                document.getElementById('pk-tbl-status').textContent = "Vous êtes au Bouton (SB 5 €). L'adversaire a posté la BB (10 €). À vous !";
+            } else {
+                pkVStack -= 5; pkHStack -= 10; pkVBet = 5; pkHBet = 10; pkPot = 15;
+                const prof = document.getElementById('pk-tbl-ai').value;
+                const vEq = pkMonteCarlo(pkVCards, [], 1, 600).eq;
+                const thr = prof === 'tight' ? 54 : (prof === 'lag' ? 42 : 48);
+                if (vEq >= thr && pkVStack >= 20) {
+                    pkVStack -= 20; pkVBet += 20; pkPot += 20;
+                    document.getElementById('pk-tbl-status').textContent = `L'adversaire IA relance à ${pkVBet} € pré-flop. À vous !`;
+                } else {
+                    const add = Math.min(5, pkVStack);
+                    pkVStack -= add; pkVBet += add; pkPot += add;
+                    document.getElementById('pk-tbl-status').textContent = "L'adversaire complète la blind (10 €). Vous pouvez checker ou relancer.";
+                }
+                pkTblState = 'HERO_TURN';
+            }
+            pkRenderTableUI();
+        }
+
+        function pkHeroAction(act) {
+            if (pkTblState !== 'HERO_TURN') return;
+            const toCall = Math.max(0, pkVBet - pkHBet);
+
+            if (act === 'FOLD') {
+                pkVStack += pkPot; pkPot = 0; pkTblState = 'HAND_OVER';
+                document.getElementById('pk-tbl-status').textContent = "Vous avez couché votre main. L'adversaire remporte le pot.";
+                pkRenderTableUI();
+                return;
+            }
+            if (act === 'CALL') {
+                const pay = Math.min(toCall, pkHStack);
+                pkHStack -= pay; pkHBet += pay; pkPot += pay;
+                pkAdvanceStreet();
+                return;
+            }
+
+            let add = 0;
+            if (act === 'RAISE_25') add = toCall + Math.max(20, Math.round(pkVBet * 1.5));
+            else if (act === 'RAISE_POT') add = toCall + Math.max(20, pkPot + toCall);
+            else if (act === 'ALLIN') add = pkHStack;
+
+            add = Math.min(add, pkHStack);
+            pkHStack -= add; pkHBet += add; pkPot += add;
+
+            const toCallV = Math.max(0, pkHBet - pkVBet);
+            if (toCallV === 0 || pkVStack === 0) { pkAdvanceStreet(); return; }
+
+            const prof = document.getElementById('pk-tbl-ai').value;
+            const vEq = pkMonteCarlo(pkVCards, pkBoard, 1, 700).eq;
+            const vOdds = (toCallV / (pkPot + toCallV)) * 100;
+            const req = vOdds + (prof === 'tight' ? 6 : (prof === 'station' ? -8 : -3));
+
+            if (vEq >= req) {
+                const pay = Math.min(toCallV, pkVStack);
+                pkVStack -= pay; pkVBet += pay; pkPot += pay;
+                document.getElementById('pk-tbl-status').textContent = `L'adversaire suit votre mise (${pay} €) !`;
+                pkAdvanceStreet();
+            } else {
+                pkHStack += pkPot; pkPot = 0; pkTblState = 'HAND_OVER';
+                document.getElementById('pk-tbl-status').textContent = "L'adversaire se couche ! Vous remportez le pot.";
+                pkRenderTableUI();
+            }
+        }
+
+        function pkAdvanceStreet() {
+            if (pkHStack === 0 || pkVStack === 0) {
+                while (pkBoard.length < 5) pkBoard.push(pkDeck.pop());
+                pkResolveShowdown();
+                return;
+            }
+            pkHBet = 0; pkVBet = 0;
+            if (pkBoard.length === 0) pkBoard.push(pkDeck.pop(), pkDeck.pop(), pkDeck.pop());
+            else if (pkBoard.length === 3) pkBoard.push(pkDeck.pop());
+            else if (pkBoard.length === 4) pkBoard.push(pkDeck.pop());
+            else { pkResolveShowdown(); return; }
+
+            if (pkHDealer) {
+                const prof = document.getElementById('pk-tbl-ai').value;
+                const vEq = pkMonteCarlo(pkVCards, pkBoard, 1, 700).eq;
+                const thr = prof === 'lag' ? 45 : (prof === 'tight' ? 62 : 58);
+                if (vEq >= thr && pkVStack >= 10) {
+                    const bet = Math.min(pkVStack, Math.max(10, Math.round(pkPot * 0.5)));
+                    pkVStack -= bet; pkVBet = bet; pkPot += bet;
+                    document.getElementById('pk-tbl-status').textContent = `L'adversaire mise ${bet} €. À vous de jouer !`;
+                } else {
+                    document.getElementById('pk-tbl-status').textContent = "L'adversaire fait parole (Check). À vous de jouer !";
+                }
+            } else {
+                document.getElementById('pk-tbl-status').textContent = "Nouvelle carte sur le board. À vous de parler en premier.";
+            }
+            pkTblState = 'HERO_TURN';
+            pkRenderTableUI();
+        }
+
+        function pkResolveShowdown() {
+            pkTblState = 'HAND_OVER';
+            const hs = pkEvalHand([...pkHCards, ...pkBoard]);
+            const vs = pkEvalHand([...pkVCards, ...pkBoard]);
+            const hn = PK_CAT_NAMES[hs >> 20], vn = PK_CAT_NAMES[vs >> 20];
+            if (hs > vs) {
+                pkHStack += pkPot;
+                document.getElementById('pk-tbl-status').textContent = `🏆 VOUS GAGNEZ (${pkPot} €) avec ${hn} contre ${vn} !`;
+            } else if (vs > hs) {
+                pkVStack += pkPot;
+                document.getElementById('pk-tbl-status').textContent = `❌ L'adversaire gagne (${pkPot} €) avec ${vn} contre ${hn}.`;
+            } else {
+                const half = Math.floor(pkPot / 2);
+                pkHStack += half; pkVStack += (pkPot - half);
+                document.getElementById('pk-tbl-status').textContent = `🤝 Égalité (Split Pot) avec ${hn} !`;
+            }
+            pkPot = 0;
+            pkRenderTableUI();
+        }
+
+        function pkToggleSandbox() {
+            pkSandboxOn = !pkSandboxOn;
+            const bar = document.getElementById('pk-tbl-sandbox-bar');
+            const btn = document.getElementById('pk-tbl-sandbox-btn');
+            if (pkSandboxOn) {
+                bar.classList.remove('hidden');
+                btn.className = 'w-full text-[11px] font-black bg-sky-400 text-emerald-950 py-1.5 px-2 rounded-lg shadow';
+                btn.textContent = '✓ Édition active';
+                if (pkHCards.length === 0) pkStartHand();
+                pkSandboxTarget = { who: 'hero', idx: 0 };
+                pkRenderSandboxDeck();
+            } else {
+                bar.classList.add('hidden');
+                btn.className = 'w-full text-[11px] font-bold bg-sky-950 hover:bg-sky-900 text-sky-300 py-1.5 px-2 rounded-lg border border-sky-600/60';
+                btn.textContent = '✏️ Modifier cartes sur la table';
+            }
+            pkRenderTableUI();
+        }
+
+        function pkSelectSandboxTarget(who, idx) {
+            if (!pkSandboxOn) return;
+            pkSandboxTarget = { who, idx };
+            const labels = { hero: `Votre carte ${idx + 1}`, villain: `Carte ${idx + 1} de l'adversaire`, board: `Carte ${idx + 1} du Board` };
+            document.getElementById('pk-tbl-sandbox-prompt').textContent = `${labels[who]} sélectionnée — Choisissez la nouvelle carte :`;
+            pkRenderTableUI();
+        }
+
+        function pkRenderSandboxDeck() {
+            const used = new Set([...pkHCards, ...pkVCards, ...pkBoard]);
+            renderVisual52DeckGrid('pk-tbl-sandbox-deck', used, 'pkApplySandboxCard');
+        }
+
+        function pkApplySandboxCard(cId) {
+            if (!pkSandboxOn) return;
+            if (pkSandboxTarget.who === 'hero' && pkHCards[pkSandboxTarget.idx] !== undefined) pkHCards[pkSandboxTarget.idx] = cId;
+            else if (pkSandboxTarget.who === 'villain' && pkVCards[pkSandboxTarget.idx] !== undefined) pkVCards[pkSandboxTarget.idx] = cId;
+            else if (pkSandboxTarget.who === 'board' && pkBoard[pkSandboxTarget.idx] !== undefined) pkBoard[pkSandboxTarget.idx] = cId;
+            pkRenderSandboxDeck();
+            pkRenderTableUI();
+        }
+
+        function pkUpdateTableAdvisor() {
+            ['pk-btn-fold', 'pk-btn-call', 'pk-btn-raise25', 'pk-btn-raisepot', 'pk-btn-allin'].forEach(id => {
+                const b = document.getElementById(id);
+                if (!b) return;
+                b.classList.remove('btn-recommended');
+                const bd = b.querySelector('.rec-badge');
+                if (bd) bd.classList.add('hidden');
+            });
+
+            const eqEl = document.getElementById('pk-tbl-coach-eq');
+            const odEl = document.getElementById('pk-tbl-coach-odds');
+            const bdEl = document.getElementById('pk-tbl-coach-badge');
+            const hnEl = document.getElementById('pk-tbl-coach-hand');
+            const rsEl = document.getElementById('pk-tbl-coach-reason');
+
+            if (pkTblState !== 'HERO_TURN' || pkHCards.length < 2) {
+                eqEl.textContent = 'Équité : —';
+                odEl.textContent = 'Cote Pot : —';
+                bdEl.textContent = '★ EN ATTENTE DE DONNE';
+                hnEl.textContent = '';
+                rsEl.textContent = "Cliquez sur « Nouvelle Main » pour distribuer une donne et activer la surbrillance.";
+                return;
+            }
+
+            const toCall = Math.max(0, pkVBet - pkHBet);
+            const eq = pkMonteCarlo(pkHCards, pkBoard, 1, 1800).eq;
+            const odds = toCall > 0 ? (toCall / (pkPot + toCall)) * 100 : 0;
+
+            eqEl.textContent = `Équité : ${eq.toFixed(1)} %`;
+            odEl.textContent = toCall > 0 ? `Cote Pot : ${odds.toFixed(1)} %` : 'Cote Pot : 0 %';
+            const comb = [...pkHCards, ...pkBoard];
+            hnEl.textContent = comb.length >= 5 ? `• ${PK_CAT_NAMES[pkEvalHand(comb) >> 20]}` : `• ${pkGetNotation(pkHCards[0], pkHCards[1])}`;
+
+            let targetBtn = 'pk-btn-call';
+            if (toCall === 0) {
+                if (eq >= 62) {
+                    targetBtn = 'pk-btn-raise25';
+                    bdEl.textContent = '★ RELANCER 2.5× (VALUE)';
+                    rsEl.textContent = `Avec ${eq.toFixed(1)} % d'équité, misez pour valoriser votre main.`;
+                } else {
+                    targetBtn = 'pk-btn-call';
+                    bdEl.textContent = '★ PAROLE (CHECK)';
+                    rsEl.textContent = `Équité de ${eq.toFixed(1)} % : checkez gratuitement pour contrôler le pot.`;
+                }
+            } else if (eq >= Math.max(68, odds + 22)) {
+                targetBtn = 'pk-btn-raise25';
+                bdEl.textContent = '★ RELANCER (RAISE VALUE)';
+                rsEl.textContent = `Équité dominante (${eq.toFixed(1)} %) face à une cote de ${odds.toFixed(1)} % : relancez.`;
+            } else if (eq >= odds) {
+                targetBtn = 'pk-btn-call';
+                bdEl.textContent = '★ SUIVRE (CALL)';
+                rsEl.textContent = `Votre équité (${eq.toFixed(1)} %) dépasse la cote du pot (${odds.toFixed(1)} %) : suivre est rentable.`;
+            } else {
+                targetBtn = 'pk-btn-fold';
+                bdEl.textContent = '★ SE COUCHER (FOLD)';
+                rsEl.textContent = `Équité (${eq.toFixed(1)} %) inférieure à la cote du pot (${odds.toFixed(1)} %) : couchez votre main.`;
+            }
+
+            if (document.getElementById('pk-tbl-guided').checked) {
+                const btn = document.getElementById(targetBtn);
+                if (btn) {
+                    btn.classList.add('btn-recommended');
+                    const bd = btn.querySelector('.rec-badge');
+                    if (bd) bd.classList.remove('hidden');
+                }
+            }
+        }
+
+        function pkRenderTableCard(cardId, hidden, who, idx) {
+            if (hidden && !pkSandboxOn) return `<div class="card-back w-14 h-20 sm:w-16 sm:h-24 rounded-xl shadow-xl animate-deal"></div>`;
+            const info = getCardInfo(cardId);
+            const isSel = pkSandboxOn && pkSandboxTarget.who === who && pkSandboxTarget.idx === idx;
+            const editCls = pkSandboxOn ? (isSel ? 'editable-card-ring scale-105' : 'cursor-pointer ring-1 ring-sky-400/60') : '';
+            const clickAttr = pkSandboxOn ? `onclick="pkSelectSandboxTarget('${who}', ${idx})"` : '';
+            return `
+                <div ${clickAttr} class="playing-card w-14 h-20 sm:w-16 sm:h-24 rounded-xl p-1.5 flex flex-col justify-between select-none animate-deal ${editCls}">
+                    <div class="font-mono-poker text-xs sm:text-sm font-black ${info.suit.colorText} leading-none">${info.rankLabel}</div>
+                    <div class="text-xl sm:text-2xl text-center ${info.suit.colorText} leading-none">${info.suit.symbol}</div>
+                    <div class="font-mono-poker text-xs sm:text-sm font-black ${info.suit.colorText} leading-none self-end rotate-180">${info.rankLabel}</div>
+                </div>
+            `;
+        }
+
+        function pkRenderTableUI() {
+            document.getElementById('pk-tbl-hero-stack').textContent = `${pkHStack.toLocaleString('fr-FR')} €`;
+            document.getElementById('pk-tbl-v-stack').textContent = `${pkVStack.toLocaleString('fr-FR')} €`;
+            document.getElementById('pk-tbl-hands').textContent = pkHands;
+            document.getElementById('pk-tbl-pot').textContent = `${pkPot} €`;
+
+            const prof = pkHStack - 1000;
+            const profEl = document.getElementById('pk-tbl-profit');
+            profEl.textContent = `${prof > 0 ? '+' : ''}${prof.toLocaleString('fr-FR')} €`;
+            profEl.className = `font-mono-poker text-xl sm:text-2xl font-extrabold mt-0.5 ${prof > 0 ? 'text-emerald-400' : (prof < 0 ? 'text-rose-400' : 'text-white')}`;
+
+            document.getElementById('pk-tbl-h-btn').classList.toggle('hidden', !pkHDealer);
+            document.getElementById('pk-tbl-v-btn').classList.toggle('hidden', pkHDealer);
+
+            const hBetEl = document.getElementById('pk-tbl-h-bet');
+            const vBetEl = document.getElementById('pk-tbl-v-bet');
+            hBetEl.classList.toggle('hidden', pkHBet <= 0);
+            hBetEl.textContent = `Mise : ${pkHBet} €`;
+            vBetEl.classList.toggle('hidden', pkVBet <= 0);
+            vBetEl.textContent = `Mise : ${pkVBet} €`;
+
+            const vBox = document.getElementById('pk-tbl-v-cards');
+            if (pkVCards.length === 0) {
+                vBox.innerHTML = `<div class="text-xs text-emerald-200/50 italic">Cliquez sur « Nouvelle Main » pour distribuer</div>`;
+            } else {
+                const reveal = pkTblState === 'HAND_OVER' && pkBoard.length === 5;
+                vBox.innerHTML = pkVCards.map((c, idx) => pkRenderTableCard(c, !reveal, 'villain', idx)).join('');
+            }
+
+            document.getElementById('pk-tbl-board').innerHTML = pkBoard.map((c, idx) => pkRenderTableCard(c, false, 'board', idx)).join('');
+            document.getElementById('pk-tbl-h-cards').innerHTML = pkHCards.map((c, idx) => pkRenderTableCard(c, false, 'hero', idx)).join('');
+
+            const isHeroTurn = pkTblState === 'HERO_TURN';
+            document.getElementById('pk-tbl-deal-btn').classList.toggle('hidden', isHeroTurn);
+            document.getElementById('pk-tbl-actions').classList.toggle('hidden', !isHeroTurn);
+            if (isHeroTurn) {
+                const toCall = Math.max(0, pkVBet - pkHBet);
+                document.getElementById('pk-btn-call-label').textContent = toCall > 0 ? `✓ Suivre (${Math.min(toCall, pkHStack)} €)` : '✓ Parole (Check)';
+            }
+
+            pkUpdateTableAdvisor();
+        }
+
+        // =========================================================================
+        // 11. INITIALISATION AU CHARGEMENT
+        // =========================================================================
+        window.onload = function () {
+            bjShoe = bjBuildShoe();
+            bjLiveRenderAll();
+            bjRenderStrategyCharts();
+            bjUpdateSimUI();
+            bjUpdateChart();
+
+            pkLiveRenderAll();
+            pkInitRangesUI();
+            pkRenderTableUI();
+        };
+    </script>
+</body>
+</html>
