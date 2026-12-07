@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TennisBet Algo — Elo Surface, Value Bet & Gestion de Mise</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --panel: #101520;
+      --panel-2: #171e2d;
+      --border: #263147;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --lime: #a3e635;
+      --green: #10b981;
+      --gold: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(163, 230, 53, 0.12), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.12), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.45;
+      padding-bottom: 90px;
+    }
+    .topbar {
+      background: rgba(10, 14, 22, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .badge {
+      background: rgba(163, 230, 53, 0.16);
+      color: var(--lime);
+      border: 1px solid rgba(163, 230, 53, 0.4);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 20px auto 0;
+      padding: 0 16px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 21px; font-weight: 800; margin-top: 4px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    input, select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      width: 100%;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--lime);
+    }
+    .player-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .player-header {
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 10px;
+      color: var(--blue);
+    }
+    .player-box.b .player-header { color: var(--gold); }
+    .verdict {
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--panel-2);
+    }
+    .verdict.value {
+      border-color: var(--green);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(163, 230, 53, 0.08));
+    }
+    .verdict.novalue {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .verdict-title {
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: #222c42; }
+    .btn.primary { background: var(--lime); color: #090d05; border-color: var(--lime); }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .btn.success { background: var(--green); color: #042117; border-color: var(--green); }
+    .btn.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: var(--red); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+    table.log {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    table.log th, table.log td {
+      border-bottom: 1px solid var(--border);
+      padding: 9px 8px;
+      text-align: left;
+    }
+    table.log th { color: var(--muted); font-size: 12px; }
+    .win-txt { color: var(--green); font-weight: 700; }
+    .loss-txt { color: var(--red); font-weight: 700; }
+
+    /* BOUTON MAISON FLOTTANT BAS-GAUCHE */
+    .floating-home {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      z-index: 9999;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #1e222d;
+      border: 1px solid #333948;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f8fafc;
+      text-decoration: none;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .floating-home:hover {
+      transform: scale(1.08);
+      background: #282e3d;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🎾 TENNISBET ALGO</span>
+        <span class="badge">Elo Surface + Kelly / Montante</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn" onclick="loadSampleMatch()">⚡ Exemple Match</button>
+        <button class="btn danger" onclick="resetBankroll()">↺ Reset Bankroll (500 €)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- KPI BANKROLL & MONTANTE -->
+    <div class="grid-4">
+      <div class="kpi">
+        <div class="kpi-label">Bankroll actuelle</div>
+        <div class="kpi-val" style="color:var(--green);" id="kpiBankroll">500.00 €</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Mise conseillée Joueur A</div>
+        <div class="kpi-val" style="color:var(--lime);" id="kpiStakeA">0.00 €</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Palier Montante / Pertes</div>
+        <div class="kpi-val" style="color:var(--gold);" id="kpiLadder">Palier 0 (0.00 €)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Bilan Net Global</div>
+        <div class="kpi-val" id="kpiNet">0.00 €</div>
+      </div>
+    </div>
+
+    <!-- PARAMÈTRES DE GESTION DE MISE -->
+    <div class="card">
+      <div class="card-title">
+        <span>⚙️ Stratégie de Mise &amp; Garde-Fous</span>
+        <span style="font-size:12px;color:var(--muted);">Seuil Value Bet minimum : +2.0 % d'EV</span>
+      </div>
+      <div class="grid-4">
+        <label class="field">
+          Mode de mise
+          <select id="stakingMode" onchange="recalcAll()">
+            <option value="kelly" selected>Proportionnelle (Kelly 1/4)</option>
+            <option value="ladder">Montante sécurisée (Rattrapage)</option>
+          </select>
+        </label>
+        <label class="field">
+          Mise de base / Unité (€)
+          <input type="number" id="baseUnit" value="10" min="1" step="1" oninput="recalcAll()" />
+        </label>
+        <label class="field">
+          Plafond max par pari (% bankroll)
+          <input type="number" id="maxBankrollPct" value="6" min="1" max="25" step="0.5" oninput="recalcAll()" />
+        </label>
+        <label class="field">
+          Stop-loss Montante (nb pertes max)
+          <input type="number" id="maxLossSteps" value="4" min="2" max="8" step="1" oninput="recalcAll()" />
+        </label>
+      </div>
+    </div>
+
+    <!-- ANALYSEUR DE MATCH TENNIS -->
+    <div class="card">
+      <div class="card-title">
+        <span>📊 Analyse du Match (Elo Surface + Dominance Service/Retour)</span>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:auto;">
+          <label class="field" style="flex-direction:row;align-items:center;gap:6px;">
+            Surface :
+            <select id="surface" style="width:auto;" onchange="recalcAll()">
+              <option value="hard" selected>Dur (Hard)</option>
+              <option value="clay">Terre battue (Clay)</option>
+              <option value="grass">Gazon (Grass)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- JOUEUR A -->
+        <div class="player-box">
+          <div class="player-header">JOUEUR A (Cible)</div>
+          <div class="grid-2">
+            <label class="field">
+              Nom du Joueur A
+              <input type="text" id="nameA" value="J. Sinner" oninput="recalcAll()" />
+            </label>
+            <label class="field">
+              Cote Bookmaker A
+              <input type="number" id="oddA" value="1.85" min="1.05" step="0.01" oninput="recalcAll()" />
+            </label>
+            <label class="field">
+              Elo Global A
+              <input type="number" id="eloGlobalA" value="1980" min="1000" max="2600" step="5" oninput="recalcAll()" />
+            </label>
+            <label class="field">
+              Elo Surface A
+              <input type="number" id="eloSurfA" value="2010" min="1000" max="2600" step="5" oninput="recalcAll()" />
+            </label>
+            <label class="field">
+              % Points gagnés au Service A
+              <input type="number" id="srvA" value="67" min="40" max="85" step="0.5" oninput="recalcAll()" />
+            </label>
+            <label class="field">
+              % Points gagnés au Retour A
+              <input type="number" id="retA" value="40" min="20" max="65" step="0.5" oninput="recalcAll()" />
+            </label>
+          </div>
+        </div>
+
+        <!-- JOUEUR B -->
+        <div class="player-box b">
+          <div class="player-header">JOUEUR B (Adversaire)</div>
+          <div class="grid-2">
+            <label class="field">
+              Nom du Joueur B
+              <input type="text" id="nameB" value="C. Alcaraz" oninput="recalcAll()" />
+            </label>
+            <label class="field">
+              Cote Bookmaker B
+              <input type="number" id="oddB" value="1.95" min="1.05" step="0.01" oninput="recalcAll()" />
+            </label>
+            <label class="field">
+              Elo Global B
+              <input type="number" id="eloGlobalB" value="1995" min="1000" max="2600" step="5" oninput="recalcAll()" />
+            </label>
+            <label class="field">
+              Elo Surface B
+              <input type="number" id="eloSurfB" value="1975" min="1000" max="2600" step="5" oninput="recalcAll()" />
+            </label>
+            <label class="field">
+              % Points gagnés au Service B
+              <input type="number" id="srvB" value="65" min="40" max="85" step="0.5" oninput="recalcAll()" />
+            </label>
+            <label class="field">
+              % Points gagnés au Retour B
+              <input type="number" id="retB" value="41" min="20" max="65" step="0.5" oninput="recalcAll()" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- RÉSULTATS ALGO -->
+      <div class="grid-4" style="margin-top:14px;">
+        <div class="kpi">
+          <div class="kpi-label">Probabilité Modèle Joueur A</div>
+          <div class="kpi-val" style="color:var(--blue);" id="outProbA">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Cote Juste Modèle A</div>
+          <div class="kpi-val" id="outFairOddA">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Espérance de Gain (EV A)</div>
+          <div class="kpi-val" id="outEvA">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Probabilité implicite Cote A</div>
+          <div class="kpi-val" style="color:var(--muted);" id="outImpProbA">—</div>
+        </div>
+      </div>
+
+      <div class="verdict" id="verdictBox">
+        <div class="verdict-title" id="verdictTitle">Calcul en cours...</div>
+        <div style="font-size:13.5px;color:#cbd5e1;" id="verdictDesc"></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn success" onclick="recordBet('WIN')">✅ Valider Pari GAGNÉ sur Joueur A</button>
+        <button class="btn danger" onclick="recordBet('LOSS')">❌ Valider Pari PERDU sur Joueur A</button>
+      </div>
+    </div>
+
+    <!-- JOURNAL DE SUIVI -->
+    <div class="card">
+      <div class="card-title">
+        <span>📒 Journal des Paris &amp; Évolution</span>
+        <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="clearHistory()">Vider journal</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="log">
+          <thead>
+            <tr>
+              <th>Match</th>
+              <th>Surface</th>
+              <th>Cote</th>
+              <th>EV</th>
+              <th>Mise</th>
+              <th>Résultat</th>
+              <th>Net</th>
+            </tr>
+          </thead>
+          <tbody id="logBody">
+            <tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucun pari enregistré pour le moment.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- BOUTON MAISON FLOTTANT BAS-GAUCHE -->
+  <a class="floating-home" href="index.html" title="Retour à ValueBet Hub">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+    </svg>
+  </a>
+
+  <script>
+    const STORAGE_KEY = "tennisbet_algo_state_v1";
+    let state = {
+      bankroll: 500,
+      startBankroll: 500,
+      ladderLossSum: 0,
+      ladderSteps: 0,
+      history: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = Object.assign(state, JSON.parse(raw));
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function resetBankroll() {
+      state = { bankroll: 500, startBankroll: 500, ladderLossSum: 0, ladderSteps: 0, history: [] };
+      saveState();
+      recalcAll();
+    }
+
+    function clearHistory() {
+      state.history = [];
+      state.ladderLossSum = 0;
+      state.ladderSteps = 0;
+      saveState();
+      recalcAll();
+    }
+
+    function loadSampleMatch() {
+      document.getElementById("nameA").value = "T. Fritz";
+      document.getElementById("oddA").value = "1.92";
+      document.getElementById("eloGlobalA").value = "1945";
+      document.getElementById("eloSurfA").value = "1970";
+      document.getElementById("srvA").value = "68.5";
+      document.getElementById("retA").value = "37.0";
+
+      document.getElementById("nameB").value = "F. Tiafoe";
+      document.getElementById("oddB").value = "1.90";
+      document.getElementById("eloGlobalB").value = "1890";
+      document.getElementById("eloSurfB").value = "1895";
+      document.getElementById("srvB").value = "64.0";
+      document.getElementById("retB").value = "36.5";
+      recalcAll();
+    }
+
+    function computeMatch() {
+      const oddA = Math.max(1.01, parseFloat(document.getElementById("oddA").value) || 1.8);
+      const eloGA = parseFloat(document.getElementById("eloGlobalA").value) || 1800;
+      const eloGB = parseFloat(document.getElementById("eloGlobalB").value) || 1800;
+      const eloSA = parseFloat(document.getElementById("eloSurfA").value) || eloGA;
+      const eloSB = parseFloat(document.getElementById("eloSurfB").value) || eloGB;
+
+      const srvA = parseFloat(document.getElementById("srvA").value) || 64;
+      const retA = parseFloat(document.getElementById("retA").value) || 38;
+      const srvB = parseFloat(document.getElementById("srvB").value) || 64;
+      const retB = parseFloat(document.getElementById("retB").value) || 38;
+
+      // 1. Elo composite (65% surface, 35% global)
+      const compEloA = 0.65 * eloSA + 0.35 * eloGA;
+      const compEloB = 0.65 * eloSB + 0.35 * eloGB;
+      const probElo = 1 / (1 + Math.pow(10, -(compEloA - compEloB) / 400));
+
+      // 2. Indice Service + Retour (Barnett-Clarke simplifié)
+      const domA = srvA + retA;
+      const domB = srvB + retB;
+      const probDom = 1 / (1 + Math.pow(10, -(domA - domB) / 14));
+
+      // Pondération finale : 60% Elo composite + 40% Dominance Service/Retour
+      let probA = 0.60 * probElo + 0.40 * probDom;
+      probA = Math.min(0.92, Math.max(0.08, probA));
+
+      const fairOddA = 1 / probA;
+      const impProbA = 1 / oddA;
+      const evA = (probA * oddA) - 1; // en décimal (ex: 0.06 = +6%)
+
+      return { probA, fairOddA, impProbA, evA, oddA };
+    }
+
+    function computeStake(calc) {
+      const mode = document.getElementById("stakingMode").value;
+      const unit = Math.max(1, parseFloat(document.getElementById("baseUnit").value) || 10);
+      const maxPct = Math.max(0.5, parseFloat(document.getElementById("maxBankrollPct").value) || 6) / 100;
+      const maxSteps = Math.max(1, parseInt(document.getElementById("maxLossSteps").value, 10) || 4);
+
+      if (calc.evA < 0.02 || state.bankroll <= 0) {
+        return { stake: 0, note: calc.evA < 0.02 ? "EV < +2.0% : pas de mise engagée." : "Bankroll épuisée." };
+      }
+
+      const capByBankroll = state.bankroll * maxPct;
+      let rawStake = 0;
+      let note = "";
+
+      if (mode === "kelly") {
+        // Quart de Kelly : 0.25 * ((p * odd - 1) / (odd - 1))
+        const fullKelly = ((calc.probA * calc.oddA) - 1) / (calc.oddA - 1);
+        const quarterKelly = Math.max(0, fullKelly * 0.25);
+        rawStake = state.bankroll * quarterKelly;
+        note = `Kelly 1/4 (${(quarterKelly * 100).toFixed(2)}% bankroll)`;
+      } else {
+        // Montante sécurisée : récupère pertes cumulées + 1 unité si pas au stop-loss
+        if (state.ladderSteps >= maxSteps) {
+          return { stake: 0, note: `Stop-loss atteint (${maxSteps} paliers). Réinitialisez la montante ou passez en proportionnel.` };
+        }
+        const targetRecovery = state.ladderLossSum + unit;
+        rawStake = targetRecovery / (calc.oddA - 1);
+        note = `Montante palier ${state.ladderSteps + 1}/${maxSteps} (objectif +${targetRecovery.toFixed(2)} €)`;
+      }
+
+      const finalStake = Math.min(state.bankroll, capByBankroll, rawStake);
+      return { stake: Math.max(0, Number(finalStake.toFixed(2))), note };
+    }
+
+    function recalcAll() {
+      const calc = computeMatch();
+      const stakeInfo = computeStake(calc);
+
+      document.getElementById("kpiBankroll").textContent = state.bankroll.toFixed(2) + " €";
+      document.getElementById("kpiStakeA").textContent = stakeInfo.stake.toFixed(2) + " €";
+      document.getElementById("kpiLadder").textContent = `Palier ${state.ladderSteps} (${state.ladderLossSum.toFixed(2)} €)`;
+
+      const net = state.bankroll - state.startBankroll;
+      const netEl = document.getElementById("kpiNet");
+      netEl.textContent = (net >= 0 ? "+" : "") + net.toFixed(2) + " €";
+      netEl.style.color = net >= 0 ? "var(--green)" : "var(--red)";
+
+      document.getElementById("outProbA").textContent = (calc.probA * 100).toFixed(1) + " %";
+      document.getElementById("outFairOddA").textContent = calc.fairOddA.toFixed(2);
+      const evPct = calc.evA * 100;
+      const evEl = document.getElementById("outEvA");
+      evEl.textContent = (evPct >= 0 ? "+" : "") + evPct.toFixed(1) + " %";
+      evEl.style.color = evPct >= 2 ? "var(--green)" : (evPct >= 0 ? "var(--gold)" : "var(--red)");
+      document.getElementById("outImpProbA").textContent = (calc.impProbA * 100).toFixed(1) + " %";
+
+      const vBox = document.getElementById("verdictBox");
+      const vTitle = document.getElementById("verdictTitle");
+      const vDesc = document.getElementById("verdictDesc");
+      const nameA = document.getElementById("nameA").value || "Joueur A";
+
+      if (evPct >= 2) {
+        vBox.className = "verdict value";
+        vTitle.style.color = "#4ade80";
+        vTitle.textContent = `★ VALUE BET DÉTECTÉ SUR ${nameA.toUpperCase()} (${evPct >= 0 ? "+" : ""}${evPct.toFixed(1)}% EV)`;
+        vDesc.textContent = `Cote proposée ${calc.oddA.toFixed(2)} supérieure à la cote juste ${calc.fairOddA.toFixed(2)}. Mise suggérée : ${stakeInfo.stake.toFixed(2)} € — ${stakeInfo.note}.`;
+      } else {
+        vBox.className = "verdict novalue";
+        vTitle.style.color = "#f87171";
+        vTitle.textContent = `✖ PAS DE VALUE BET SUR ${nameA.toUpperCase()} (${evPct >= 0 ? "+" : ""}${evPct.toFixed(1)}% EV)`;
+        vDesc.textContent = `La cote ${calc.oddA.toFixed(2)} est inférieure ou trop proche de la cote juste ${calc.fairOddA.toFixed(2)}. Conseil : passer ou attendre une meilleure cote.`;
+      }
+
+      renderHistory();
+    }
+
+    function recordBet(outcome) {
+      const calc = computeMatch();
+      const stakeInfo = computeStake(calc);
+      const stake = stakeInfo.stake;
+      if (stake <= 0) {
+        alert("Mise à 0 € : vérifiez qu'il y a un Value Bet (+2% EV minimum) et que la montante n'est pas au stop-loss.");
+        return;
+      }
+
+      const nameA = document.getElementById("nameA").value || "Joueur A";
+      const nameB = document.getElementById("nameB").value || "Joueur B";
+      const surf = document.getElementById("surface").selectedOptions[0].text;
+      const mode = document.getElementById("stakingMode").value;
+      const maxSteps = Math.max(1, parseInt(document.getElementById("maxLossSteps").value, 10) || 4);
+
+      let pnl = 0;
+      if (outcome === "WIN") {
+        pnl = stake * (calc.oddA - 1);
+        state.bankroll += pnl;
+        if (mode === "ladder") {
+          state.ladderLossSum = Math.max(0, state.ladderLossSum - pnl);
+          if (state.ladderLossSum === 0) state.ladderSteps = 0;
+          else state.ladderSteps = Math.max(0, state.ladderSteps - 1);
+        }
+      } else {
+        pnl = -stake;
+        state.bankroll += pnl;
+        if (mode === "ladder") {
+          state.ladderLossSum += stake;
+          state.ladderSteps = Math.min(maxSteps, state.ladderSteps + 1);
+        }
+      }
+
+      state.bankroll = Number(Math.max(0, state.bankroll).toFixed(2));
+      state.history.unshift({
+        match: `${nameA} vs ${nameB}`,
+        surf,
+        odd: calc.oddA.toFixed(2),
+        ev: ((calc.evA >= 0 ? "+" : "") + (calc.evA * 100).toFixed(1) + "%"),
+        stake: stake.toFixed(2) + " €",
+        outcome,
+        pnl: Number(pnl.toFixed(2))
+      });
+
+      saveState();
+      recalcAll();
+    }
+
+    function renderHistory() {
+      const body = document.getElementById("logBody");
+      if (!state.history.length) {
+        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucun pari enregistré pour le moment.</td></tr>`;
+        return;
+      }
+      body.innerHTML = state.history.map(item => `
+        <tr>
+          <td><strong>${item.match}</strong></td>
+          <td>${item.surf}</td>
+          <td>${item.odd}</td>
+          <td>${item.ev}</td>
+          <td>${item.stake}</td>
+          <td class="${item.outcome === "WIN" ? "win-txt" : "loss-txt"}">${item.outcome === "WIN" ? "GAGNÉ" : "PERDU"}</td>
+          <td class="${item.pnl >= 0 ? "win-txt" : "loss-txt"}">${item.pnl >= 0 ? "+" : ""}${item.pnl.toFixed(2)} €</td>
+        </tr>
+      `).join("");
+    }
+
+    loadState();
+    recalcAll();
+  </script>
+</body>
+</html>
