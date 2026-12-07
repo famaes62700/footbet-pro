@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TennisBet Algo — Calendrier, Live, Elo Surface & Gestion de Mise</title>
+  <title>TennisBet Algo — Pick Joueur, Cotes & Simulation Gains</title>
   <style>
     :root {
       --bg: #07090e;
@@ -198,9 +198,9 @@
       border-color: var(--green);
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(163, 230, 53, 0.08));
     }
-    .verdict.novalue {
-      border-color: rgba(239, 68, 68, 0.5);
-      background: rgba(239, 68, 68, 0.08);
+    .verdict.soft {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(56, 189, 248, 0.08));
     }
     .verdict-title {
       font-size: 19px;
@@ -291,7 +291,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>🎾 TENNISBET ALGO</span>
-        <span class="badge">Calendrier + Live + Elo Surface</span>
+        <span class="badge">Pick Joueur + Cotes + Simulation</span>
       </div>
 
       <div class="date-bar">
@@ -328,19 +328,19 @@
       <div id="liveMatchesList" class="grid-2"></div>
     </div>
 
-    <!-- KPI BANKROLL & MONTANTE -->
+    <!-- KPI BANKROLL & SIMULATION -->
     <div class="grid-4">
       <div class="kpi">
         <div class="kpi-label">Bankroll actuelle</div>
         <div class="kpi-val" style="color:var(--green);" id="kpiBankroll">500.00 €</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Mise conseillée Joueur A</div>
-        <div class="kpi-val" style="color:var(--lime);" id="kpiStakeA">0.00 €</div>
+        <div class="kpi-label">Mise suggérée (Pick Algo)</div>
+        <div class="kpi-val" style="color:var(--lime);" id="kpiStakePick">0.00 €</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Palier Montante / Pertes</div>
-        <div class="kpi-val" style="color:var(--gold);" id="kpiLadder">Palier 0 (0.00 €)</div>
+        <div class="kpi-label">Gain Net Potentiel (si gagné)</div>
+        <div class="kpi-val" style="color:var(--gold);" id="kpiPotentialProfit">+0.00 €</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Bilan Net Global</div>
@@ -351,8 +351,14 @@
     <!-- PARAMÈTRES DE GESTION DE MISE -->
     <div class="card">
       <div class="card-title">
-        <span>⚙️ Stratégie de Mise &amp; Garde-Fous</span>
-        <span style="font-size:12px;color:var(--muted);">Seuil Value Bet minimum : +2.0 % d'EV</span>
+        <span>⚙️ Réglage du Pick &amp; Gestion de Mise</span>
+        <label class="field" style="flex-direction:row;align-items:center;gap:6px;width:auto;">
+          Fréquence de jeu :
+          <select id="pickMode" style="width:auto;" onchange="recalcAll()">
+            <option value="always_pick" selected>Toujours dégager un joueur (Value ou Prudent)</option>
+            <option value="value_only">Uniquement Value Bet strict (EV ≥ +2 %)</option>
+          </select>
+        </label>
       </div>
       <div class="grid-4">
         <label class="field">
@@ -364,7 +370,7 @@
         </label>
         <label class="field">
           Mise de base / Unité (€)
-          <input type="number" id="baseUnit" value="10" min="1" step="1" oninput="recalcAll()" />
+          <input type="number" id="baseUnit" value="15" min="1" step="1" oninput="recalcAll()" />
         </label>
         <label class="field">
           Plafond max par pari (% bankroll)
@@ -380,8 +386,9 @@
     <!-- ANALYSEUR DE MATCH TENNIS -->
     <div class="card">
       <div class="card-title">
-        <span>📊 Analyse du Match (Elo Surface + Dominance Service/Retour)</span>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span>📊 Match, Cotes &amp; Algorithme de Sélection</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button class="btn" style="padding:6px 11px;font-size:12px;" onclick="estimateMarketOdds()">🎲 Cotes estimées (Elo)</button>
           <button class="btn" style="padding:6px 11px;font-size:12px;" onclick="loadSampleMatch()">⚡ Exemple Match</button>
           <label class="field" style="flex-direction:row;align-items:center;gap:6px;width:auto;">
             Surface :
@@ -396,14 +403,14 @@
 
       <div class="grid-2">
         <div class="player-box">
-          <div class="player-header">JOUEUR A (Cible)</div>
+          <div class="player-header">JOUEUR A</div>
           <div class="grid-2">
             <label class="field">
               Nom du Joueur A
               <input type="text" id="nameA" value="J. Sinner" oninput="recalcAll()" />
             </label>
             <label class="field">
-              Cote Bookmaker A
+              Cote Joueur A
               <input type="number" id="oddA" value="1.85" min="1.05" step="0.01" oninput="recalcAll()" />
             </label>
             <label class="field">
@@ -426,14 +433,14 @@
         </div>
 
         <div class="player-box b">
-          <div class="player-header">JOUEUR B (Adversaire)</div>
+          <div class="player-header">JOUEUR B</div>
           <div class="grid-2">
             <label class="field">
               Nom du Joueur B
               <input type="text" id="nameB" value="C. Alcaraz" oninput="recalcAll()" />
             </label>
             <label class="field">
-              Cote Bookmaker B
+              Cote Joueur B
               <input type="number" id="oddB" value="1.95" min="1.05" step="0.01" oninput="recalcAll()" />
             </label>
             <label class="field">
@@ -458,20 +465,20 @@
 
       <div class="grid-4" style="margin-top:14px;">
         <div class="kpi">
-          <div class="kpi-label">Probabilité Modèle Joueur A</div>
-          <div class="kpi-val" style="color:var(--blue);" id="outProbA">—</div>
+          <div class="kpi-label">Joueur Dégagé par l'Algo</div>
+          <div class="kpi-val" style="color:var(--lime);font-size:17px;" id="outPickedPlayer">—</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Cote Juste Modèle A</div>
-          <div class="kpi-val" id="outFairOddA">—</div>
+          <div class="kpi-label">Proba Modèle / Cote retenue</div>
+          <div class="kpi-val" style="color:var(--blue);font-size:17px;" id="outProbOdd">—</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Espérance de Gain (EV A)</div>
-          <div class="kpi-val" id="outEvA">—</div>
+          <div class="kpi-label">EV du Joueur Dégagé</div>
+          <div class="kpi-val" id="outEvPick">—</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Probabilité implicite Cote A</div>
-          <div class="kpi-val" style="color:var(--muted);" id="outImpProbA">—</div>
+          <div class="kpi-label">Retour Total Simulé (Mise + Gain)</div>
+          <div class="kpi-val" style="color:var(--green);" id="outTotalReturn">0.00 €</div>
         </div>
       </div>
 
@@ -481,15 +488,15 @@
       </div>
 
       <div class="btn-row">
-        <button class="btn success" onclick="recordBet('WIN')">✅ Valider Pari GAGNÉ sur Joueur A</button>
-        <button class="btn danger" onclick="recordBet('LOSS')">❌ Valider Pari PERDU sur Joueur A</button>
+        <button class="btn success" onclick="recordBet('WIN')">✅ Simuler Pari GAGNÉ (Joueur Dégagé)</button>
+        <button class="btn danger" onclick="recordBet('LOSS')">❌ Simuler Pari PERDU (Joueur Dégagé)</button>
       </div>
     </div>
 
-    <!-- JOURNAL DE SUIVI -->
+    <!-- JOURNAL DE SIMULATION -->
     <div class="card">
       <div class="card-title">
-        <span>📒 Journal des Paris &amp; Évolution</span>
+        <span>📒 Journal de Simulation &amp; Gains</span>
         <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="clearHistory()">Vider journal</button>
       </div>
       <div style="overflow-x:auto;">
@@ -497,16 +504,16 @@
           <thead>
             <tr>
               <th>Match</th>
-              <th>Surface</th>
+              <th>Pick</th>
               <th>Cote</th>
               <th>EV</th>
               <th>Mise</th>
               <th>Résultat</th>
-              <th>Net</th>
+              <th>Gain / Perte</th>
             </tr>
           </thead>
           <tbody id="logBody">
-            <tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucun pari enregistré pour le moment.</td></tr>
+            <tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucune simulation enregistrée pour le moment.</td></tr>
           </tbody>
         </table>
       </div>
@@ -521,7 +528,7 @@
   </a>
 
   <script>
-    const STORAGE_KEY = "tennisbet_algo_state_v1";
+    const STORAGE_KEY = "tennisbet_algo_sim_v2";
     let state = {
       bankroll: 500,
       startBankroll: 500,
@@ -572,79 +579,46 @@
       }
     }
 
-    function setTodayDate() {
-      selectedDateStr = formatYMD(new Date());
-      renderDateControls();
-      fetchTennisLive();
-    }
-
-    function shiftSelectedDate(deltaDays) {
-      const dt = parseYMD(selectedDateStr);
-      dt.setDate(dt.getDate() + deltaDays);
-      selectedDateStr = formatYMD(dt);
-      renderDateControls();
-      fetchTennisLive();
-    }
-
-    function onDatePickerChange() {
-      const val = document.getElementById("matchDatePicker").value;
-      if (val) {
-        selectedDateStr = val;
-        renderDateControls();
-        fetchTennisLive();
-      }
-    }
+    function setTodayDate() { selectedDateStr = formatYMD(new Date()); renderDateControls(); fetchTennisLive(); }
+    function shiftSelectedDate(d) { const dt = parseYMD(selectedDateStr); dt.setDate(dt.getDate() + d); selectedDateStr = formatYMD(dt); renderDateControls(); fetchTennisLive(); }
+    function onDatePickerChange() { const v = document.getElementById("matchDatePicker").value; if (v) { selectedDateStr = v; renderDateControls(); fetchTennisLive(); } }
 
     function setLiveFilter(flt) {
       liveFilter = flt;
       ["all", "live", "pre", "post"].forEach(k => {
-        const id = "flt" + k.charAt(0).toUpperCase() + k.slice(1);
-        document.getElementById(id).classList.toggle("active-filter", k === flt);
+        document.getElementById("flt" + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle("active-filter", k === flt);
       });
       renderLiveMatches();
     }
 
     function collectCompetitionsDeep(node, acc) {
       if (!node || typeof node !== "object") return;
-      if (Array.isArray(node.competitions)) {
-        acc.push(...node.competitions);
-      }
-      if (Array.isArray(node.groupings)) {
-        node.groupings.forEach(g => collectCompetitionsDeep(g, acc));
-      }
-      if (Array.isArray(node.events)) {
-        node.events.forEach(e => collectCompetitionsDeep(e, acc));
-      }
+      if (Array.isArray(node.competitions)) acc.push(...node.competitions);
+      if (Array.isArray(node.groupings)) node.groupings.forEach(g => collectCompetitionsDeep(g, acc));
+      if (Array.isArray(node.events)) node.events.forEach(e => collectCompetitionsDeep(e, acc));
     }
 
     function parseEspnTennisEvents(data, tourLabel) {
       const out = [];
       const events = Array.isArray(data?.events) ? data.events : [];
-
       events.forEach(ev => {
         const tourName = ev.name || ev.league?.name || tourLabel;
         const comps = [];
         collectCompetitionsDeep(ev, comps);
-
         comps.forEach((comp, idx) => {
           const competitors = comp.competitors || [];
           if (competitors.length < 2) return;
-
           const pA = competitors[0]?.athlete?.displayName || competitors[0]?.roster?.displayName || competitors[0]?.team?.displayName || "Joueur A";
           const pB = competitors[1]?.athlete?.displayName || competitors[1]?.roster?.displayName || competitors[1]?.team?.displayName || "Joueur B";
           if (!pA || !pB || pA === "TBD" || pB === "TBD") return;
 
           const setsA = (competitors[0]?.linescores || []).map(s => s.value).filter(v => v !== undefined);
           const setsB = (competitors[1]?.linescores || []).map(s => s.value).filter(v => v !== undefined);
-          const scoreText = setsA.length
-            ? setsA.map((v, i) => `${v}-${setsB[i] ?? ""}`).join(" ")
-            : "";
+          const scoreText = setsA.length ? setsA.map((v, i) => `${v}-${setsB[i] ?? ""}`).join(" ") : "";
 
           const stType = comp.status?.type?.state || ev.status?.type?.state || "pre";
           const stDetail = comp.status?.type?.shortDetail || comp.status?.type?.detail || "";
-          const startTime = (comp.date || ev.date)
-            ? new Date(comp.date || ev.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
-            : "";
+          const startTime = (comp.date || ev.date) ? new Date(comp.date || ev.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "";
 
           out.push({
             id: comp.id || `${ev.id || tourLabel}-${idx}`,
@@ -657,14 +631,13 @@
           });
         });
       });
-
       return out;
     }
 
     async function fetchTennisLive() {
       const metaEl = document.getElementById("liveFeedMeta");
       const yyyymmdd = selectedDateStr.replace(/-/g, "");
-      metaEl.textContent = `Recherche des matchs ATP & WTA pour le ${selectedDateStr.split("-").reverse().join("/")}...`;
+      metaEl.textContent = `Chargement des matchs ATP & WTA pour le ${selectedDateStr.split("-").reverse().join("/")}...`;
 
       const endpoints = [
         { url: `https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard?dates=${yyyymmdd}`, label: "ATP" },
@@ -674,20 +647,14 @@
       for (const ep of endpoints) {
         try {
           const resp = await fetch(ep.url);
-          if (resp.ok) {
-            const json = await resp.json();
-            collected.push(...parseEspnTennisEvents(json, ep.label));
-          }
+          if (resp.ok) collected.push(...parseEspnTennisEvents(await resp.json(), ep.label));
         } catch (e) {}
       }
 
-      if (collected.length > 0) {
-        liveMatches = collected;
-        metaEl.textContent = `${collected.length} match(s) trouvé(s) pour le ${selectedDateStr.split("-").reverse().join("/")} — Cliquez sur « Analyser » pour charger un duel.`;
-      } else {
-        liveMatches = [];
-        metaEl.textContent = `Aucun match couvert par ce flux ESPN pour le ${selectedDateStr.split("-").reverse().join("/")}.`;
-      }
+      liveMatches = collected;
+      metaEl.textContent = collected.length
+        ? `${collected.length} match(s) trouvé(s) — Cliquez sur « Analyser » pour charger un duel.`
+        : `Aucun match ATP/WTA sur le flux ESPN pour cette date (vous pouvez saisir un match ou cliquer sur « Exemple Match »).`;
       renderLiveMatches();
     }
 
@@ -695,7 +662,7 @@
       const listEl = document.getElementById("liveMatchesList");
       const filtered = liveMatches.filter(m => liveFilter === "all" || m.state === liveFilter);
       if (!filtered.length) {
-        listEl.innerHTML = `<div style="color:var(--muted);font-size:13px;">Aucun match à afficher sur cette date / ce filtre.</div>`;
+        listEl.innerHTML = `<div style="color:var(--muted);font-size:13px;">Aucun match dans cette vue.</div>`;
         return;
       }
       listEl.innerHTML = filtered.slice(0, 24).map(m => {
@@ -720,54 +687,39 @@
     function selectLiveMatch(pA, pB) {
       document.getElementById("nameA").value = pA;
       document.getElementById("nameB").value = pB;
-      recalcAll();
+      estimateMarketOdds();
       document.getElementById("nameA").scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) state = Object.assign(state, JSON.parse(raw));
-      } catch (e) {}
-    }
-
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    }
-
-    function resetBankroll() {
-      state = { bankroll: 500, startBankroll: 500, ladderLossSum: 0, ladderSteps: 0, history: [] };
-      saveState();
-      recalcAll();
-    }
-
-    function clearHistory() {
-      state.history = [];
-      state.ladderLossSum = 0;
-      state.ladderSteps = 0;
-      saveState();
+    function estimateMarketOdds() {
+      const { probA } = computeBaseProbs();
+      const probB = 1 - probA;
+      // Cote marché simulée avec marge opérateur ~6% (TRJ ~94%)
+      const oddA = Math.max(1.12, Number((0.94 / probA).toFixed(2)));
+      const oddB = Math.max(1.12, Number((0.94 / probB).toFixed(2)));
+      document.getElementById("oddA").value = oddA.toFixed(2);
+      document.getElementById("oddB").value = oddB.toFixed(2);
       recalcAll();
     }
 
     function loadSampleMatch() {
       document.getElementById("nameA").value = "T. Fritz";
-      document.getElementById("oddA").value = "1.92";
-      document.getElementById("eloGlobalA").value = "1945";
-      document.getElementById("eloSurfA").value = "1970";
-      document.getElementById("srvA").value = "68.5";
-      document.getElementById("retA").value = "37.0";
+      document.getElementById("oddA").value = "1.78";
+      document.getElementById("eloGlobalA").value = "1955";
+      document.getElementById("eloSurfA").value = "1985";
+      document.getElementById("srvA").value = "69.0";
+      document.getElementById("retA").value = "37.5";
 
       document.getElementById("nameB").value = "F. Tiafoe";
-      document.getElementById("oddB").value = "1.90";
-      document.getElementById("eloGlobalB").value = "1890";
-      document.getElementById("eloSurfB").value = "1895";
+      document.getElementById("oddB").value = "2.10";
+      document.getElementById("eloGlobalB").value = "1885";
+      document.getElementById("eloSurfB").value = "1890";
       document.getElementById("srvB").value = "64.0";
       document.getElementById("retB").value = "36.5";
       recalcAll();
     }
 
-    function computeMatch() {
-      const oddA = Math.max(1.01, parseFloat(document.getElementById("oddA").value) || 1.8);
+    function computeBaseProbs() {
       const eloGA = parseFloat(document.getElementById("eloGlobalA").value) || 1800;
       const eloGB = parseFloat(document.getElementById("eloGlobalB").value) || 1800;
       const eloSA = parseFloat(document.getElementById("eloSurfA").value) || eloGA;
@@ -786,129 +738,162 @@
       const domB = srvB + retB;
       const probDom = 1 / (1 + Math.pow(10, -(domA - domB) / 14));
 
-      let probA = 0.60 * probElo + 0.40 * probDom;
-      probA = Math.min(0.92, Math.max(0.08, probA));
-
-      const fairOddA = 1 / probA;
-      const impProbA = 1 / oddA;
-      const evA = (probA * oddA) - 1;
-
-      return { probA, fairOddA, impProbA, evA, oddA };
+      const probA = Math.min(0.90, Math.max(0.10, 0.60 * probElo + 0.40 * probDom));
+      return { probA, probB: 1 - probA };
     }
 
-    function computeStake(calc) {
+    function computePickDecision() {
+      const nameA = document.getElementById("nameA").value || "Joueur A";
+      const nameB = document.getElementById("nameB").value || "Joueur B";
+      const oddA = Math.max(1.05, parseFloat(document.getElementById("oddA").value) || 1.85);
+      const oddB = Math.max(1.05, parseFloat(document.getElementById("oddB").value) || 1.95);
+      const pickMode = document.getElementById("pickMode").value;
+
+      const { probA, probB } = computeBaseProbs();
+      const evA = (probA * oddA) - 1;
+      const evB = (probB * oddB) - 1;
+
+      const candA = { name: nameA, side: "A", prob: probA, odd: oddA, ev: evA };
+      const candB = { name: nameB, side: "B", prob: probB, odd: oddB, ev: evB };
+
+      // Choix prioritaire : meilleur EV positif >= +2%, sinon joueur à plus forte probabilité si mode "always_pick"
+      let chosen = null;
+      let isStrictValue = false;
+
+      if (evA >= 0.02 && evA >= evB) {
+        chosen = candA;
+        isStrictValue = true;
+      } else if (evB >= 0.02 && evB > evA) {
+        chosen = candB;
+        isStrictValue = true;
+      } else if (pickMode === "always_pick") {
+        chosen = probA >= probB ? candA : candB;
+        isStrictValue = false;
+      }
+
+      if (!chosen) {
+        return { chosen: null, isStrictValue: false, stake: 0, profit: 0, totalReturn: 0 };
+      }
+
       const mode = document.getElementById("stakingMode").value;
-      const unit = Math.max(1, parseFloat(document.getElementById("baseUnit").value) || 10);
+      const unit = Math.max(1, parseFloat(document.getElementById("baseUnit").value) || 15);
       const maxPct = Math.max(0.5, parseFloat(document.getElementById("maxBankrollPct").value) || 6) / 100;
       const maxSteps = Math.max(1, parseInt(document.getElementById("maxLossSteps").value, 10) || 4);
 
-      if (calc.evA < 0.02 || state.bankroll <= 0) {
-        return { stake: 0, note: calc.evA < 0.02 ? "EV < +2.0% : pas de mise engagée." : "Bankroll épuisée." };
-      }
-
-      const capByBankroll = state.bankroll * maxPct;
       let rawStake = 0;
       let note = "";
 
-      if (mode === "kelly") {
-        const fullKelly = ((calc.probA * calc.oddA) - 1) / (calc.oddA - 1);
-        const quarterKelly = Math.max(0, fullKelly * 0.25);
-        rawStake = state.bankroll * quarterKelly;
-        note = `Kelly 1/4 (${(quarterKelly * 100).toFixed(2)}% bankroll)`;
-      } else {
-        if (state.ladderSteps >= maxSteps) {
-          return { stake: 0, note: `Stop-loss atteint (${maxSteps} paliers).` };
+      if (isStrictValue) {
+        if (mode === "kelly") {
+          const fullKelly = ((chosen.prob * chosen.odd) - 1) / (chosen.odd - 1);
+          rawStake = state.bankroll * Math.max(0.01, fullKelly * 0.25);
+          note = "Kelly 1/4 (Value Bet)";
+        } else {
+          if (state.ladderSteps >= maxSteps) {
+            return { chosen, isStrictValue, stake: 0, profit: 0, totalReturn: 0, note: "Stop-loss montante atteint." };
+          }
+          rawStake = (state.ladderLossSum + unit) / (chosen.odd - 1);
+          note = `Montante palier ${state.ladderSteps + 1}/${maxSteps}`;
         }
-        const targetRecovery = state.ladderLossSum + unit;
-        rawStake = targetRecovery / (calc.oddA - 1);
-        note = `Montante palier ${state.ladderSteps + 1}/${maxSteps} (objectif +${targetRecovery.toFixed(2)} €)`;
+      } else {
+        // Pick prudent : mise fixe réduite (0.5x unité) pour jouer/simuler sans exposer fortement la bankroll
+        rawStake = unit * 0.5;
+        note = "Pick prudent (mise 0.5 unité)";
       }
 
-      const finalStake = Math.min(state.bankroll, capByBankroll, rawStake);
-      return { stake: Math.max(0, Number(finalStake.toFixed(2))), note };
+      const stake = state.bankroll > 0
+        ? Math.min(state.bankroll, state.bankroll * maxPct, Number(rawStake.toFixed(2)))
+        : 0;
+      const finalStake = Math.max(0, Number(stake.toFixed(2)));
+      const profit = Number((finalStake * (chosen.odd - 1)).toFixed(2));
+      const totalReturn = Number((finalStake + profit).toFixed(2));
+
+      return { chosen, isStrictValue, stake: finalStake, profit, totalReturn, note };
     }
 
     function recalcAll() {
-      const calc = computeMatch();
-      const stakeInfo = computeStake(calc);
+      const dec = computePickDecision();
 
       document.getElementById("kpiBankroll").textContent = state.bankroll.toFixed(2) + " €";
-      document.getElementById("kpiStakeA").textContent = stakeInfo.stake.toFixed(2) + " €";
-      document.getElementById("kpiLadder").textContent = `Palier ${state.ladderSteps} (${state.ladderLossSum.toFixed(2)} €)`;
+      document.getElementById("kpiStakePick").textContent = dec.stake.toFixed(2) + " €";
+      document.getElementById("kpiPotentialProfit").textContent = "+" + dec.profit.toFixed(2) + " €";
 
       const net = state.bankroll - state.startBankroll;
       const netEl = document.getElementById("kpiNet");
       netEl.textContent = (net >= 0 ? "+" : "") + net.toFixed(2) + " €";
       netEl.style.color = net >= 0 ? "var(--green)" : "var(--red)";
 
-      document.getElementById("outProbA").textContent = (calc.probA * 100).toFixed(1) + " %";
-      document.getElementById("outFairOddA").textContent = calc.fairOddA.toFixed(2);
-      const evPct = calc.evA * 100;
-      const evEl = document.getElementById("outEvA");
-      evEl.textContent = (evPct >= 0 ? "+" : "") + evPct.toFixed(1) + " %";
-      evEl.style.color = evPct >= 2 ? "var(--green)" : (evPct >= 0 ? "var(--gold)" : "var(--red)");
-      document.getElementById("outImpProbA").textContent = (calc.impProbA * 100).toFixed(1) + " %";
-
       const vBox = document.getElementById("verdictBox");
       const vTitle = document.getElementById("verdictTitle");
       const vDesc = document.getElementById("verdictDesc");
-      const nameA = document.getElementById("nameA").value || "Joueur A";
 
-      if (evPct >= 2) {
-        vBox.className = "verdict value";
-        vTitle.style.color = "#4ade80";
-        vTitle.textContent = `★ VALUE BET DÉTECTÉ SUR ${nameA.toUpperCase()} (${evPct >= 0 ? "+" : ""}${evPct.toFixed(1)}% EV)`;
-        vDesc.textContent = `Cote proposée ${calc.oddA.toFixed(2)} supérieure à la cote juste ${calc.fairOddA.toFixed(2)}. Mise suggérée : ${stakeInfo.stake.toFixed(2)} € — ${stakeInfo.note}.`;
+      if (!dec.chosen) {
+        document.getElementById("outPickedPlayer").textContent = "Aucun";
+        document.getElementById("outProbOdd").textContent = "—";
+        document.getElementById("outEvPick").textContent = "—";
+        document.getElementById("outTotalReturn").textContent = "0.00 €";
+        vBox.className = "verdict";
+        vTitle.style.color = "var(--muted)";
+        vTitle.textContent = "Aucun pari (mode Value Bet strict)";
+        vDesc.textContent = "Passez sur « Toujours dégager un joueur » pour obtenir un pick sur ce match.";
       } else {
-        vBox.className = "verdict novalue";
-        vTitle.style.color = "#f87171";
-        vTitle.textContent = `✖ PAS DE VALUE BET SUR ${nameA.toUpperCase()} (${evPct >= 0 ? "+" : ""}${evPct.toFixed(1)}% EV)`;
-        vDesc.textContent = `La cote ${calc.oddA.toFixed(2)} est inférieure ou trop proche de la cote juste ${calc.fairOddA.toFixed(2)}. Conseil : passer ou attendre une meilleure cote.`;
+        const evPct = dec.chosen.ev * 100;
+        document.getElementById("outPickedPlayer").textContent = dec.chosen.name;
+        document.getElementById("outProbOdd").textContent = `${(dec.chosen.prob * 100).toFixed(1)}% @ ${dec.chosen.odd.toFixed(2)}`;
+        const evEl = document.getElementById("outEvPick");
+        evEl.textContent = (evPct >= 0 ? "+" : "") + evPct.toFixed(1) + "%";
+        evEl.style.color = evPct >= 2 ? "var(--green)" : "var(--gold)";
+        document.getElementById("outTotalReturn").textContent = dec.totalReturn.toFixed(2) + " €";
+
+        vBox.className = dec.isStrictValue ? "verdict value" : "verdict soft";
+        vTitle.style.color = dec.isStrictValue ? "#4ade80" : "#fbbf24";
+        vTitle.textContent = dec.isStrictValue
+          ? `★ VALUE PICK : ${dec.chosen.name.toUpperCase()} @ ${dec.chosen.odd.toFixed(2)} (EV ${evPct >= 0 ? "+" : ""}${evPct.toFixed(1)}%)`
+          : `◆ PICK PRUDENT : ${dec.chosen.name.toUpperCase()} @ ${dec.chosen.odd.toFixed(2)} (EV ${evPct >= 0 ? "+" : ""}${evPct.toFixed(1)}%)`;
+        vDesc.textContent = `Mise : ${dec.stake.toFixed(2)} € (${dec.note}) → Gain net simulé : +${dec.profit.toFixed(2)} € (Retour total : ${dec.totalReturn.toFixed(2)} €).`;
       }
 
       renderHistory();
     }
 
     function recordBet(outcome) {
-      const calc = computeMatch();
-      const stakeInfo = computeStake(calc);
-      const stake = stakeInfo.stake;
-      if (stake <= 0) {
-        alert("Mise à 0 € : vérifiez qu'il y a un Value Bet (+2% EV minimum) et que la montante n'est pas au stop-loss.");
+      const dec = computePickDecision();
+      if (!dec.chosen || dec.stake <= 0) {
+        alert("Aucune mise active sur ce match.");
         return;
       }
 
       const nameA = document.getElementById("nameA").value || "Joueur A";
       const nameB = document.getElementById("nameB").value || "Joueur B";
-      const surf = document.getElementById("surface").selectedOptions[0].text;
       const mode = document.getElementById("stakingMode").value;
       const maxSteps = Math.max(1, parseInt(document.getElementById("maxLossSteps").value, 10) || 4);
 
       let pnl = 0;
       if (outcome === "WIN") {
-        pnl = stake * (calc.oddA - 1);
+        pnl = dec.profit;
         state.bankroll += pnl;
-        if (mode === "ladder") {
+        if (mode === "ladder" && dec.isStrictValue) {
           state.ladderLossSum = Math.max(0, state.ladderLossSum - pnl);
           if (state.ladderLossSum === 0) state.ladderSteps = 0;
           else state.ladderSteps = Math.max(0, state.ladderSteps - 1);
         }
       } else {
-        pnl = -stake;
+        pnl = -dec.stake;
         state.bankroll += pnl;
-        if (mode === "ladder") {
-          state.ladderLossSum += stake;
+        if (mode === "ladder" && dec.isStrictValue) {
+          state.ladderLossSum += dec.stake;
           state.ladderSteps = Math.min(maxSteps, state.ladderSteps + 1);
         }
       }
 
       state.bankroll = Number(Math.max(0, state.bankroll).toFixed(2));
+      const evPct = dec.chosen.ev * 100;
       state.history.unshift({
         match: `${nameA} vs ${nameB}`,
-        surf,
-        odd: calc.oddA.toFixed(2),
-        ev: ((calc.evA >= 0 ? "+" : "") + (calc.evA * 100).toFixed(1) + "%"),
-        stake: stake.toFixed(2) + " €",
+        pick: dec.chosen.name,
+        odd: dec.chosen.odd.toFixed(2),
+        ev: (evPct >= 0 ? "+" : "") + evPct.toFixed(1) + "%",
+        stake: dec.stake.toFixed(2) + " €",
         outcome,
         pnl: Number(pnl.toFixed(2))
       });
@@ -920,13 +905,13 @@
     function renderHistory() {
       const body = document.getElementById("logBody");
       if (!state.history.length) {
-        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucun pari enregistré pour le moment.</td></tr>`;
+        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucune simulation enregistrée pour le moment.</td></tr>`;
         return;
       }
       body.innerHTML = state.history.map(item => `
         <tr>
           <td><strong>${item.match}</strong></td>
-          <td>${item.surf}</td>
+          <td>${item.pick}</td>
           <td>${item.odd}</td>
           <td>${item.ev}</td>
           <td>${item.stake}</td>
@@ -934,6 +919,21 @@
           <td class="${item.pnl >= 0 ? "win-txt" : "loss-txt"}">${item.pnl >= 0 ? "+" : ""}${item.pnl.toFixed(2)} €</td>
         </tr>
       `).join("");
+    }
+
+    function loadState() {
+      try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = Object.assign(state, JSON.parse(raw)); } catch (e) {}
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function resetBankroll() {
+      state = { bankroll: 500, startBankroll: 500, ladderLossSum: 0, ladderSteps: 0, history: [] };
+      saveState(); recalcAll();
+    }
+    function clearHistory() {
+      state.history = []; state.ladderLossSum = 0; state.ladderSteps = 0;
+      saveState(); recalcAll();
     }
 
     loadState();
