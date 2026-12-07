@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ValueBet Hub</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background:
+        radial-gradient(circle at 15% 15%, rgba(34, 197, 94, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.16), transparent 38%),
+        radial-gradient(circle at 25% 85%, rgba(239, 68, 68, 0.14), transparent 38%),
+        radial-gradient(circle at 80% 80%, rgba(249, 115, 22, 0.14), transparent 38%),
+        #07090e;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 20px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 40px;
+      letter-spacing: 0.08em;
+    }
+    .header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #4ade80, #60a5fa, #f87171, #fb923c, #facc15, #a3e635, #22d3ee);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .grid {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 680px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 26px 24px;
+      border-radius: 14px;
+      background: #10141d;
+      border: 1.5px solid #252d3d;
+      text-decoration: none;
+      color: #f8fafc;
+      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .tile:hover {
+      transform: translateY(-3px);
+      background: #161c28;
+    }
+    .tile.turf   { border-color: rgba(34, 197, 94, 0.65); box-shadow: 0 0 20px rgba(34, 197, 94, 0.15); }
+    .tile.foot   { border-color: rgba(59, 130, 246, 0.65); box-shadow: 0 0 20px rgba(59, 130, 246, 0.15); }
+    .tile.nfl    { border-color: rgba(239, 68, 68, 0.65); box-shadow: 0 0 20px rgba(239, 68, 68, 0.15); }
+    .tile.nba    { border-color: rgba(249, 115, 22, 0.65); box-shadow: 0 0 20px rgba(249, 115, 22, 0.15); }
+    .tile.casino { border-color: rgba(250, 204, 21, 0.75); box-shadow: 0 0 22px rgba(250, 204, 21, 0.2); }
+    .tile.tennis { border-color: rgba(163, 230, 53, 0.7); box-shadow: 0 0 20px rgba(163, 230, 53, 0.18); }
+    .tile.crypto { border-color: rgba(34, 211, 238, 0.7); box-shadow: 0 0 20px rgba(34, 211, 238, 0.16); }
+
+    .tile-icon  { font-size: 30px; margin-bottom: 12px; }
+    .tile-title { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
+    .tile.turf .tile-title   { color: #4ade80; }
+    .tile.foot .tile-title   { color: #60a5fa; }
+    .tile.nfl .tile-title    { color: #f87171; }
+    .tile.nba .tile-title    { color: #fb923c; }
+    .tile.casino .tile-title { color: #facc15; }
+    .tile.tennis .tile-title { color: #a3e635; }
+    .tile.crypto .tile-title { color: #22d3ee; }
+    .tile-desc  { font-size: 13.5px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <span style="font-size:28px;color:#38bdf8;">❖</span>
+    <h1>VALUEBET HUB</h1>
+  </header>
+
+  <main class="grid">
+    <a class="tile turf" href="fabturf.html">
+      <div class="tile-icon">♞</div>
+      <div class="tile-title">Value Turf</div>
+      <div class="tile-desc">Scanner PMU, Smart Money et filtres Trot.</div>
+    </a>
+
+    <a class="tile foot" href="footbet.html">
+      <div class="tile-icon">⚽</div>
+      <div class="tile-title">FootBet Pro</div>
+      <div class="tile-desc">Analyse des cotes 1N2 et détection des pépites.</div>
+    </a>
+
+    <a class="tile nfl" href="nfl.html">
+      <div class="tile-icon">🏈</div>
+      <div class="tile-title">NFLBet Gridiron</div>
+      <div class="tile-desc">Prédictions football américain ESPN.</div>
+    </a>
+
+    <a class="tile nba" href="nba.html">
+      <div class="tile-icon">🏀</div>
+      <div class="tile-title">NBABet Hoops</div>
+      <div class="tile-desc">Scanner de valeurs basket et totaux.</div>
+    </a>
+
+    <a class="tile casino" href="casino-live.html">
+      <div class="tile-icon">🃏</div>
+      <div class="tile-title">Casino Live</div>
+      <div class="tile-desc">Assistant temps réel &amp; simulateur Blackjack et Poker Texas Hold'em.</div>
+    </a>
+
+    <a class="tile tennis" href="tennis.html">
+      <div class="tile-icon">🎾</div>
+      <div class="tile-title">TennisBet Algo</div>
+      <div class="tile-desc">Calendrier, live, pick joueur, cotes &amp; proportionnelle sur pertes.</div>
+    </a>
+
+    <a class="tile crypto" href="crypto-algo-sim.html">
+      <div class="tile-icon">📈</div>
+      <div class="tile-title">Crypto Algo Sim</div>
+      <div class="tile-desc">Simulation sans risque : frais, drawdown et stratégie.</div>
+    </a>
+  </main>
+</body>
+</html>
