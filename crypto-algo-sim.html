@@ -3,134 +3,389 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ValueBet Hub</title>
+  <title>Crypto Algo Simulator — Backtest Frais, Risque & Drawdown</title>
   <style>
+    :root {
+      --bg: #07090e;
+      --panel: #101520;
+      --panel-2: #171e2d;
+      --border: #263147;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --green: #10b981;
+      --gold: #f59e0b;
+      --red: #ef4444;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background:
-        radial-gradient(circle at 15% 15%, rgba(34, 197, 94, 0.14), transparent 36%),
-        radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.16), transparent 38%),
-        radial-gradient(circle at 25% 85%, rgba(239, 68, 68, 0.14), transparent 38%),
-        radial-gradient(circle at 80% 80%, rgba(249, 115, 22, 0.14), transparent 38%),
-        #07090e;
-      color: #f8fafc;
+        radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.12), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.10), transparent 38%),
+        var(--bg);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 36px 20px;
+      line-height: 1.45;
+      padding-bottom: 90px;
     }
-    .header {
+    .topbar {
+      background: rgba(10, 14, 22, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
       display: flex;
       align-items: center;
-      gap: 14px;
-      margin-bottom: 40px;
-      letter-spacing: 0.08em;
-    }
-    .header h1 {
-      font-size: 28px;
+      gap: 10px;
       font-weight: 800;
-      text-transform: uppercase;
-      background: linear-gradient(90deg, #4ade80, #60a5fa, #f87171, #fb923c, #facc15, #a3e635, #22d3ee);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-size: 18px;
     }
-    .grid {
-      width: 100%;
-      max-width: 960px;
+    .badge {
+      background: rgba(34, 211, 238, 0.15);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 20px auto 0;
+      padding: 0 16px;
+    }
+    .grid-4 {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
     }
-    @media (max-width: 680px) {
-      .grid { grid-template-columns: 1fr; }
+    @media (max-width: 900px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    .tile {
+    @media (max-width: 520px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 21px; font-weight: 800; margin-top: 4px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    label.field {
       display: flex;
       flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    input, select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      width: 100%;
+    }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: var(--cyan);
+      color: #04151a;
+      border-color: var(--cyan);
+    }
+    canvas {
+      width: 100%;
+      height: 280px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+    .floating-home {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      z-index: 9999;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #1e222d;
+      border: 1px solid #333948;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
       justify-content: center;
-      padding: 26px 24px;
-      border-radius: 14px;
-      background: #10141d;
-      border: 1.5px solid #252d3d;
-      text-decoration: none;
       color: #f8fafc;
-      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+      text-decoration: none;
     }
-    .tile:hover {
-      transform: translateY(-3px);
-      background: #161c28;
-    }
-    .tile.turf   { border-color: rgba(34, 197, 94, 0.65); box-shadow: 0 0 20px rgba(34, 197, 94, 0.15); }
-    .tile.foot   { border-color: rgba(59, 130, 246, 0.65); box-shadow: 0 0 20px rgba(59, 130, 246, 0.15); }
-    .tile.nfl    { border-color: rgba(239, 68, 68, 0.65); box-shadow: 0 0 20px rgba(239, 68, 68, 0.15); }
-    .tile.nba    { border-color: rgba(249, 115, 22, 0.65); box-shadow: 0 0 20px rgba(249, 115, 22, 0.15); }
-    .tile.casino { border-color: rgba(250, 204, 21, 0.75); box-shadow: 0 0 22px rgba(250, 204, 21, 0.2); }
-    .tile.tennis { border-color: rgba(163, 230, 53, 0.7); box-shadow: 0 0 20px rgba(163, 230, 53, 0.18); }
-    .tile.crypto { border-color: rgba(34, 211, 238, 0.7); box-shadow: 0 0 20px rgba(34, 211, 238, 0.16); }
-
-    .tile-icon  { font-size: 30px; margin-bottom: 12px; }
-    .tile-title { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
-    .tile.turf .tile-title   { color: #4ade80; }
-    .tile.foot .tile-title   { color: #60a5fa; }
-    .tile.nfl .tile-title    { color: #f87171; }
-    .tile.nba .tile-title    { color: #fb923c; }
-    .tile.casino .tile-title { color: #facc15; }
-    .tile.tennis .tile-title { color: #a3e635; }
-    .tile.crypto .tile-title { color: #22d3ee; }
-    .tile-desc  { font-size: 13.5px; color: #94a3b8; }
   </style>
 </head>
 <body>
-  <header class="header">
-    <span style="font-size:28px;color:#38bdf8;">❖</span>
-    <h1>VALUEBET HUB</h1>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>📈 CRYPTO ALGO SIMULATOR</span>
+        <span class="badge">Simulation sans risque • Frais &amp; Drawdown</span>
+      </div>
+      <button class="btn primary" onclick="runSimulation()">▶ Lancer Simulation</button>
+    </div>
   </header>
 
-  <main class="grid">
-    <a class="tile turf" href="fabturf.html">
-      <div class="tile-icon">♞</div>
-      <div class="tile-title">Value Turf</div>
-      <div class="tile-desc">Scanner PMU, Smart Money et filtres Trot.</div>
-    </a>
+  <main class="container">
 
-    <a class="tile foot" href="footbet.html">
-      <div class="tile-icon">⚽</div>
-      <div class="tile-title">FootBet Pro</div>
-      <div class="tile-desc">Analyse des cotes 1N2 et détection des pépites.</div>
-    </a>
+    <div class="grid-4">
+      <div class="kpi">
+        <div class="kpi-label">Capital Final Estimé</div>
+        <div class="kpi-val" style="color:var(--cyan);" id="kpiFinal">1 000.00 €</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Gain / Perte Net (après frais)</div>
+        <div class="kpi-val" id="kpiNet">0.00 €</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Drawdown Max (pire baisse)</div>
+        <div class="kpi-val" style="color:var(--red);" id="kpiDrawdown">0.0 %</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Frais Totaux Payés</div>
+        <div class="kpi-val" style="color:var(--gold);" id="kpiFees">0.00 €</div>
+      </div>
+    </div>
 
-    <a class="tile nfl" href="nfl.html">
-      <div class="tile-icon">🏈</div>
-      <div class="tile-title">NFLBet Gridiron</div>
-      <div class="tile-desc">Prédictions football américain ESPN.</div>
-    </a>
+    <div class="card">
+      <div class="card-title"><span>⚙️ Paramètres de la Stratégie &amp; du Marché</span></div>
+      <div class="grid-4">
+        <label class="field">
+          Stratégie
+          <select id="strategy" onchange="runSimulation()">
+            <option value="trend" selected>Tendance + Stop-Loss (2% risque)</option>
+            <option value="dca_tp">DCA + Prise de profit partielle</option>
+          </select>
+        </label>
+        <label class="field">
+          Capital Initial (€)
+          <input type="number" id="initCapital" value="1000" min="100" step="50" oninput="runSimulation()" />
+        </label>
+        <label class="field">
+          Frais par ordre (% aller ou retour)
+          <input type="number" id="feePct" value="0.10" min="0" max="2" step="0.05" oninput="runSimulation()" />
+        </label>
+        <label class="field">
+          Horizon (jours simulés)
+          <input type="number" id="days" value="120" min="30" max="365" step="10" oninput="runSimulation()" />
+        </label>
+        <label class="field">
+          Taille de position (% capital)
+          <input type="number" id="posPct" value="15" min="1" max="100" step="1" oninput="runSimulation()" />
+        </label>
+        <label class="field">
+          Volatilité journalière (%)
+          <input type="number" id="volPct" value="3.5" min="0.5" max="15" step="0.5" oninput="runSimulation()" />
+        </label>
+        <label class="field">
+          Biais de tendance journalier (%)
+          <input type="number" id="driftPct" value="0.15" min="-2" max="2" step="0.05" oninput="runSimulation()" />
+        </label>
+        <label class="field">
+          Stop-Loss (% sur position)
+          <input type="number" id="stopPct" value="5" min="1" max="25" step="0.5" oninput="runSimulation()" />
+        </label>
+      </div>
+    </div>
 
-    <a class="tile nba" href="nba.html">
-      <div class="tile-icon">🏀</div>
-      <div class="tile-title">NBABet Hoops</div>
-      <div class="tile-desc">Scanner de valeurs basket et totaux.</div>
-    </a>
+    <div class="card">
+      <div class="card-title">
+        <span>📊 Courbe d'Évolution du Capital</span>
+        <span style="font-size:12.5px;color:var(--muted);" id="simSummary"></span>
+      </div>
+      <canvas id="eqCanvas" width="1040" height="280"></canvas>
+    </div>
 
-    <a class="tile casino" href="casino-live.html">
-      <div class="tile-icon">🃏</div>
-      <div class="tile-title">Casino Live</div>
-      <div class="tile-desc">Assistant temps réel &amp; simulateur Blackjack et Poker Texas Hold'em.</div>
-    </a>
-
-    <a class="tile tennis" href="tennis.html">
-      <div class="tile-icon">🎾</div>
-      <div class="tile-title">TennisBet Algo</div>
-      <div class="tile-desc">Calendrier, live, pick joueur, cotes &amp; proportionnelle sur pertes.</div>
-    </a>
-
-    <a class="tile crypto" href="crypto-algo-sim.html">
-      <div class="tile-icon">📈</div>
-      <div class="tile-title">Crypto Algo Sim</div>
-      <div class="tile-desc">Simulation sans risque : frais, drawdown et stratégie.</div>
-    </a>
   </main>
+
+  <a class="floating-home" href="index.html" title="Retour à ValueBet Hub">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+    </svg>
+  </a>
+
+  <script>
+    function runSimulation() {
+      const strat = document.getElementById("strategy").value;
+      const initCap = Math.max(50, parseFloat(document.getElementById("initCapital").value) || 1000);
+      const feeRate = Math.max(0, parseFloat(document.getElementById("feePct").value) || 0) / 100;
+      const days = Math.max(10, Math.min(365, parseInt(document.getElementById("days").value, 10) || 120));
+      const posFrac = Math.min(1, Math.max(0.01, (parseFloat(document.getElementById("posPct").value) || 15) / 100));
+      const vol = Math.max(0.002, (parseFloat(document.getElementById("volPct").value) || 3.5) / 100);
+      const drift = (parseFloat(document.getElementById("driftPct").value) || 0) / 100;
+      const stopFrac = Math.max(0.005, (parseFloat(document.getElementById("stopPct").value) || 5) / 100);
+
+      let cash = initCap;
+      let units = 0;
+      let entryPrice = 0;
+      let price = 100;
+      let totalFees = 0;
+      let trades = 0;
+
+      const curve = [initCap];
+      let peak = initCap;
+      let maxDd = 0;
+
+      for (let d = 1; d <= days; d++) {
+        const u = (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 0.8165;
+        const ret = drift + vol * u;
+        price = Math.max(5, price * (1 + ret));
+
+        if (strat === "trend") {
+          if (units === 0) {
+            if (ret > 0.012 && cash > 10) {
+              const alloc = cash * posFrac;
+              const fee = alloc * feeRate;
+              totalFees += fee;
+              units = (alloc - fee) / price;
+              cash -= alloc;
+              entryPrice = price;
+              trades++;
+            }
+          } else {
+            const pnlRatio = (price - entryPrice) / entryPrice;
+            if (pnlRatio <= -stopFrac || pnlRatio >= 0.08) {
+              const gross = units * price;
+              const fee = gross * feeRate;
+              totalFees += fee;
+              cash += (gross - fee);
+              units = 0;
+              trades++;
+            }
+          }
+        } else {
+          if (d % 7 === 0 && cash > 10) {
+            const alloc = Math.min(cash, initCap * (posFrac * 0.5));
+            const fee = alloc * feeRate;
+            totalFees += fee;
+            const bought = (alloc - fee) / price;
+            entryPrice = units > 0 ? ((units * entryPrice) + (bought * price)) / (units + bought) : price;
+            units += bought;
+            cash -= alloc;
+            trades++;
+          }
+          if (units > 0 && entryPrice > 0 && (price - entryPrice) / entryPrice >= 0.15) {
+            const sellUnits = units * 0.20;
+            const gross = sellUnits * price;
+            const fee = gross * feeRate;
+            totalFees += fee;
+            cash += (gross - fee);
+            units -= sellUnits;
+            trades++;
+          }
+        }
+
+        const totalEq = cash + units * price;
+        curve.push(totalEq);
+        if (totalEq > peak) peak = totalEq;
+        const dd = peak > 0 ? ((peak - totalEq) / peak) * 100 : 0;
+        if (dd > maxDd) maxDd = dd;
+      }
+
+      const finalEq = curve[curve.length - 1];
+      const net = finalEq - initCap;
+
+      document.getElementById("kpiFinal").textContent = finalEq.toFixed(2) + " €";
+      const netEl = document.getElementById("kpiNet");
+      netEl.textContent = (net >= 0 ? "+" : "") + net.toFixed(2) + " €";
+      netEl.style.color = net >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("kpiDrawdown").textContent = "-" + maxDd.toFixed(1) + " %";
+      document.getElementById("kpiFees").textContent = totalFees.toFixed(2) + " €";
+      document.getElementById("simSummary").textContent = `${trades} ordres exécutés sur ${days} jours (simulation aléatoire)`;
+
+      drawChart(curve, initCap);
+    }
+
+    function drawChart(curve, baseVal) {
+      const canvas = document.getElementById("eqCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const minV = Math.min(...curve, baseVal) * 0.97;
+      const maxV = Math.max(...curve, baseVal) * 1.03;
+      const span = Math.max(1, maxV - minV);
+
+      const padX = 48, padY = 24;
+      const plotW = w - padX * 2, plotH = h - padY * 2;
+
+      const baseY = padY + plotH - ((baseVal - minV) / span) * plotH;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(padX, baseY);
+      ctx.lineTo(w - padX, baseY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      curve.forEach((val, idx) => {
+        const x = padX + (idx / Math.max(1, curve.length - 1)) * plotW;
+        const y = padY + plotH - ((val - minV) / span) * plotH;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "12px sans-serif";
+      ctx.fillText(maxV.toFixed(0) + " €", 6, padY + 6);
+      ctx.fillText(minV.toFixed(0) + " €", 6, h - padY);
+    }
+
+    runSimulation();
+  </script>
 </body>
 </html>
