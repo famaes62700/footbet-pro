@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crypto Algo Simulator — Cours Live, Ordres & Backtest</title>
+  <title>Crypto Algo Simulator — Cours Live, Conseil Algo, Ordres & Backtest</title>
   <style>
     :root {
       --bg: #07090e;
@@ -163,6 +163,50 @@
     .ticker-price { font-weight: 800; font-size: 17px; margin-top: 2px; }
     .ticker-chg { font-size: 12px; font-weight: 700; }
 
+    .advice-banner {
+      border-radius: 12px;
+      padding: 16px;
+      border: 1.5px solid var(--cyan);
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.14), rgba(16, 185, 129, 0.08));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .advice-banner.buy-sig {
+      border-color: var(--green);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(34, 211, 238, 0.08));
+    }
+    .advice-banner.sell-sig {
+      border-color: var(--red);
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.18), rgba(245, 158, 11, 0.08));
+    }
+    .advice-banner.wait-sig {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(56, 189, 248, 0.06));
+    }
+
+    .help-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .help-box h4 {
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .help-box ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
     table.orders {
       width: 100%;
       border-collapse: collapse;
@@ -211,7 +255,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>📈 CRYPTO ALGO SIMULATOR</span>
-        <span class="badge">Cours Live • Ordres • Backtest</span>
+        <span class="badge">Cours Live • Conseil Algo • Ordres &amp; Backtest</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" onclick="fetchLivePrices()">🔄 Cours Live</button>
@@ -256,6 +300,16 @@
       </div>
     </div>
 
+    <!-- SIGNAL & CONSEIL ALGO EN DIRECT -->
+    <div class="advice-banner" id="algoAdviceBox">
+      <div style="max-width:740px;">
+        <div style="font-size:12px;font-weight:800;letter-spacing:0.04em;color:var(--cyan);margin-bottom:3px;">💡 SIGNAL &amp; CONSEIL ALGO SUR L'ACTIF SÉLECTIONNÉ</div>
+        <div style="font-size:18px;font-weight:800;margin-bottom:4px;" id="algoAdviceTitle">Analyse en cours...</div>
+        <div style="font-size:13.5px;color:#cbd5e1;" id="algoAdviceDesc">Chargement du signal...</div>
+      </div>
+      <button class="btn primary" id="btnApplyAdvice" onclick="applyAlgoAdvice()">⚡ Pré-remplir l'ordre conseillé</button>
+    </div>
+
     <!-- PORTEFEUILLE & INDICATEURS -->
     <div class="grid-4">
       <div class="kpi">
@@ -267,12 +321,12 @@
         <div class="kpi-val" style="color:var(--cyan);" id="kpiPosVal">0.00 €</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Valeur Totale Portefeuille</div>
-        <div class="kpi-val" id="kpiTotalEq">1 000.00 €</div>
+        <div class="kpi-label">PnL Latente Position (<span id="lblSym2">BTC</span>)</div>
+        <div class="kpi-val" id="kpiPosPnl">0.00 € (0.0%)</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Frais Cumulés</div>
-        <div class="kpi-val" style="color:var(--gold);" id="kpiFees">0.00 €</div>
+        <div class="kpi-label">Valeur Totale Portefeuille</div>
+        <div class="kpi-val" id="kpiTotalEq">1 000.00 €</div>
       </div>
     </div>
 
@@ -333,6 +387,34 @@
       </div>
     </div>
 
+    <!-- AIDE & RÈGLES DE L'ALGORITHME -->
+    <div class="card">
+      <div class="card-title">
+        <span>📘 Aide &amp; Règles de Décision de l'Algorithme</span>
+        <span style="font-size:12px;color:var(--muted);">Guide pratique Achat / Vente / Gestion du risque</span>
+      </div>
+      <div class="grid-2">
+        <div class="help-box">
+          <h4 style="color:var(--green);">🟢 Quand passer un ordre d'ACHAT (BUY) ?</h4>
+          <ul>
+            <li><strong>Signal Tendance :</strong> l'actif affiche une dynamique haussière propre (ex. +1,2 % à +4 % sur 24h) sans excès vertical, et vous avez du cash disponible.</li>
+            <li><strong>Signal DCA (Repli) :</strong> en cas de baisse modérée (-2 % à -6 %) sur un leader (BTC/ETH), vous achetez par tranches de 10 % à 15 % de votre capital.</li>
+            <li><strong>Ordre Limite :</strong> posez un ordre limite 1,5 % à 2 % sous le cours actuel pour acheter sur un repli plutôt qu'au plus haut.</li>
+            <li><strong>Règle d'or :</strong> ne jamais engager plus de 15 % à 20 % du capital sur un seul ordre.</li>
+          </ul>
+        </div>
+        <div class="help-box">
+          <h4 style="color:var(--red);">🔴 Quand passer un ordre de VENTE (SELL) ?</h4>
+          <ul>
+            <li><strong>Prise de Profit (+8 % à +15 %) :</strong> dès que votre position gagne +8 % (mode Tendance) ou +15 % (mode DCA), vendez 25 % à 50 % (ou la totalité) pour sécuriser le gain en cash.</li>
+            <li><strong>Stop-Loss (-5 %) :</strong> si la position recule de -5 % sous votre prix moyen d'entrée, coupez la position pour protéger le reste du capital.</li>
+            <li><strong>Ordre Limite de vente :</strong> placez directement un ordre limite à <code>Prix d'entrée × 1,08</code> juste après votre achat pour automatiser la sortie.</li>
+            <li><strong>Frais :</strong> évitez les allers-retours pour moins de +1 % de gain, car les frais aller-retour absorbent le bénéfice.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
     <!-- BACKTEST & COURBE -->
     <div class="card">
       <div class="card-title">
@@ -342,14 +424,14 @@
       <div class="grid-4" style="margin-bottom:14px;">
         <label class="field">
           Stratégie
-          <select id="strategy" onchange="runSimulation()">
-            <option value="trend" selected>Tendance + Stop-Loss</option>
-            <option value="dca_tp">DCA + Prise de profit partielle</option>
+          <select id="strategy" onchange="runSimulation();evaluateAlgoAdvice();">
+            <option value="trend" selected>Tendance + Stop-Loss (-5% / +8%)</option>
+            <option value="dca_tp">DCA + Prise de profit partielle (+15%)</option>
           </select>
         </label>
         <label class="field">
           Frais par ordre (%)
-          <input type="number" id="feePct" value="0.10" min="0" max="2" step="0.05" oninput="runSimulation();updateOrderPreview();" />
+          <input type="number" id="feePct" value="0.10" min="0" max="2" step="0.05" oninput="runSimulation();updateOrderPreview();evaluateAlgoAdvice();" />
         </label>
         <label class="field">
           Volatilité journalière (%)
@@ -373,16 +455,24 @@
 
   <script>
     const livePrices = {
-      bitcoin: { price: 85000, chg: 0, sym: "BTC" },
-      ethereum: { price: 3100, chg: 0, sym: "ETH" },
-      solana: { price: 185, chg: 0, sym: "SOL" }
+      bitcoin: { price: 85000, chg: 1.4, sym: "BTC" },
+      ethereum: { price: 3100, chg: 1.8, sym: "ETH" },
+      solana: { price: 185, chg: -2.1, sym: "SOL" }
     };
 
     let portfolio = {
       cash: 1000,
       units: { bitcoin: 0, ethereum: 0, solana: 0 },
+      avgCost: { bitcoin: 0, ethereum: 0, solana: 0 },
       fees: 0,
       orders: []
+    };
+
+    let currentAdvice = {
+      action: "BUY",
+      type: "limit",
+      price: 83500,
+      amount: 150
     };
 
     async function fetchLivePrices() {
@@ -403,32 +493,38 @@
           }
         });
         statusEl.textContent = "Cours mis à jour à " + new Date().toLocaleTimeString("fr-FR");
-        syncOrderPrice();
-        renderPortfolio();
       } catch (e) {
         statusEl.textContent = "Cours indicatifs (connexion API limitée ou hors ligne)";
         ["bitcoin", "ethereum", "solana"].forEach(id => {
           document.getElementById("price-" + id).textContent = livePrices[id].price.toLocaleString("fr-FR") + " €";
-          document.getElementById("chg-" + id).textContent = "Mode indicatif";
+          const chgEl = document.getElementById("chg-" + id);
+          chgEl.textContent = (livePrices[id].chg >= 0 ? "+" : "") + livePrices[id].chg.toFixed(2) + " % (indicatif)";
+          chgEl.style.color = livePrices[id].chg >= 0 ? "var(--green)" : "var(--red)";
         });
-        syncOrderPrice();
-        renderPortfolio();
       }
+      syncOrderPrice();
+      renderPortfolio();
+      evaluateAlgoAdvice();
     }
 
     function selectAsset(id, sym) {
       document.getElementById("orderAsset").value = id;
       document.getElementById("lblSym").textContent = sym;
+      document.getElementById("lblSym2").textContent = sym;
       syncOrderPrice();
       renderPortfolio();
+      evaluateAlgoAdvice();
     }
 
     function syncOrderPrice() {
       const id = document.getElementById("orderAsset").value;
-      document.getElementById("lblSym").textContent = livePrices[id].sym;
+      const sym = livePrices[id].sym;
+      document.getElementById("lblSym").textContent = sym;
+      document.getElementById("lblSym2").textContent = sym;
       document.getElementById("orderPrice").value = livePrices[id].price.toFixed(2);
       updateOrderPreview();
       renderPortfolio();
+      evaluateAlgoAdvice();
     }
 
     function updateOrderPreview() {
@@ -436,6 +532,106 @@
       const feeRate = Math.max(0, parseFloat(document.getElementById("feePct").value) || 0) / 100;
       const fee = amt * feeRate;
       document.getElementById("orderFeePreview").textContent = `Frais estimés : ${fee.toFixed(2)} €`;
+    }
+
+    function evaluateAlgoAdvice() {
+      const id = document.getElementById("orderAsset").value;
+      const strat = document.getElementById("strategy").value;
+      const spot = livePrices[id].price;
+      const chg = livePrices[id].chg;
+      const sym = livePrices[id].sym;
+      const heldUnits = portfolio.units[id];
+      const heldVal = heldUnits * spot;
+      const avg = portfolio.avgCost[id];
+
+      const box = document.getElementById("algoAdviceBox");
+      const titleEl = document.getElementById("algoAdviceTitle");
+      const descEl = document.getElementById("algoAdviceDesc");
+      const btnEl = document.getElementById("btnApplyAdvice");
+
+      // 1. Si une position est déjà ouverte sur cet actif : vérifier prise de profit ou stop-loss
+      if (heldUnits > 0 && avg > 0) {
+        const pnlRatio = (spot - avg) / avg;
+        const tpTarget = strat === "trend" ? 0.08 : 0.15;
+        if (pnlRatio >= tpTarget) {
+          const sellAmt = strat === "trend" ? heldVal : heldVal * 0.35;
+          currentAdvice = { action: "SELL", type: "market", price: spot, amount: Number(sellAmt.toFixed(2)) };
+          box.className = "advice-banner sell-sig";
+          titleEl.style.color = "#f87171";
+          titleEl.textContent = `🔴 VENTE CONSEILLÉE (PRISE DE PROFIT +${(pnlRatio * 100).toFixed(1)}%) SUR ${sym}`;
+          descEl.textContent = `Votre objectif (+${(tpTarget * 100).toFixed(0)}%) est atteint par rapport au prix d'entrée (${avg.toFixed(2)} €). Conseil : vendre ${sellAmt.toFixed(2)} € au marché pour sécuriser vos gains.`;
+          btnEl.style.display = "inline-block";
+          return;
+        }
+        if (pnlRatio <= -0.05) {
+          currentAdvice = { action: "SELL", type: "market", price: spot, amount: Number(heldVal.toFixed(2)) };
+          box.className = "advice-banner sell-sig";
+          titleEl.style.color = "#f87171";
+          titleEl.textContent = `🔴 VENTE STOP-LOSS (-5% ATTEINT : ${(pnlRatio * 100).toFixed(1)}%) SUR ${sym}`;
+          descEl.textContent = `Le seuil de protection (-5 %) sous votre prix d'entrée (${avg.toFixed(2)} €) est franchi. Conseil : couper la position (${heldVal.toFixed(2)} €) pour préserver votre cash.`;
+          btnEl.style.display = "inline-block";
+          return;
+        }
+        // Position en cours dans la zone neutre : conseiller un ordre limite de prise de profit
+        const targetSellPrice = Number((avg * (1 + tpTarget)).toFixed(2));
+        currentAdvice = { action: "SELL", type: "limit", price: targetSellPrice, amount: Number((heldVal * (strat === "trend" ? 1 : 0.35)).toFixed(2)) };
+        box.className = "advice-banner wait-sig";
+        titleEl.style.color = "#fbbf24";
+        titleEl.textContent = `⏳ POSITION EN COURS SUR ${sym} (${pnlRatio >= 0 ? "+" : ""}${(pnlRatio * 100).toFixed(1)}%) — POSER UN ORDRE LIMITE DE VENTE`;
+        descEl.textContent = `Prix d'entrée : ${avg.toFixed(2)} €. Tant que le cours reste au-dessus du stop-loss (${(avg * 0.95).toFixed(2)} €), placez un ordre LIMITE de vente à ${targetSellPrice.toFixed(2)} € (+${(tpTarget * 100).toFixed(0)}%).`;
+        btnEl.style.display = "inline-block";
+        return;
+      }
+
+      // 2. Aucune position ouverte : évaluer l'opportunité d'achat selon la stratégie et la variation 24h
+      const suggestedAmt = Math.min(portfolio.cash, Math.max(20, Number((portfolio.cash * 0.15).toFixed(0))));
+      if (portfolio.cash < 15) {
+        box.className = "advice-banner wait-sig";
+        titleEl.style.color = "#fbbf24";
+        titleEl.textContent = "⏳ PATIENTER (CASH INSUFFISANT)";
+        descEl.textContent = "Votre réserve de cash disponible est trop faible pour ouvrir une nouvelle position.";
+        btnEl.style.display = "none";
+        return;
+      }
+
+      if (strat === "trend") {
+        if (chg >= 1.0 && chg <= 5.5) {
+          currentAdvice = { action: "BUY", type: "market", price: spot, amount: suggestedAmt };
+          box.className = "advice-banner buy-sig";
+          titleEl.style.color = "#4ade80";
+          titleEl.textContent = `🟢 ACHAT AU MARCHÉ CONSEILLÉ SUR ${sym} (+${chg.toFixed(2)}% / 24h)`;
+          descEl.textContent = `Dynamique haussière propre détectée. Conseil : acheter ${suggestedAmt.toFixed(2)} € au cours actuel (${spot.toFixed(2)} €), puis viser +8 % (${(spot * 1.08).toFixed(2)} €) avec stop-loss à -5 %.`;
+        } else {
+          const limitEntry = Number((spot * 0.985).toFixed(2));
+          currentAdvice = { action: "BUY", type: "limit", price: limitEntry, amount: suggestedAmt };
+          box.className = "advice-banner wait-sig";
+          titleEl.style.color = "#fbbf24";
+          titleEl.textContent = `⏳ PATIENTER OU POSER UN ORDRE LIMITE D'ACHAT SUR ${sym}`;
+          descEl.textContent = `La variation 24h (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%) ne donne pas encore de cassure idéale au marché. Conseil : poser un ordre LIMITE d'achat à ${limitEntry.toFixed(2)} € (-1,5 % sous le cours).`;
+        }
+      } else {
+        // Mode DCA
+        const isDip = chg <= -1.5;
+        const entryPrice = isDip ? spot : Number((spot * 0.98).toFixed(2));
+        currentAdvice = { action: "BUY", type: isDip ? "market" : "limit", price: entryPrice, amount: suggestedAmt };
+        box.className = isDip ? "advice-banner buy-sig" : "advice-banner wait-sig";
+        titleEl.style.color = isDip ? "#4ade80" : "#fbbf24";
+        titleEl.textContent = isDip
+          ? `🟢 ACHAT DCA SUR REPLI CONSEILLÉ SUR ${sym} (${chg.toFixed(2)}% / 24h)`
+          : `⏳ DCA PROGRAMMÉ SUR ${sym} — ORDRE LIMITE À ${entryPrice.toFixed(2)} €`;
+        descEl.textContent = isDip
+          ? `Repli intéressant pour accumuler en DCA : achetez ${suggestedAmt.toFixed(2)} € au marché (${spot.toFixed(2)} €) avec objectif de vente partielle à +15 %.`
+          : `Pas de repli marqué aujourd'hui. Placez un ordre LIMITE d'achat à ${entryPrice.toFixed(2)} € (-2 %) pour lisser votre prix d'entrée.`;
+      }
+      btnEl.style.display = "inline-block";
+    }
+
+    function applyAlgoAdvice() {
+      document.getElementById("orderType").value = currentAdvice.type;
+      document.getElementById("orderPrice").value = currentAdvice.price.toFixed(2);
+      document.getElementById("orderAmount").value = currentAdvice.amount.toFixed(2);
+      updateOrderPreview();
+      document.getElementById("orderAmount").scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     function placeOrder(side) {
@@ -447,7 +643,6 @@
       const fee = Number((amt * feeRate).toFixed(2));
       const spot = livePrices[id].price;
 
-      // Vérifie si un ordre limite est immédiatement exécutable au cours actuel
       const shouldExecuteNow =
         type === "market" ||
         (side === "BUY" && spot <= priceInput) ||
@@ -465,7 +660,13 @@
           portfolio.cash = Number((portfolio.cash - amt).toFixed(2));
           portfolio.fees = Number((portfolio.fees + fee).toFixed(2));
           const netAmt = Math.max(0, amt - fee);
-          portfolio.units[id] += netAmt / execPrice;
+          const newUnits = netAmt / execPrice;
+          const prevUnits = portfolio.units[id];
+          const prevCost = portfolio.avgCost[id];
+          portfolio.avgCost[id] = (prevUnits + newUnits) > 0
+            ? ((prevUnits * prevCost) + (newUnits * execPrice)) / (prevUnits + newUnits)
+            : execPrice;
+          portfolio.units[id] += newUnits;
           status = "EXÉCUTÉ";
         } else {
           const maxSellEur = portfolio.units[id] * execPrice;
@@ -475,7 +676,11 @@
           }
           const unitsToSell = Math.min(portfolio.units[id], amt / execPrice);
           const grossEur = unitsToSell * execPrice;
-          portfolio.units[id] -= unitsToSell;
+          portfolio.units[id] = Math.max(0, portfolio.units[id] - unitsToSell);
+          if (portfolio.units[id] < 1e-8) {
+            portfolio.units[id] = 0;
+            portfolio.avgCost[id] = 0;
+          }
           portfolio.fees = Number((portfolio.fees + fee).toFixed(2));
           portfolio.cash = Number((portfolio.cash + Math.max(0, grossEur - fee)).toFixed(2));
           status = "EXÉCUTÉ";
@@ -494,17 +699,29 @@
 
       renderPortfolio();
       renderOrders();
+      evaluateAlgoAdvice();
     }
 
     function resetPortfolio() {
-      portfolio = { cash: 1000, units: { bitcoin: 0, ethereum: 0, solana: 0 }, fees: 0, orders: [] };
+      portfolio = {
+        cash: 1000,
+        units: { bitcoin: 0, ethereum: 0, solana: 0 },
+        avgCost: { bitcoin: 0, ethereum: 0, solana: 0 },
+        fees: 0,
+        orders: []
+      };
       renderPortfolio();
       renderOrders();
+      evaluateAlgoAdvice();
     }
 
     function renderPortfolio() {
       const id = document.getElementById("orderAsset").value;
-      const posVal = portfolio.units[id] * livePrices[id].price;
+      const spot = livePrices[id].price;
+      const units = portfolio.units[id];
+      const posVal = units * spot;
+      const avg = portfolio.avgCost[id];
+
       const allPos =
         portfolio.units.bitcoin * livePrices.bitcoin.price +
         portfolio.units.ethereum * livePrices.ethereum.price +
@@ -513,7 +730,17 @@
       document.getElementById("kpiCash").textContent = portfolio.cash.toFixed(2) + " €";
       document.getElementById("kpiPosVal").textContent = posVal.toFixed(2) + " €";
       document.getElementById("kpiTotalEq").textContent = (portfolio.cash + allPos).toFixed(2) + " €";
-      document.getElementById("kpiFees").textContent = portfolio.fees.toFixed(2) + " €";
+
+      const pnlEl = document.getElementById("kpiPosPnl");
+      if (units > 0 && avg > 0) {
+        const pnlEur = (spot - avg) * units;
+        const pnlPct = ((spot - avg) / avg) * 100;
+        pnlEl.textContent = `${pnlEur >= 0 ? "+" : ""}${pnlEur.toFixed(2)} € (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)`;
+        pnlEl.style.color = pnlEur >= 0 ? "var(--green)" : "var(--red)";
+      } else {
+        pnlEl.textContent = "0.00 € (0.0%)";
+        pnlEl.style.color = "var(--muted)";
+      }
     }
 
     function renderOrders() {
@@ -628,6 +855,7 @@
     updateOrderPreview();
     renderPortfolio();
     renderOrders();
+    evaluateAlgoAdvice();
     runSimulation();
   </script>
 </body>
