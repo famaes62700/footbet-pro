@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CAC 40 Algo Pro — HTML Direct 30s, Ordres & Trailing Stop</title>
+  <title>CAC 40 Algo Pro — Direct 30s (/api/cac40), Ordres & Trailing Stop</title>
   <style>
     :root {
       --bg: #07090e;
@@ -151,10 +151,10 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>🇫🇷 CAC 40 ALGO PRO</span>
-        <span class="badge">HTML Direct • Auto 30s • Trailing Stop</span>
+        <span class="badge">/api/cac40 • Direct 30s • Trailing Stop</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn" onclick="fetchCacDirect()">🔄 Actualiser (30s)</button>
+        <button class="btn" onclick="fetchCacLive()">🔄 Actualiser (/api/cac40)</button>
         <button class="btn" onclick="resetCacPortfolio()">↺ Reset Portefeuille (2 000 €)</button>
       </div>
     </div>
@@ -163,8 +163,8 @@
   <main class="container">
     <div class="card">
       <div class="card-title">
-        <span>📊 Cours CAC 40 (<strong id="cacIndexVal" style="color:var(--blue);">8 346,75 pts</strong>) <span id="marketBadge" style="font-size:11.5px;margin-left:6px;"></span></span>
-        <span style="font-size:12px;color:var(--muted);" id="cacLiveStatus">Chargement...</span>
+        <span>📊 Cours CAC 40 (<strong id="cacIndexVal" style="color:var(--blue);">8 388,25 pts</strong>) <span id="marketBadge" style="font-size:11.5px;margin-left:6px;"></span></span>
+        <span style="font-size:12px;color:var(--muted);" id="cacLiveStatus">Connexion à /api/cac40...</span>
       </div>
       <div class="grid-3" id="cacStocksGrid"></div>
     </div>
@@ -254,18 +254,18 @@
   </a>
 
   <script>
-    const CAC_KEY = "cac40_algo_sim_html_v1";
+    const CAC_KEY = "cac40_algo_sim_v3";
     const CAC_REFRESH_MS = 30000;
 
-    let cacIndexPoints = 8346.75;
-    let cacIndexChg = 0;
+    let cacIndexPoints = 8388.25;
+    let cacIndexChg = 0.50;
 
     const stocks = [
-      { id: "gle", stooq: "gle.fr", sym: "GLE", name: "Société Générale", price: 69.80, chg: 2.87 },
-      { id: "mc",  stooq: "mc.fr",  sym: "MC",  name: "LVMH",             price: 399.00, chg: 0.59 },
-      { id: "tte", stooq: "tte.fr", sym: "TTE", name: "TotalEnergies",    price: 81.05, chg: 0.62 },
-      { id: "air", stooq: "air.fr", sym: "AIR", name: "Airbus",           price: 198.46, chg: -1.19 },
-      { id: "san", stooq: "san.fr", sym: "SAN", name: "Sanofi",           price: 99.02, chg: -0.61 }
+      { id: "gle", ticker: "GLE.PA", sym: "GLE", name: "Société Générale", price: 69.80, chg: 2.87 },
+      { id: "mc",  ticker: "MC.PA",  sym: "MC",  name: "LVMH",             price: 399.00, chg: 0.59 },
+      { id: "tte", ticker: "TTE.PA", sym: "TTE", name: "TotalEnergies",    price: 81.05, chg: 0.62 },
+      { id: "air", ticker: "AIR.PA", sym: "AIR", name: "Airbus",           price: 198.46, chg: -1.19 },
+      { id: "san", ticker: "SAN.PA", sym: "SAN", name: "Sanofi",           price: 99.02, chg: -0.61 }
     ];
 
     let state = {
@@ -284,13 +284,17 @@
     function loadCac() {
       try {
         const raw = localStorage.getItem(CAC_KEY);
-        if (raw) state = Object.assign(state, JSON.parse(raw));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = Object.assign(state, parsed);
+        }
       } catch (e) {}
     }
 
     function updateMarketStatusBadge() {
       const now = new Date();
-      const pDate = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Paris" }));
+      const parisStr = now.toLocaleString("en-US", { timeZone: "Europe/Paris" });
+      const pDate = new Date(parisStr);
       const day = pDate.getDay();
       const mins = pDate.getHours() * 60 + pDate.getMinutes();
       const isOpen = day >= 1 && day <= 5 && mins >= 540 && mins <= 1055;
@@ -334,75 +338,43 @@
       }).join("");
     }
 
-    async function fetchTextViaRelays(targetUrl) {
-      const relays = [
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
-      ];
-      for (const rUrl of relays) {
-        try {
-          const res = await fetch(rUrl, { cache: "no-store" });
-          if (res.ok) {
-            const txt = await res.text();
-            if (txt && txt.includes(",")) return txt;
-          }
-        } catch (e) {}
-      }
-      return null;
-    }
-
-    function parseStooqCsv(csvText) {
-      const map = {};
-      const lines = (csvText || "").trim().split(/\r?\n/);
-      for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(",");
-        if (cols.length < 7) continue;
-        const sym = (cols[0] || "").trim().toLowerCase();
-        const openVal = parseFloat(cols[3]);
-        const closeVal = parseFloat(cols[6]);
-        if (!Number.isNaN(closeVal) && closeVal > 0) {
-          const chg = (!Number.isNaN(openVal) && openVal > 0) ? ((closeVal - openVal) / openVal) * 100 : 0;
-          map[sym] = { price: closeVal, chg };
-        }
-      }
-      return map;
-    }
-
-    async function fetchCacDirect() {
+    async function fetchCacLive() {
       const statusEl = document.getElementById("cacLiveStatus");
-      statusEl.textContent = "Mise à jour Stooq (relais direct)...";
+      statusEl.textContent = "Mise à jour via /api/cac40...";
       updateMarketStatusBadge();
-
-      const stooqSyms = ["^fchi", ...stocks.map(s => s.stooq)].join("+");
-      const stooqUrl = `https://stooq.com/q/l/?s=${encodeURIComponent(stoogSyms)}&f=sd2t2ohlcvn&h&e=csv`;
-      const csv = await fetchTextViaRelays(stoogUrl);
-      const parsed = parseStooqCsv(csv);
-
       let liveOk = false;
-      if (parsed["^fchi"]) {
-        cacIndexPoints = parsed["^fchi"].price;
-        cacIndexChg = parsed["^fchi"].chg;
-        liveOk = true;
-      }
 
-      stocks.forEach(s => {
-        const row = parsed[s.stooq.toLowerCase()];
-        if (row) {
-          s.price = row.price;
-          s.chg = row.chg;
-          if ((state.units[s.id] || 0) > 0 && s.price > (state.highWater[s.id] || 0)) {
-            state.highWater[s.id] = s.price;
-          }
-          liveOk = true;
+      try {
+        const res = await fetch("/api/cac40", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          const quotes = data?.quotes || data?.quoteResponse?.result || [];
+          quotes.forEach(q => {
+            if (q.symbol === "^FCHI" && typeof q.regularMarketPrice === "number") {
+              cacIndexPoints = q.regularMarketPrice;
+              if (typeof q.regularMarketChangePercent === "number") cacIndexChg = q.regularMarketChangePercent;
+              liveOk = true;
+            } else {
+              const st = stocks.find(x => x.ticker === q.symbol);
+              if (st && typeof q.regularMarketPrice === "number") {
+                st.price = Number(q.regularMarketPrice);
+                if (typeof q.regularMarketChangePercent === "number") st.chg = Number(q.regularMarketChangePercent);
+                if ((state.units[st.id] || 0) > 0 && st.price > (state.highWater[st.id] || 0)) {
+                  state.highWater[st.id] = st.price;
+                }
+                liveOk = true;
+              }
+            }
+          });
         }
-      });
+      } catch (e) {}
 
       checkPendingCacLimits();
       renderStocksGrid();
       const nowStr = new Date().toLocaleTimeString("fr-FR");
       statusEl.textContent = liveOk
-        ? `Cours Stooq mis à jour (${nowStr}) • Prochain dans 30 s`
-        : `Cours de référence affichés (${nowStr}) • Relais indisponible • Prochain dans 30 s`;
+        ? `Flux /api/cac40 actif (${nowStr}) • Prochain dans 30 s`
+        : `Repli cours de référence (${nowStr}) • Vérifiez /api/cac40 • Prochain dans 30 s`;
 
       renderCacPortfolio();
       updateCacAdvice();
@@ -674,8 +646,8 @@
     renderStocksGrid();
     onStockChange();
     renderCacOrders();
-    fetchCacDirect();
-    setInterval(fetchCacDirect, CAC_REFRESH_MS);
+    fetchCacLive();
+    setInterval(fetchCacLive, CAC_REFRESH_MS);
   </script>
 </body>
 </html>
