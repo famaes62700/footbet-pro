@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAC 40 Algo Simulator — Ordres Achat / Vente & Simulation</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --panel: #101520;
+      --panel-2: #171e2d;
+      --border: #263147;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #10b981;
+      --gold: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.10), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.45;
+      padding-bottom: 90px;
+    }
+    .topbar {
+      background: rgba(10, 14, 22, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .badge {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--blue);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .container { max-width: 1120px; margin: 20px auto 0; padding: 0 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 900px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .grid-4, .grid-3 { grid-template-columns: 1fr; } }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    input, select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      width: 100%;
+    }
+    .btn {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #222c42; }
+    .btn.buy { background: var(--green); color: #042117; border-color: var(--green); }
+    .btn.sell { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: var(--red); }
+    .btn.primary { background: var(--blue); color: #04151f; border-color: var(--blue); }
+
+    .stock-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .advice-banner {
+      border-radius: 12px;
+      padding: 16px;
+      border: 1.5px solid var(--blue);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(16, 185, 129, 0.08));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    table.orders { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    table.orders th, table.orders td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; }
+    table.orders th { color: var(--muted); font-size: 12px; }
+    .buy-txt { color: var(--green); font-weight: 700; }
+    .sell-txt { color: var(--red); font-weight: 700; }
+
+    .floating-home {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      z-index: 9999;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #1e222d;
+      border: 1px solid #333948;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f8fafc;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🇫🇷 CAC 40 ALGO SIMULATOR</span>
+        <span class="badge">Cours Référence • Ordres Limite / Marché • Sauvegarde</span>
+      </div>
+      <button class="btn" onclick="resetCacPortfolio()">↺ Reset Portefeuille (2 000 €)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <div class="card-title">
+        <span>📊 Actions CAC 40 de Référence (Cliquez sur « Sélectionner »)</span>
+        <span style="font-size:12px;color:var(--muted);">Indice CAC 40 réf. : 8 346,75 pts • Vous pouvez modifier le cours librement</span>
+      </div>
+      <div class="grid-3" id="cacStocksGrid"></div>
+    </div>
+
+    <div class="advice-banner" id="cacAdviceBox">
+      <div style="max-width:740px;">
+        <div style="font-size:12px;font-weight:800;color:var(--blue);margin-bottom:3px;">💡 SIGNAL ALGO SUR L'ACTION SÉLECTIONNÉE</div>
+        <div style="font-size:17px;font-weight:800;margin-bottom:4px;" id="cacAdviceTitle">—</div>
+        <div style="font-size:13.5px;color:#cbd5e1;" id="cacAdviceDesc">—</div>
+      </div>
+      <button class="btn primary" onclick="applyCacAdvice()">⚡ Appliquer l'ordre conseillé</button>
+    </div>
+
+    <div class="grid-4">
+      <div class="kpi">
+        <div class="kpi-label">Cash Disponible (€)</div>
+        <div class="kpi-val" style="color:var(--green);" id="kpiCacCash">2 000.00 €</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Position Ouverte (<span id="cacSymLbl">GLE</span>)</div>
+        <div class="kpi-val" style="color:var(--blue);" id="kpiCacPos">0.00 €</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">PnL Latente (<span id="cacSymLbl2">GLE</span>)</div>
+        <div class="kpi-val" id="kpiCacPnl">0.00 € (0.0%)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Frais de Courtage Cumulés</div>
+        <div class="kpi-val" style="color:var(--gold);" id="kpiCacFees">0.00 €</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📝 Passer un Ordre Simulé (CAC 40)</span></div>
+      <div class="grid-4">
+        <label class="field">
+          Action
+          <select id="cacStockSelect" onchange="onStockChange()"></select>
+        </label>
+        <label class="field">
+          Type d'ordre
+          <select id="cacOrderType" onchange="updateCacAdvice()">
+            <option value="limit" selected>Limite (prix cible)</option>
+            <option value="market">Marché (cours actuel)</option>
+          </select>
+        </label>
+        <label class="field">
+          Prix d'ordre (€)
+          <input type="number" id="cacOrderPrice" value="69.10" min="0.01" step="0.01" oninput="updateCacAdvice()" />
+        </label>
+        <label class="field">
+          Montant (€)
+          <input type="number" id="cacOrderAmount" value="300" min="10" step="10" />
+        </label>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+        <button class="btn buy" onclick="placeCacOrder('BUY')">🟢 Ordre d'ACHAT</button>
+        <button class="btn sell" onclick="placeCacOrder('SELL')">🔴 Ordre de VENTE</button>
+      </div>
+
+      <div style="overflow-x:auto;margin-top:14px;">
+        <table class="orders">
+          <thead>
+            <tr>
+              <th>Sens</th>
+              <th>Action</th>
+              <th>Type</th>
+              <th>Prix</th>
+              <th>Montant</th>
+              <th>Frais (0,15%)</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody id="cacOrdersBody">
+            <tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucun ordre enregistré.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <a class="floating-home" href="index.html" title="Retour à ValueBet Hub">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+    </svg>
+  </a>
+
+  <script>
+    const CAC_KEY = "cac40_algo_sim_v1";
+    const stocks = [
+      { id: "gle", sym: "GLE", name: "Société Générale", price: 69.80, chg: 2.87 },
+      { id: "mc",  sym: "MC",  name: "LVMH",             price: 399.00, chg: 0.59 },
+      { id: "tte", sym: "TTE", name: "TotalEnergies",    price: 81.05, chg: 0.62 },
+      { id: "air", sym: "AIR", name: "Airbus",           price: 198.46, chg: -1.19 },
+      { id: "san", sym: "SAN", name: "Sanofi",           price: 99.02, chg: -0.61 }
+    ];
+
+    let state = {
+      cash: 2000,
+      units: { gle: 0, mc: 0, tte: 0, air: 0, san: 0 },
+      avgCost: { gle: 0, mc: 0, tte: 0, air: 0, san: 0 },
+      fees: 0,
+      orders: []
+    };
+
+    let advice = { type: "limit", price: 69.10, amount: 300 };
+
+    function saveCac() { try { localStorage.setItem(CAC_KEY, JSON.stringify(state)); } catch (e) {} }
+    function loadCac() {
+      try {
+        const raw = localStorage.getItem(CAC_KEY);
+        if (raw) state = Object.assign(state, JSON.parse(raw));
+      } catch (e) {}
+    }
+
+    function initStocksUI() {
+      const grid = document.getElementById("cacStocksGrid");
+      const sel = document.getElementById("cacStockSelect");
+      sel.innerHTML = "";
+      grid.innerHTML = stocks.map(s => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.name} (${s.sym})`;
+        sel.appendChild(opt);
+        const col = s.chg >= 0 ? "var(--green)" : "var(--red)";
+        return `
+          <div class="stock-box">
+            <div>
+              <div style="font-weight:800;color:var(--blue);">${s.name} (${s.sym})</div>
+              <div style="font-weight:800;font-size:16px;">${s.price.toFixed(2)} € <span style="font-size:12px;color:${col};">(${s.chg >= 0 ? "+" : ""}${s.chg.toFixed(2)}%)</span></div>
+            </div>
+            <button class="btn" onclick="selectCacStock('${s.id}')">Sélectionner</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectCacStock(id) {
+      document.getElementById("cacStockSelect").value = id;
+      onStockChange();
+    }
+
+    function onStockChange() {
+      const id = document.getElementById("cacStockSelect").value;
+      const st = stocks.find(x => x.id === id);
+      document.getElementById("cacSymLbl").textContent = st.sym;
+      document.getElementById("cacSymLbl2").textContent = st.sym;
+      document.getElementById("cacOrderPrice").value = (st.price * 0.99).toFixed(2);
+      renderCacPortfolio();
+      updateCacAdvice();
+    }
+
+    function updateCacAdvice() {
+      const id = document.getElementById("cacStockSelect").value;
+      const st = stocks.find(x => x.id === id);
+      const u = state.units[id] || 0;
+      const avg = state.avgCost[id] || 0;
+      const amt = Math.min(state.cash, Math.max(50, Number((state.cash * 0.15).toFixed(0))));
+
+      if (u > 0 && avg > 0) {
+        const tp = Number((avg * 1.06).toFixed(2));
+        const sl = Number((avg * 0.96).toFixed(2));
+        const pnlPct = ((st.price - avg) / avg) * 100;
+        advice = { type: "limit", price: tp, amount: Number((u * st.price).toFixed(2)) };
+        document.getElementById("cacAdviceTitle").textContent = `Position ${st.sym} ouverte (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%) — Limite Vente à ${tp.toFixed(2)} € (+6%)`;
+        document.getElementById("cacAdviceDesc").textContent = `Prix d'entrée : ${avg.toFixed(2)} € • Stop-loss de protection : ${sl.toFixed(2)} € (-4%).`;
+      } else {
+        const buyLim = Number((st.price * 0.99).toFixed(2));
+        advice = { type: "limit", price: buyLim, amount: amt };
+        document.getElementById("cacAdviceTitle").textContent = `Achat Limite conseillé sur ${st.sym} à ${buyLim.toFixed(2)} € (-1% sous ${st.price.toFixed(2)} €)`;
+        document.getElementById("cacAdviceDesc").textContent = `Objectif de vente : ${(buyLim * 1.06).toFixed(2)} € (+6%) • Stop-loss : ${(buyLim * 0.96).toFixed(2)} € (-4%) • Montant suggéré : ${amt.toFixed(2)} €.`;
+      }
+    }
+
+    function applyCacAdvice() {
+      document.getElementById("cacOrderType").value = advice.type;
+      document.getElementById("cacOrderPrice").value = advice.price.toFixed(2);
+      document.getElementById("cacOrderAmount").value = advice.amount.toFixed(2);
+    }
+
+    function placeCacOrder(side) {
+      const id = document.getElementById("cacStockSelect").value;
+      const st = stocks.find(x => x.id === id);
+      const type = document.getElementById("cacOrderType").value;
+      const pInput = Math.max(0.01, parseFloat(document.getElementById("cacOrderPrice").value) || st.price);
+      const amt = Math.max(10, parseFloat(document.getElementById("cacOrderAmount").value) || 0);
+      const fee = Number((amt * 0.0015).toFixed(2));
+
+      const execNow = type === "market" || (side === "BUY" && st.price <= pInput) || (side === "SELL" && st.price >= pInput);
+      const execPrice = type === "market" ? st.price : pInput;
+      let status = "EN ATTENTE (LIMITE)";
+
+      if (execNow) {
+        if (side === "BUY") {
+          if (state.cash < amt) { alert("Cash insuffisant."); return; }
+          state.cash = Number((state.cash - amt).toFixed(2));
+          state.fees = Number((state.fees + fee).toFixed(2));
+          const bought = Math.max(0, amt - fee) / execPrice;
+          const prevU = state.units[id] || 0;
+          const prevAvg = state.avgCost[id] || 0;
+          state.avgCost[id] = (prevU + bought) > 0 ? ((prevU * prevAvg) + (bought * execPrice)) / (prevU + bought) : execPrice;
+          state.units[id] = prevU + bought;
+          status = "EXÉCUTÉ";
+        } else {
+          const maxEur = (state.units[id] || 0) * execPrice;
+          if (maxEur <= 0) { alert("Aucune position à vendre sur cette action."); return; }
+          const sellU = Math.min(state.units[id], amt / execPrice);
+          const gross = sellU * execPrice;
+          state.units[id] = Math.max(0, state.units[id] - sellU);
+          if (state.units[id] < 1e-6) { state.units[id] = 0; state.avgCost[id] = 0; }
+          state.fees = Number((state.fees + fee).toFixed(2));
+          state.cash = Number((state.cash + Math.max(0, gross - fee)).toFixed(2));
+          status = "EXÉCUTÉ";
+        }
+      }
+
+      state.orders.unshift({
+        side, sym: st.sym, type: type === "market" ? "MARCHÉ" : "LIMITE",
+        price: execPrice.toFixed(2) + " €", amount: amt.toFixed(2) + " €",
+        fee: fee.toFixed(2) + " €", status
+      });
+
+      saveCac();
+      renderCacPortfolio();
+      renderCacOrders();
+      updateCacAdvice();
+    }
+
+    function renderCacPortfolio() {
+      const id = document.getElementById("cacStockSelect").value;
+      const st = stocks.find(x => x.id === id);
+      const u = state.units[id] || 0;
+      const avg = state.avgCost[id] || 0;
+      const posVal = u * st.price;
+
+      document.getElementById("kpiCacCash").textContent = state.cash.toFixed(2) + " €";
+      document.getElementById("kpiCacPos").textContent = posVal.toFixed(2) + " €";
+      document.getElementById("kpiCacFees").textContent = state.fees.toFixed(2) + " €";
+
+      const pnlEl = document.getElementById("kpiCacPnl");
+      if (u > 0 && avg > 0) {
+        const diff = (st.price - avg) * u;
+        const pct = ((st.price - avg) / avg) * 100;
+        pnlEl.textContent = `${diff >= 0 ? "+" : ""}${diff.toFixed(2)} € (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)`;
+        pnlEl.style.color = diff >= 0 ? "var(--green)" : "var(--red)";
+      } else {
+        pnlEl.textContent = "0.00 € (0.0%)";
+        pnlEl.style.color = "var(--muted)";
+      }
+    }
+
+    function renderCacOrders() {
+      const body = document.getElementById("cacOrdersBody");
+      if (!state.orders.length) {
+        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucun ordre enregistré.</td></tr>`;
+        return;
+      }
+      body.innerHTML = state.orders.map(o => `
+        <tr>
+          <td class="${o.side === "BUY" ? "buy-txt" : "sell-txt"}">${o.side === "BUY" ? "ACHAT" : "VENTE"}</td>
+          <td><strong>${o.sym}</strong></td>
+          <td>${o.type}</td>
+          <td>${o.price}</td>
+          <td>${o.amount}</td>
+          <td>${o.fee}</td>
+          <td>${o.status}</td>
+        </tr>
+      `).join("");
+    }
+
+    function resetCacPortfolio() {
+      state = { cash: 2000, units: { gle: 0, mc: 0, tte: 0, air: 0, san: 0 }, avgCost: { gle: 0, mc: 0, tte: 0, air: 0, san: 0 }, fees: 0, orders: [] };
+      saveCac();
+      onStockChange();
+      renderCacOrders();
+    }
+
+    loadCac();
+    initStocksUI();
+    onStockChange();
+    renderCacOrders();
+  </script>
+</body>
+</html>
