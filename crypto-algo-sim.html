@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crypto Algo Pro — EMA 9/21, RSI 14, Son & Trailing Stop</title>
+  <title>Crypto Algo Pro — Cours & Évolution Direct, EMA 9/21, RSI 14 & Son</title>
   <style>
     :root {
       --bg: #07090e;
@@ -93,6 +93,18 @@
     .btn.primary { background: var(--blue); color: #04151f; border-color: var(--blue); }
     .btn.sm { padding: 4px 9px; font-size: 11.5px; }
 
+    .ticker-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ticker-card.selected { border-color: var(--blue); box-shadow: 0 0 14px rgba(56, 189, 248, 0.16); }
+
     .advice-banner {
       border-radius: 12px;
       padding: 16px;
@@ -151,17 +163,25 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>⚡ CRYPTO ALGO PRO</span>
-        <span class="badge">EMA 9/21 • RSI 14 • Trailing Stop • Auto 90s</span>
+        <span class="badge">Cours Direct • EMA 9/21 • RSI 14 • Son • Auto 30s</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
-        <button class="btn" onclick="fetchCryptoLive(true)">🔄 Actualiser Analyse</button>
+        <button class="btn" onclick="fetchCryptoLive(true)">🔄 Actualiser Cours</button>
         <button class="btn primary" onclick="runBacktest()">▶ Backtest Optimisé</button>
       </div>
     </div>
   </header>
 
   <main class="container">
+    <div class="card">
+      <div class="card-title">
+        <span>📡 Cours &amp; Évolution en Direct (EUR)</span>
+        <span style="font-size:12px;color:var(--muted);" id="liveStatus">Connexion en cours...</span>
+      </div>
+      <div class="grid-3" id="liveTickersGrid"></div>
+    </div>
+
     <div class="advice-banner" id="adviceBox">
       <div style="max-width:760px;">
         <div style="font-size:12px;font-weight:800;color:var(--blue);margin-bottom:3px;">🧠 DÉCISION ALGO PRO (CONFLUENCE EMA + RSI + ATR + GESTION DU RISQUE)</div>
@@ -251,7 +271,7 @@
     <div class="card">
       <div class="card-title">
         <span>⚙️ Paramètres Stratégie &amp; Gestion du Risque</span>
-        <span style="font-size:12px;color:var(--muted);" id="liveStatus">Source : CoinGecko EUR</span>
+        <span style="font-size:12px;color:var(--muted);" id="sourceBadge">Source : CoinGecko / Binance EUR</span>
       </div>
       <div class="grid-3">
         <label class="field">
@@ -306,8 +326,8 @@
   </a>
 
   <script>
-    const STATE_KEY = "crypto_algo_pro_v4";
-    const REFRESH_MS = 90000;
+    const STATE_KEY = "crypto_algo_pro_v5";
+    const REFRESH_MS = 30000;
 
     let soundEnabled = true;
     let audioCtx = null;
@@ -363,9 +383,9 @@
     }
 
     const market = {
-      bitcoin:  { sym: "BTC", price: 85200, chg: 1.4, history: [], ema9: 84800, ema21: 83900, rsi: 56, atrPct: 2.4, score: 82 },
-      ethereum: { sym: "ETH", price: 2980,  chg: 0.9, history: [], ema9: 2960,  ema21: 2920,  rsi: 53, atrPct: 2.9, score: 76 },
-      solana:   { sym: "SOL", price: 184,   chg: 2.2, history: [], ema9: 181,   ema21: 176,   rsi: 61, atrPct: 4.1, score: 79 }
+      bitcoin:  { sym: "BTC", name: "Bitcoin",  binance: "BTCEUR", price: 85200, startPrice: 85200, prevPrice: 85200, chg: 1.4, history: [85200], ema9: 84800, ema21: 83900, rsi: 56, atrPct: 2.4, score: 82 },
+      ethereum: { sym: "ETH", name: "Ethereum", binance: "ETHEUR", price: 2980,  startPrice: 2980,  prevPrice: 2980,  chg: 0.9, history: [2980],  ema9: 2960,  ema21: 2920,  rsi: 53, atrPct: 2.9, score: 76 },
+      solana:   { sym: "SOL", name: "Solana",   binance: "SOLEUR", price: 184,   startPrice: 184,   prevPrice: 184,   chg: 2.2, history: [184],   ema9: 181,   ema21: 176,   rsi: 61, atrPct: 4.1, score: 79 }
     };
 
     let state = {
@@ -386,6 +406,58 @@
         const raw = localStorage.getItem(STATE_KEY);
         if (raw) state = Object.assign(state, JSON.parse(raw));
       } catch (e) {}
+    }
+
+    function formatEur(val) {
+      const dec = val >= 1000 ? 2 : (val >= 10 ? 2 : 3);
+      return Number(val || 0).toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + " €";
+    }
+
+    function sparklineSvg(series, isUp) {
+      if (!series || series.length < 2) return "";
+      const pts = series.slice(-24);
+      const minV = Math.min(...pts);
+      const maxV = Math.max(...pts);
+      const span = Math.max(0.0001, maxV - minV);
+      const coords = pts.map((v, i) => {
+        const x = (i / (pts.length - 1)) * 76 + 2;
+        const y = 24 - ((v - minV) / span) * 18;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      const stroke = isUp ? "#10b981" : "#ef4444";
+      return `<svg width="80" height="28" viewBox="0 0 80 28"><polyline fill="none" stroke="${stroke}" stroke-width="2" points="${coords}"/></svg>`;
+    }
+
+    function renderLiveTickers() {
+      const selectedKey = document.getElementById("assetSelect").value || "bitcoin";
+      const grid = document.getElementById("liveTickersGrid");
+      grid.innerHTML = ["bitcoin", "ethereum", "solana"].map(k => {
+        const m = market[k];
+        const sessionDelta = m.price - m.startPrice;
+        const sessionPct = m.startPrice > 0 ? (sessionDelta / m.startPrice) * 100 : 0;
+        const dirUp = sessionDelta >= 0 ? true : (m.chg >= 0);
+        const chgColor = m.chg >= 0 ? "var(--green)" : "var(--red)";
+        const deltaColor = sessionDelta > 0 ? "var(--green)" : (sessionDelta < 0 ? "var(--red)" : "var(--muted)");
+        const arrow = m.price > m.prevPrice ? "▲" : (m.price < m.prevPrice ? "▼" : "•");
+        const selCls = k === selectedKey ? " selected" : "";
+        return `
+          <div class="ticker-card${selCls}">
+            <div>
+              <div style="font-weight:800;color:var(--blue);font-size:13px;">${m.name} (${m.sym}) <span style="color:${chgColor};font-size:11.5px;">24h ${m.chg >= 0 ? "+" : ""}${m.chg.toFixed(2)}%</span></div>
+              <div style="font-weight:800;font-size:17px;margin-top:2px;">${formatEur(m.price)} <span style="font-size:11px;color:${deltaColor};">${arrow} ${sessionDelta >= 0 ? "+" : ""}${sessionPct.toFixed(2)}%</span></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${sparklineSvg(m.history, dirUp)}
+              <button class="btn sm" onclick="selectAsset('${k}')">Cibler</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectAsset(k) {
+      document.getElementById("assetSelect").value = k;
+      onAssetChange();
     }
 
     function calcEMA(series, period) {
@@ -436,33 +508,63 @@
       m.score = Math.max(10, Math.min(98, Math.round(score)));
     }
 
+    function applyPriceUpdate(k, newPrice, newChg) {
+      const m = market[k];
+      if (typeof newPrice !== "number" || newPrice <= 0) return;
+      m.prevPrice = m.price;
+      m.price = Number(newPrice);
+      if (typeof newChg === "number" && !Number.isNaN(newChg)) m.chg = Number(newChg);
+      if (m.startPrice === 85200 && k === "bitcoin") m.startPrice = m.price;
+      if (m.startPrice === 2980 && k === "ethereum") m.startPrice = m.price;
+      if (m.startPrice === 184 && k === "solana") m.startPrice = m.price;
+
+      m.history.push(m.price);
+      if (m.history.length > 90) m.history.shift();
+
+      if ((state.units[k] || 0) > 0 && m.price > (state.highWater[k] || 0)) {
+        state.highWater[k] = m.price;
+      }
+    }
+
     async function fetchCryptoLive(forceHistory = false) {
       const statusEl = document.getElementById("liveStatus");
-      statusEl.textContent = "Mise à jour des cours...";
-      let gotPrice = false;
+      statusEl.textContent = "Actualisation des cours...";
+      let sourceUsed = "";
 
+      // 1. Essai CoinGecko
       try {
         const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true");
-        if (res.status === 429) {
-          statusEl.textContent = `Limite CoinGecko (429) • Nouvelle tentative dans 90s`;
-        } else if (res.ok) {
+        if (res.ok) {
           const d = await res.json();
           ["bitcoin", "ethereum", "solana"].forEach(k => {
             if (d[k] && typeof d[k].eur === "number") {
-              market[k].price = Number(d[k].eur);
-              market[k].chg = Number(d[k].eur_24h_change || 0);
-              if (market[k].history.length) market[k].history[market[k].history.length - 1] = market[k].price;
-              if ((state.units[k] || 0) > 0 && market[k].price > (state.highWater[k] || 0)) {
-                state.highWater[k] = market[k].price;
-              }
-              gotPrice = true;
+              applyPriceUpdate(k, d[k].eur, d[k].eur_24h_change);
+              sourceUsed = "CoinGecko EUR";
             }
           });
-          if (gotPrice) {
-            statusEl.textContent = `CoinGecko EUR connecté (${new Date().toLocaleTimeString("fr-FR")}) • Cycle 90s`;
-          }
         }
       } catch (_) {}
+
+      // 2. Repli Binance EUR si CoinGecko indisponible ou limité
+      if (!sourceUsed) {
+        try {
+          const bRes = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=["BTCEUR","ETHEUR","SOLEUR"]');
+          if (bRes.ok) {
+            const arr = await bRes.json();
+            if (Array.isArray(arr)) {
+              arr.forEach(item => {
+                const k = item.symbol === "BTCEUR" ? "bitcoin" : (item.symbol === "ETHEUR" ? "ethereum" : "solana");
+                const lp = parseFloat(item.lastPrice);
+                const chg = parseFloat(item.priceChangePercent);
+                if (!Number.isNaN(lp) && lp > 0) {
+                  applyPriceUpdate(k, lp, chg);
+                  sourceUsed = "Binance EUR";
+                }
+              });
+            }
+          }
+        } catch (_) {}
+      }
 
       const sel = document.getElementById("assetSelect").value;
       const nowMs = Date.now();
@@ -472,8 +574,11 @@
           if (hRes.ok) {
             const hData = await hRes.json();
             if (Array.isArray(hData.prices) && hData.prices.length > 25) {
-              market[sel].history = hData.prices.map(p => Number(p[1]));
-              lastChartFetchAt = nowMs;
+              const hist = hData.prices.map(p => Number(p[1])).filter(v => v > 0);
+              if (hist.length > 25) {
+                market[sel].history = hist;
+                lastChartFetchAt = nowMs;
+              }
             }
           }
         } catch (_) {}
@@ -481,8 +586,14 @@
 
       ["bitcoin", "ethereum", "solana"].forEach(analyzeAsset);
       checkPendingLimits();
+      renderLiveTickers();
       renderPortfolio();
       updateAdvice();
+
+      const nowStr = new Date().toLocaleTimeString("fr-FR");
+      statusEl.textContent = sourceUsed
+        ? `${sourceUsed} en direct (${nowStr}) • Cycle 30s`
+        : `Dernier cours affiché (${nowStr}) • Repli actif • Cycle 30s`;
     }
 
     function checkPendingLimits() {
@@ -539,6 +650,7 @@
       document.getElementById("symLbl2").textContent = market[k].sym;
       document.getElementById("orderPrice").value = (market[k].price * 0.992).toFixed(2);
       updateFeePreview();
+      renderLiveTickers();
       renderPortfolio();
       updateAdvice();
       fetchCryptoLive(false);
@@ -890,9 +1002,11 @@
     }
 
     loadState();
+    renderLiveTickers();
     onAssetChange();
     renderOrders();
     runBacktest();
+    fetchCryptoLive(true);
     setInterval(() => fetchCryptoLive(false), REFRESH_MS);
   </script>
 </body>
