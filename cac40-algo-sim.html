@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CAC 40 Algo Pro — Auto-Sélection Meilleur Score, EMA, RSI & Trailing Stop</title>
+  <title>CAC 40 Algo Pro — Auto-Sélection Meilleur Score, EMA, RSI, Son & Trailing Stop</title>
   <style>
     :root {
       --bg: #07090e;
@@ -158,7 +158,7 @@
     }
   </style>
 </head>
-<body>
+<body onclick="unlockAudio()">
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -166,6 +166,7 @@
         <span class="badge">Auto-Meilleur Score • EMA 9/21 • RSI 14 • Auto 30s</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
         <button class="btn" onclick="fetchCacLive(true)">🔄 Actualiser &amp; Cibler Top Score</button>
         <button class="btn" onclick="resetCacPortfolio()">↺ Reset Portefeuille (2 000 €)</button>
       </div>
@@ -291,6 +292,58 @@
     const CAC_KEY = "cac40_algo_pro_v5";
     const CAC_REFRESH_MS = 30000;
 
+    let soundEnabled = true;
+    let audioCtx = null;
+    let lastSoundSig = "";
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function toggleSoundAlert() {
+      soundEnabled = !soundEnabled;
+      unlockAudio();
+      const btn = document.getElementById("soundToggleBtn");
+      if (btn) btn.textContent = soundEnabled ? "🔊 Son ON" : "🔇 Son OFF";
+      if (soundEnabled) playAlgoSound("buy");
+    }
+
+    function playAlgoSound(kind = "buy") {
+      if (!soundEnabled) return;
+      unlockAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const notes = kind === "sell" ? [660, 440] : [523.25, 783.99];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.15, now + idx * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.16);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.18);
+      });
+    }
+
+    function triggerSignalAlert(signature, kind) {
+      if (!signature || signature === lastSoundSig) return;
+      lastSoundSig = signature;
+      playAlgoSound(kind);
+    }
+
     let cacIndexPoints = 8388.25;
     let cacIndexChg = 0.50;
     let lastBestInfo = "GLE (82/100)";
@@ -412,7 +465,12 @@
 
     function renderStocksGrid() {
       const selectedId = document.getElementById("cacStockSelect").value || "gle";
-      const bestId = selectBestScoredStock()?.id;
+      let best = stocks[0];
+      for (let i = 1; i < stocks.length; i++) {
+        if (stocks[i].score > best.score) best = stocks[i];
+      }
+      const bestId = best ? best.id : "";
+
       const idxChgTxt = cacIndexChg !== 0 ? ` (${cacIndexChg >= 0 ? "+" : ""}${cacIndexChg.toFixed(2)}%)` : "";
       document.getElementById("cacIndexVal").textContent =
         cacIndexPoints.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " pts" + idxChgTxt;
@@ -507,6 +565,7 @@
             state.highWater[st.id] = Math.max(state.highWater[st.id] || 0, st.price);
             state.tp1Done[st.id] = false;
             o.status = "EXÉCUTÉ (LIMITE)";
+            playAlgoSound("buy");
             changed = true;
           } else if (o.side === "SELL" && (state.units[st.id] || 0) * o.rawPrice >= o.rawAmt * 0.98) {
             const sellU = Math.min(state.units[st.id], o.rawAmt / o.rawPrice);
@@ -521,6 +580,7 @@
             state.fees = Number((state.fees + o.rawFee).toFixed(2));
             state.cash = Number((state.cash + Math.max(0, gross - o.rawFee)).toFixed(2));
             o.status = "EXÉCUTÉ (LIMITE)";
+            playAlgoSound("sell");
             changed = true;
           }
         }
@@ -600,6 +660,7 @@
           titleEl.style.color = "#f87171";
           titleEl.textContent = `🔴 SORTIE STOP SUIVEUR DÉCLENCHÉE SUR ${st.sym} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)`;
           descEl.textContent = `Le cours (${st.price.toFixed(2)} €) a atteint le stop (${stopPrice.toFixed(2)} €). Vendez ${heldVal.toFixed(2)} € au marché.`;
+          triggerSignalAlert(`STOP:${st.sym}:${stopPrice.toFixed(2)}`, "sell");
           return;
         }
 
@@ -610,6 +671,7 @@
           titleEl.style.color = "#4ade80";
           titleEl.textContent = `💰 PALIER +${tp1Pct.toFixed(1)}% ATTEINT SUR ${st.sym} — SÉCURISER 45 % (${slice.toFixed(2)} €)`;
           descEl.textContent = `Vendez 45 % maintenant : le stop passe au Break-Even (${avg.toFixed(2)} €) sur le solde.`;
+          triggerSignalAlert(`TP1:${st.sym}:${tp1Pct}`, "sell");
           return;
         }
 
@@ -641,6 +703,7 @@
         titleEl.style.color = "#4ade80";
         titleEl.textContent = `🟢 MEILLEUR SCORE : ACHAT SUR ${st.sym} (${st.score}/100)`;
         descEl.textContent = `EMA9 > EMA21 + RSI ${st.rsi.toFixed(0)} • Taille calibrée au risque (${(riskPct * 100).toFixed(1)}% max) : ${amt.toFixed(2)} € • Stop : ${(st.price * (1 - stopDist)).toFixed(2)} € • TP1 : ${(st.price * (1 + tp1Pct / 100)).toFixed(2)} €.`;
+        triggerSignalAlert(`BUY_OPT:${st.sym}:${st.score}`, "buy");
       } else if (st.rsi < 36) {
         const dipLim = Number((st.price * 0.992).toFixed(2));
         advice = { type: "limit", price: dipLim, amount: amt };
@@ -648,6 +711,7 @@
         titleEl.style.color = "#4ade80";
         titleEl.textContent = `🟢 ZONE DE REBOND (RSI ${st.rsi.toFixed(0)}) — LIMITE ACHAT SUR ${st.sym} À ${dipLim.toFixed(2)} €`;
         descEl.textContent = `Repli technique détecté. Montant calibré : ${amt.toFixed(2)} € • Stop : ${(dipLim * (1 - stopDist)).toFixed(2)} € • TP1 : ${(dipLim * (1 + tp1Pct / 100)).toFixed(2)} €.`;
+        triggerSignalAlert(`BUY_DIP:${st.sym}:${dipLim}`, "buy");
       } else {
         const pullLim = Number(Math.min(st.price * 0.988, st.ema21 > 0 ? st.ema21 : st.price * 0.988).toFixed(2));
         advice = { type: "limit", price: pullLim, amount: amt };
