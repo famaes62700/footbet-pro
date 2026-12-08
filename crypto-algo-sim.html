@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crypto Algo Simulator — Cours Live, Conseil Algo, Ordres & Backtest</title>
+  <title>Crypto Algo Pro — EMA, RSI, Trailing Stop & Gestion du Risque</title>
   <style>
     :root {
       --bg: #07090e;
@@ -16,7 +16,7 @@
       --green: #10b981;
       --gold: #f59e0b;
       --red: #ef4444;
-      --blue: #38bdf8;
+      --purple: #a855f7;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -39,7 +39,7 @@
       z-index: 50;
     }
     .topbar-inner {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -47,43 +47,20 @@
       justify-content: space-between;
       gap: 12px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 18px;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
     .badge {
-      background: rgba(34, 211, 238, 0.15);
-      color: var(--cyan);
-      border: 1px solid rgba(34, 211, 238, 0.4);
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.4);
       padding: 2px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
     }
-    .container {
-      max-width: 1120px;
-      margin: 20px auto 0;
-      padding: 0 16px;
-    }
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
+    .container { max-width: 1140px; margin: 20px auto 0; padding: 0 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     @media (max-width: 900px) {
       .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid-2 { grid-template-columns: 1fr; }
@@ -91,39 +68,12 @@
     @media (max-width: 520px) {
       .grid-4, .grid-3 { grid-template-columns: 1fr; }
     }
-    .kpi {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
     .kpi-label { font-size: 12px; color: var(--muted); }
-    .kpi-val { font-size: 21px; font-weight: 800; margin-top: 4px; }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .card-title {
-      font-size: 15px;
-      font-weight: 700;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    label.field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      font-size: 12.5px;
-      color: var(--muted);
-      font-weight: 600;
-    }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
     input, select {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -148,6 +98,7 @@
     .btn.primary { background: var(--cyan); color: #04151a; border-color: var(--cyan); }
     .btn.buy { background: var(--green); color: #042117; border-color: var(--green); }
     .btn.sell { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: var(--red); }
+    .btn.sm { padding: 4px 9px; font-size: 11.5px; }
 
     .ticker-box {
       background: var(--panel-2);
@@ -159,6 +110,7 @@
       justify-content: space-between;
       gap: 10px;
     }
+    .ticker-box.selected { border-color: var(--cyan); box-shadow: 0 0 14px rgba(34, 211, 238, 0.16); }
     .ticker-sym { font-weight: 800; font-size: 15px; color: var(--cyan); }
     .ticker-price { font-weight: 800; font-size: 17px; margin-top: 2px; }
     .ticker-chg { font-size: 12px; font-weight: 700; }
@@ -175,61 +127,29 @@
       gap: 12px;
       margin-bottom: 16px;
     }
-    .advice-banner.buy-sig {
-      border-color: var(--green);
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(34, 211, 238, 0.08));
-    }
-    .advice-banner.sell-sig {
-      border-color: var(--red);
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.18), rgba(245, 158, 11, 0.08));
-    }
-    .advice-banner.wait-sig {
-      border-color: var(--gold);
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(56, 189, 248, 0.06));
-    }
+    .advice-banner.buy-sig { border-color: var(--green); background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(34, 211, 238, 0.08)); }
+    .advice-banner.sell-sig { border-color: var(--red); background: linear-gradient(135deg, rgba(239, 68, 68, 0.18), rgba(245, 158, 11, 0.08)); }
+    .advice-banner.wait-sig { border-color: var(--gold); background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(56, 189, 248, 0.06)); }
 
-    .help-box {
-      background: var(--panel-2);
+    .ind-pill {
+      display: inline-block;
+      background: rgba(15, 23, 42, 0.7);
       border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 14px;
-      font-size: 13px;
-      color: #cbd5e1;
-    }
-    .help-box h4 {
-      font-size: 14px;
-      margin-bottom: 6px;
-    }
-    .help-box ul {
-      padding-left: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-right: 6px;
+      margin-top: 6px;
     }
 
-    table.orders {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      margin-top: 10px;
-    }
-    table.orders th, table.orders td {
-      border-bottom: 1px solid var(--border);
-      padding: 9px 8px;
-      text-align: left;
-    }
+    table.orders { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    table.orders th, table.orders td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; }
     table.orders th { color: var(--muted); font-size: 12px; }
     .buy-txt { color: var(--green); font-weight: 700; }
     .sell-txt { color: var(--red); font-weight: 700; }
 
-    canvas {
-      width: 100%;
-      height: 250px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      display: block;
-    }
+    canvas { width: 100%; height: 240px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; display: block; }
     .floating-home {
       position: fixed;
       bottom: 22px;
@@ -254,12 +174,12 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <span>📈 CRYPTO ALGO SIMULATOR</span>
-        <span class="badge">Auto-Refresh 60s • Conseil Algo • Sauvegarde Auto</span>
+        <span>⚡ CRYPTO ALGO PRO</span>
+        <span class="badge">EMA 9/21 • RSI 14 • Trailing Stop • Auto 60s</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn" onclick="fetchLivePrices()">🔄 Cours Live</button>
-        <button class="btn primary" onclick="runSimulation()">▶ Lancer Backtest</button>
+        <button class="btn" onclick="refreshAllMarketData()">🔄 Actualiser Analyse</button>
+        <button class="btn primary" onclick="runBacktest()">▶ Backtest Optimisé</button>
       </div>
     </div>
   </header>
@@ -269,48 +189,49 @@
     <!-- COURS EN TEMPS RÉEL -->
     <div class="card">
       <div class="card-title">
-        <span>🌐 Cours en Temps Réel (EUR • Rafraîchissement auto toutes les 60 s)</span>
-        <span style="font-size:12px;color:var(--muted);" id="liveStatus">Chargement des cours...</span>
+        <span>🌐 Cours en Direct &amp; Score Technique (EUR • Auto 60 s)</span>
+        <span style="font-size:12px;color:var(--muted);" id="liveStatus">Chargement...</span>
       </div>
-      <div class="grid-3" id="liveTickers">
-        <div class="ticker-box">
+      <div class="grid-3">
+        <div class="ticker-box selected" id="box-bitcoin">
           <div>
-            <div class="ticker-sym">BTC / EUR</div>
+            <div class="ticker-sym">BTC / EUR <span id="score-bitcoin" style="font-size:11px;color:var(--muted);"></span></div>
             <div class="ticker-price" id="price-bitcoin">—</div>
             <div class="ticker-chg" id="chg-bitcoin">—</div>
           </div>
-          <button class="btn" onclick="selectAsset('bitcoin', 'BTC')">Utiliser</button>
+          <button class="btn" onclick="selectAsset('bitcoin')">Analyser</button>
         </div>
-        <div class="ticker-box">
+        <div class="ticker-box" id="box-ethereum">
           <div>
-            <div class="ticker-sym">ETH / EUR</div>
+            <div class="ticker-sym">ETH / EUR <span id="score-ethereum" style="font-size:11px;color:var(--muted);"></span></div>
             <div class="ticker-price" id="price-ethereum">—</div>
             <div class="ticker-chg" id="chg-ethereum">—</div>
           </div>
-          <button class="btn" onclick="selectAsset('ethereum', 'ETH')">Utiliser</button>
+          <button class="btn" onclick="selectAsset('ethereum')">Analyser</button>
         </div>
-        <div class="ticker-box">
+        <div class="ticker-box" id="box-solana">
           <div>
-            <div class="ticker-sym">SOL / EUR</div>
+            <div class="ticker-sym">SOL / EUR <span id="score-solana" style="font-size:11px;color:var(--muted);"></span></div>
             <div class="ticker-price" id="price-solana">—</div>
             <div class="ticker-chg" id="chg-solana">—</div>
           </div>
-          <button class="btn" onclick="selectAsset('solana', 'SOL')">Utiliser</button>
+          <button class="btn" onclick="selectAsset('solana')">Analyser</button>
         </div>
       </div>
     </div>
 
-    <!-- SIGNAL & CONSEIL ALGO EN DIRECT -->
+    <!-- MOTEUR DE DÉCISION OPTIMISÉ -->
     <div class="advice-banner" id="algoAdviceBox">
-      <div style="max-width:740px;">
-        <div style="font-size:12px;font-weight:800;letter-spacing:0.04em;color:var(--cyan);margin-bottom:3px;">💡 SIGNAL &amp; CONSEIL ALGO SUR L'ACTIF SÉLECTIONNÉ</div>
-        <div style="font-size:18px;font-weight:800;margin-bottom:4px;" id="algoAdviceTitle">Analyse en cours...</div>
-        <div style="font-size:13.5px;color:#cbd5e1;" id="algoAdviceDesc">Chargement du signal...</div>
+      <div style="max-width:760px;">
+        <div style="font-size:12px;font-weight:800;letter-spacing:0.04em;color:var(--cyan);margin-bottom:3px;">🧠 DÉCISION ALGO PRO (CONFLUENCE EMA + RSI + ATR + GESTION DU RISQUE)</div>
+        <div style="font-size:17.5px;font-weight:800;margin-bottom:4px;" id="algoAdviceTitle">Calcul des indicateurs...</div>
+        <div style="font-size:13.5px;color:#cbd5e1;" id="algoAdviceDesc">—</div>
+        <div id="techPills"></div>
       </div>
-      <button class="btn primary" id="btnApplyAdvice" onclick="applyAlgoAdvice()">⚡ Pré-remplir l'ordre conseillé</button>
+      <button class="btn primary" id="btnApplyAdvice" onclick="applyAlgoAdvice()">⚡ Appliquer l'ordre optimisé</button>
     </div>
 
-    <!-- PORTEFEUILLE & INDICATEURS -->
+    <!-- PORTEFEUILLE & GESTION DU RISQUE -->
     <div class="grid-4">
       <div class="kpi">
         <div class="kpi-label">Cash Disponible (€)</div>
@@ -321,25 +242,25 @@
         <div class="kpi-val" style="color:var(--cyan);" id="kpiPosVal">0.00 €</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">PnL Latente Position (<span id="lblSym2">BTC</span>)</div>
+        <div class="kpi-label">PnL Latente (<span id="lblSym2">BTC</span>)</div>
         <div class="kpi-val" id="kpiPosPnl">0.00 € (0.0%)</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Valeur Totale Portefeuille</div>
-        <div class="kpi-val" id="kpiTotalEq">1 000.00 €</div>
+        <div class="kpi-label">Stop Suiveur / Break-Even</div>
+        <div class="kpi-val" style="color:var(--gold);font-size:17px;" id="kpiTrailStop">Aucun</div>
       </div>
     </div>
 
-    <!-- ORDRES À PASSER -->
+    <!-- TICKET D'ORDRE -->
     <div class="card">
       <div class="card-title">
-        <span>📝 Ordres à Passer (Simulation sauvegardée)</span>
+        <span>📝 Ticket d'Ordre (Exécution Limite Auto &amp; Sauvegarde)</span>
         <span style="font-size:12px;color:var(--muted);" id="orderFeePreview">Frais estimés : 0.00 €</span>
       </div>
       <div class="grid-4">
         <label class="field">
           Actif
-          <select id="orderAsset" onchange="syncOrderPrice()">
+          <select id="orderAsset" onchange="selectAsset(this.value)">
             <option value="bitcoin" selected>Bitcoin (BTC)</option>
             <option value="ethereum">Ethereum (ETH)</option>
             <option value="solana">Solana (SOL)</option>
@@ -348,23 +269,23 @@
         <label class="field">
           Type d'ordre
           <select id="orderType" onchange="updateOrderPreview()">
-            <option value="market" selected>Marché (exécution immédiate)</option>
-            <option value="limit">Limite (en attente jusqu'au déclenchement)</option>
+            <option value="limit" selected>Limite (entrée/sortie optimisée)</option>
+            <option value="market">Marché (immédiat)</option>
           </select>
         </label>
         <label class="field">
-          Prix d'exécution / Limite (€)
-          <input type="number" id="orderPrice" value="85000" min="0.01" step="0.01" oninput="updateOrderPreview()" />
+          Prix (€)
+          <input type="number" id="orderPrice" value="43900" min="0.01" step="0.01" oninput="updateOrderPreview()" />
         </label>
         <label class="field">
-          Montant de l'ordre (€)
-          <input type="number" id="orderAmount" value="150" min="5" step="10" oninput="updateOrderPreview()" />
+          Montant (€)
+          <input type="number" id="orderAmount" value="150" min="5" step="5" oninput="updateOrderPreview()" />
         </label>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
         <button class="btn buy" onclick="placeOrder('BUY')">🟢 Passer Ordre d'ACHAT</button>
         <button class="btn sell" onclick="placeOrder('SELL')">🔴 Passer Ordre de VENTE</button>
-        <button class="btn" onclick="resetPortfolio()">↺ Réinitialiser Portefeuille (1 000 €)</button>
+        <button class="btn" onclick="resetPortfolio()">↺ Reset Portefeuille (1 000 €)</button>
       </div>
 
       <div style="overflow-x:auto;margin-top:14px;">
@@ -378,71 +299,41 @@
               <th>Montant</th>
               <th>Frais</th>
               <th>Statut</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody id="ordersBody">
-            <tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucun ordre passé pour le moment.</td></tr>
+            <tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucun ordre enregistré.</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <!-- AIDE & RÈGLES DE L'ALGORITHME -->
+    <!-- BACKTEST COMPARATIF OPTIMISÉ -->
     <div class="card">
       <div class="card-title">
-        <span>📘 Aide &amp; Règles de Décision de l'Algorithme</span>
-        <span style="font-size:12px;color:var(--muted);">Guide pratique Achat / Vente / Gestion du risque</span>
-      </div>
-      <div class="grid-2">
-        <div class="help-box">
-          <h4 style="color:var(--green);">🟢 Quand passer un ordre d'ACHAT (BUY) ?</h4>
-          <ul>
-            <li><strong>Signal Tendance :</strong> l'actif affiche une dynamique haussière propre (ex. +1,2 % à +5,5 % sur 24h) et vous avez du cash disponible.</li>
-            <li><strong>Signal DCA (Repli) :</strong> sur une baisse modérée (ex. -1,5 % ou moins), vous achetez par tranches pour lisser votre prix moyen.</li>
-            <li><strong>Ordre Limite :</strong> posez un ordre limite sous le cours actuel pour acheter sur un repli plutôt qu'au plus haut.</li>
-            <li><strong>Règle d'or :</strong> ne jamais engager plus de 15 % à 20 % du capital sur un seul ordre.</li>
-          </ul>
-        </div>
-        <div class="help-box">
-          <h4 style="color:var(--red);">🔴 Quand passer un ordre de VENTE (SELL) ?</h4>
-          <ul>
-            <li><strong>Prise de Profit (+8 % à +15 %) :</strong> dès que votre objectif est atteint par rapport au prix d'entrée, vendez pour sécuriser le gain en cash.</li>
-            <li><strong>Stop-Loss (-5 %) :</strong> si la position recule de -5 % sous votre prix moyen d'entrée, coupez pour protéger le reste du capital.</li>
-            <li><strong>Ordre Limite de vente :</strong> placez un ordre limite au-dessus de votre prix d'entrée pour automatiser votre sortie.</li>
-            <li><strong>Frais :</strong> évitez les allers-retours pour moins de +1 % de gain, car les frais réduisent le résultat net.</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-
-    <!-- BACKTEST & COURBE -->
-    <div class="card">
-      <div class="card-title">
-        <span>⚙️ Backtest Paramétrable &amp; Courbe</span>
+        <span>📊 Backtest Moteur Optimisé (Prises partielles + Break-Even + Trailing Stop)</span>
         <span style="font-size:12.5px;color:var(--muted);" id="simSummary"></span>
       </div>
       <div class="grid-4" style="margin-bottom:14px;">
         <label class="field">
-          Stratégie
-          <select id="strategy" onchange="runSimulation();evaluateAlgoAdvice();">
-            <option value="trend" selected>Tendance + Stop-Loss (-5% / +8%)</option>
-            <option value="dca_tp">DCA + Prise de profit partielle (+15%)</option>
-          </select>
+          Risque max par trade (% capital)
+          <input type="number" id="riskPct" value="1.5" min="0.5" max="5" step="0.25" oninput="runBacktest();evaluateProAlgo();" />
         </label>
         <label class="field">
-          Frais par ordre (%)
-          <input type="number" id="feePct" value="0.10" min="0" max="2" step="0.05" oninput="runSimulation();updateOrderPreview();evaluateAlgoAdvice();" />
+          Frais Maker/Taker (%)
+          <input type="number" id="feePct" value="0.10" min="0" max="1" step="0.02" oninput="runBacktest();updateOrderPreview();evaluateProAlgo();" />
         </label>
         <label class="field">
-          Volatilité journalière (%)
-          <input type="number" id="volPct" value="3.5" min="0.5" max="15" step="0.5" oninput="runSimulation()" />
+          Volatilité simulée (%)
+          <input type="number" id="volPct" value="3.2" min="0.5" max="12" step="0.2" oninput="runBacktest()" />
         </label>
         <label class="field">
           Horizon (jours)
-          <input type="number" id="days" value="120" min="30" max="365" step="10" oninput="runSimulation()" />
+          <input type="number" id="days" value="180" min="30" max="365" step="15" oninput="runBacktest()" />
         </label>
       </div>
-      <canvas id="eqCanvas" width="1040" height="250"></canvas>
+      <canvas id="eqCanvas" width="1060" height="240"></canvas>
     </div>
 
   </main>
@@ -454,195 +345,309 @@
   </a>
 
   <script>
-    const PORTFOLIO_STORAGE_KEY = "crypto_algo_portfolio_v1";
-    const REFRESH_INTERVAL_MS = 60000;
+    const STORAGE_KEY = "crypto_algo_pro_v2";
+    const REFRESH_MS = 60000;
 
-    const livePrices = {
-      bitcoin: { price: 85000, chg: 1.4, sym: "BTC" },
-      ethereum: { price: 3100, chg: 1.8, sym: "ETH" },
-      solana: { price: 185, chg: -2.1, sym: "SOL" }
+    const market = {
+      bitcoin:  { sym: "BTC", price: 43909, chg: 2.4, ema9: 43650, ema21: 43100, rsi: 56, atrPct: 2.1, score: 78 },
+      ethereum: { sym: "ETH", price: 1337,  chg: 0.6, ema9: 1332,  ema21: 1325,  rsi: 51, atrPct: 2.6, score: 62 },
+      solana:   { sym: "SOL", price: 54.6,  chg: -3.7, ema9: 55.4, ema21: 56.8,  rsi: 33, atrPct: 3.8, score: 48 }
     };
 
     let portfolio = {
       cash: 1000,
       units: { bitcoin: 0, ethereum: 0, solana: 0 },
       avgCost: { bitcoin: 0, ethereum: 0, solana: 0 },
+      highWater: { bitcoin: 0, ethereum: 0, solana: 0 },
+      tp1Done: { bitcoin: false, ethereum: false, solana: false },
       fees: 0,
       orders: []
     };
 
-    let currentAdvice = {
-      action: "BUY",
-      type: "limit",
-      price: 83500,
-      amount: 150
-    };
+    let currentAdvice = { action: "BUY", type: "limit", price: 43500, amount: 150 };
 
-    function savePortfolio() {
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(portfolio)); } catch (e) {} }
+    function loadState() {
       try {
-        localStorage.setItem(PORTFOLIO_STORAGE_KEY, JSON.stringify(portfolio));
-      } catch (e) {}
-    }
-
-    function loadPortfolio() {
-      try {
-        const raw = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          portfolio = {
-            cash: typeof parsed.cash === "number" ? parsed.cash : 1000,
-            units: Object.assign({ bitcoin: 0, ethereum: 0, solana: 0 }, parsed.units || {}),
-            avgCost: Object.assign({ bitcoin: 0, ethereum: 0, solana: 0 }, parsed.avgCost || {}),
-            fees: typeof parsed.fees === "number" ? parsed.fees : 0,
-            orders: Array.isArray(parsed.orders) ? parsed.orders : []
-          };
+          const p = JSON.parse(raw);
+          portfolio = Object.assign(portfolio, p);
         }
       } catch (e) {}
     }
 
-    async function fetchLivePrices() {
+    function calcEMA(series, period) {
+      if (!series.length) return 0;
+      const k = 2 / (period + 1);
+      let ema = series[0];
+      for (let i = 1; i < series.length; i++) ema = series[i] * k + ema * (1 - k);
+      return ema;
+    }
+
+    function calcRSI(series, period = 14) {
+      if (series.length <= period) return 50;
+      let gains = 0, losses = 0;
+      for (let i = series.length - period; i < series.length; i++) {
+        const diff = series[i] - series[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      if (losses === 0) return 100;
+      const rs = (gains / period) / (losses / period);
+      return 100 - (100 / (1 + rs));
+    }
+
+    function calcATRPct(series, period = 14) {
+      if (series.length <= period) return 2.5;
+      let sumPct = 0;
+      for (let i = series.length - period; i < series.length; i++) {
+        sumPct += Math.abs(series[i] - series[i - 1]) / Math.max(0.0001, series[i - 1]);
+      }
+      return Math.max(0.8, (sumPct / period) * 100);
+    }
+
+    async function fetchIndicatorsForAsset(id) {
+      try {
+        const res = await fetch(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=eur&days=3`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const prices = (data.prices || []).map(p => p[1]);
+        if (prices.length >= 25) {
+          const last = prices[prices.length - 1];
+          const ema9 = calcEMA(prices.slice(-30), 9);
+          const ema21 = calcEMA(prices.slice(-45), 21);
+          const rsi = calcRSI(prices, 14);
+          const atrPct = calcATRPct(prices, 14);
+
+          let score = 50;
+          if (ema9 > ema21) score += 20; else score -= 15;
+          if (last > ema9) score += 10;
+          if (rsi >= 45 && rsi <= 64) score += 15; // Zone optimale momentum sans surachat
+          else if (rsi < 35) score += 12; // Rebond survente
+          else if (rsi > 72) score -= 20; // Surachat risqué
+          market[id].ema9 = ema9;
+          market[id].ema21 = ema21;
+          market[id].rsi = rsi;
+          market[id].atrPct = atrPct;
+          market[id].score = Math.max(5, Math.min(98, Math.round(score)));
+        }
+      } catch (e) {}
+    }
+
+    async function refreshAllMarketData() {
       const statusEl = document.getElementById("liveStatus");
-      statusEl.textContent = "Mise à jour des cours...";
+      statusEl.textContent = "Analyse temps réel & indicateurs...";
       try {
         const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true");
-        if (!res.ok) throw new Error("API error");
-        const data = await res.json();
-        ["bitcoin", "ethereum", "solana"].forEach(id => {
-          if (data[id]) {
-            livePrices[id].price = Number(data[id].eur);
-            livePrices[id].chg = Number(data[id].eur_24h_change || 0);
-            document.getElementById("price-" + id).textContent = livePrices[id].price.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " €";
-            const chgEl = document.getElementById("chg-" + id);
-            chgEl.textContent = (livePrices[id].chg >= 0 ? "+" : "") + livePrices[id].chg.toFixed(2) + " % (24h)";
-            chgEl.style.color = livePrices[id].chg >= 0 ? "var(--green)" : "var(--red)";
+        if (res.ok) {
+          const data = await res.json();
+          ["bitcoin", "ethereum", "solana"].forEach(id => {
+            if (data[id]) {
+              market[id].price = Number(data[id].eur);
+              market[id].chg = Number(data[id].eur_24h_change || 0);
+            }
+          });
+        }
+      } catch (e) {}
+
+      await Promise.all(["bitcoin", "ethereum", "solana"].map(fetchIndicatorsForAsset));
+
+      ["bitcoin", "ethereum", "solana"].forEach(id => {
+        const m = market[id];
+        document.getElementById("price-" + id).textContent = m.price.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " €";
+        const chgEl = document.getElementById("chg-" + id);
+        chgEl.textContent = `${m.chg >= 0 ? "+" : ""}${m.chg.toFixed(2)}% (24h) • RSI ${m.rsi.toFixed(0)}`;
+        chgEl.style.color = m.chg >= 0 ? "var(--green)" : "var(--red)";
+        const scEl = document.getElementById("score-" + id);
+        scEl.textContent = `• Score ${m.score}/100`;
+        scEl.style.color = m.score >= 70 ? "var(--green)" : (m.score >= 55 ? "var(--gold)" : "var(--red)");
+
+        if (portfolio.units[id] > 0 && m.price > (portfolio.highWater[id] || 0)) {
+          portfolio.highWater[id] = m.price;
+        }
+      });
+
+      checkPendingLimitOrders();
+      statusEl.textContent = `Mis à jour à ${new Date().toLocaleTimeString("fr-FR")} • Prochain cycle dans 60 s`;
+      renderPortfolio();
+      evaluateProAlgo();
+    }
+
+    function checkPendingLimitOrders() {
+      let changed = false;
+      portfolio.orders.forEach(o => {
+        if (o.status !== "EN ATTENTE") return;
+        const spot = market[o.assetId]?.price;
+        if (!spot) return;
+        const hit = (o.side === "BUY" && spot <= o.rawPrice) || (o.side === "SELL" && spot >= o.rawPrice);
+        if (hit) {
+          if (o.side === "BUY" && portfolio.cash >= o.rawAmt) {
+            portfolio.cash = Number((portfolio.cash - o.rawAmt).toFixed(2));
+            portfolio.fees = Number((portfolio.fees + o.rawFee).toFixed(2));
+            const bought = Math.max(0, o.rawAmt - o.rawFee) / o.rawPrice;
+            const prevU = portfolio.units[o.assetId];
+            const prevAvg = portfolio.avgCost[o.assetId];
+            portfolio.avgCost[o.assetId] = (prevU + bought) > 0 ? ((prevU * prevAvg) + (bought * o.rawPrice)) / (prevU + bought) : o.rawPrice;
+            portfolio.units[o.assetId] += bought;
+            portfolio.highWater[o.assetId] = Math.max(portfolio.highWater[o.assetId] || 0, spot);
+            portfolio.tp1Done[o.assetId] = false;
+            o.status = "EXÉCUTÉ (LIMITE)";
+            changed = true;
+          } else if (o.side === "SELL" && portfolio.units[o.assetId] * o.rawPrice >= o.rawAmt * 0.98) {
+            const sellU = Math.min(portfolio.units[o.assetId], o.rawAmt / o.rawPrice);
+            const gross = sellU * o.rawPrice;
+            portfolio.units[o.assetId] = Math.max(0, portfolio.units[o.assetId] - sellU);
+            if (portfolio.units[o.assetId] < 1e-8) {
+              portfolio.units[o.assetId] = 0;
+              portfolio.avgCost[o.assetId] = 0;
+              portfolio.highWater[o.assetId] = 0;
+              portfolio.tp1Done[o.assetId] = false;
+            }
+            portfolio.fees = Number((portfolio.fees + o.rawFee).toFixed(2));
+            portfolio.cash = Number((portfolio.cash + Math.max(0, gross - o.rawFee)).toFixed(2));
+            o.status = "EXÉCUTÉ (LIMITE)";
+            changed = true;
           }
-        });
-        statusEl.textContent = "Cours à jour (" + new Date().toLocaleTimeString("fr-FR") + ") • Prochain dans 60 s";
-      } catch (e) {
-        statusEl.textContent = "Cours indicatifs (" + new Date().toLocaleTimeString("fr-FR") + ") • Prochain essai dans 60 s";
-        ["bitcoin", "ethereum", "solana"].forEach(id => {
-          document.getElementById("price-" + id).textContent = livePrices[id].price.toLocaleString("fr-FR") + " €";
-          const chgEl = document.getElementById("chg-" + id);
-          chgEl.textContent = (livePrices[id].chg >= 0 ? "+" : "") + livePrices[id].chg.toFixed(2) + " % (indicatif)";
-          chgEl.style.color = livePrices[id].chg >= 0 ? "var(--green)" : "var(--red)";
-        });
+        }
+      });
+      if (changed) {
+        saveState();
+        renderOrders();
       }
-      syncOrderPrice();
-      renderPortfolio();
-      evaluateAlgoAdvice();
     }
 
-    function selectAsset(id, sym) {
+    function selectAsset(id) {
       document.getElementById("orderAsset").value = id;
-      document.getElementById("lblSym").textContent = sym;
-      document.getElementById("lblSym2").textContent = sym;
-      syncOrderPrice();
-      renderPortfolio();
-      evaluateAlgoAdvice();
-    }
-
-    function syncOrderPrice() {
-      const id = document.getElementById("orderAsset").value;
-      const sym = livePrices[id].sym;
-      document.getElementById("lblSym").textContent = sym;
-      document.getElementById("lblSym2").textContent = sym;
-      document.getElementById("orderPrice").value = livePrices[id].price.toFixed(2);
+      ["bitcoin", "ethereum", "solana"].forEach(k => {
+        document.getElementById("box-" + k).classList.toggle("selected", k === id);
+      });
+      const m = market[id];
+      document.getElementById("lblSym").textContent = m.sym;
+      document.getElementById("lblSym2").textContent = m.sym;
+      document.getElementById("orderPrice").value = m.price.toFixed(2);
       updateOrderPreview();
       renderPortfolio();
-      evaluateAlgoAdvice();
+      evaluateProAlgo();
     }
 
     function updateOrderPreview() {
       const amt = Math.max(0, parseFloat(document.getElementById("orderAmount").value) || 0);
       const feeRate = Math.max(0, parseFloat(document.getElementById("feePct").value) || 0) / 100;
-      const fee = amt * feeRate;
-      document.getElementById("orderFeePreview").textContent = `Frais estimés : ${fee.toFixed(2)} €`;
+      document.getElementById("orderFeePreview").textContent = `Frais estimés : ${(amt * feeRate).toFixed(2)} €`;
     }
 
-    function evaluateAlgoAdvice() {
-      const id = document.getElementById("orderAsset").value;
-      const strat = document.getElementById("strategy").value;
-      const spot = livePrices[id].price;
-      const chg = livePrices[id].chg;
-      const sym = livePrices[id].sym;
-      const heldUnits = portfolio.units[id];
-      const heldVal = heldUnits * spot;
+    function getTrailingStopPrice(id) {
+      const u = portfolio.units[id];
       const avg = portfolio.avgCost[id];
+      if (!u || !avg) return 0;
+      const m = market[id];
+      const hw = Math.max(portfolio.highWater[id] || avg, m.price);
+      const stopDistPct = Math.max(0.025, (m.atrPct * 2.2) / 100);
+      const rawTrail = hw * (1 - stopDistPct);
+      // Une fois TP1 (+5%) validé, le stop ne peut plus redescendre sous le prix d'entrée (Break-Even)
+      return portfolio.tp1Done[id] ? Math.max(avg, rawTrail) : Math.max(avg * (1 - stopDistPct), rawTrail);
+    }
+
+    function evaluateProAlgo() {
+      const id = document.getElementById("orderAsset").value;
+      const m = market[id];
+      const u = portfolio.units[id];
+      const avg = portfolio.avgCost[id];
+      const heldVal = u * m.price;
 
       const box = document.getElementById("algoAdviceBox");
       const titleEl = document.getElementById("algoAdviceTitle");
       const descEl = document.getElementById("algoAdviceDesc");
       const btnEl = document.getElementById("btnApplyAdvice");
+      const pillsEl = document.getElementById("techPills");
 
-      if (heldUnits > 0 && avg > 0) {
-        const pnlRatio = (spot - avg) / avg;
-        const tpTarget = strat === "trend" ? 0.08 : 0.15;
-        if (pnlRatio >= tpTarget) {
-          const sellAmt = strat === "trend" ? heldVal : heldVal * 0.35;
-          currentAdvice = { action: "SELL", type: "market", price: spot, amount: Number(sellAmt.toFixed(2)) };
+      const trendUp = m.ema9 > m.ema21;
+      pillsEl.innerHTML = `
+        <span class="ind-pill" style="color:${trendUp ? "var(--green)" : "var(--red)"};">Tendance EMA 9/21 : ${trendUp ? "HAUSSIÈRE" : "BAISSIÈRE"}</span>
+        <span class="ind-pill">RSI 14 : ${m.rsi.toFixed(1)}</span>
+        <span class="ind-pill">Volatilité ATR : ${m.atrPct.toFixed(2)}%</span>
+        <span class="ind-pill" style="color:var(--cyan);">Score Algo : ${m.score}/100</span>
+      `;
+
+      // CAS 1 : Position déjà ouverte -> gestion Trailing Stop + Prises de profit étagées
+      if (u > 0 && avg > 0) {
+        const pnlPct = ((m.price - avg) / avg) * 100;
+        const trailStop = getTrailingStopPrice(id);
+
+        if (m.price <= trailStop) {
+          currentAdvice = { action: "SELL", type: "market", price: m.price, amount: Number(heldVal.toFixed(2)) };
           box.className = "advice-banner sell-sig";
           titleEl.style.color = "#f87171";
-          titleEl.textContent = `🔴 VENTE CONSEILLÉE (PRISE DE PROFIT +${(pnlRatio * 100).toFixed(1)}%) SUR ${sym}`;
-          descEl.textContent = `Votre objectif (+${(tpTarget * 100).toFixed(0)}%) est atteint par rapport au prix d'entrée (${avg.toFixed(2)} €). Conseil : vendre ${sellAmt.toFixed(2)} € au marché pour sécuriser vos gains.`;
+          titleEl.textContent = `🔴 SORTIE TRAILING STOP DÉCLENCHÉE SUR ${m.sym} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)`;
+          descEl.textContent = `Le cours (${m.price.toFixed(2)} €) a touché votre stop suiveur (${trailStop.toFixed(2)} €). Vendez la position (${heldVal.toFixed(2)} €) pour verrouiller le résultat.`;
           btnEl.style.display = "inline-block";
           return;
         }
-        if (pnlRatio <= -0.05) {
-          currentAdvice = { action: "SELL", type: "market", price: spot, amount: Number(heldVal.toFixed(2)) };
-          box.className = "advice-banner sell-sig";
-          titleEl.style.color = "#f87171";
-          titleEl.textContent = `🔴 VENTE STOP-LOSS (-5% ATTEINT : ${(pnlRatio * 100).toFixed(1)}%) SUR ${sym}`;
-          descEl.textContent = `Le seuil de protection (-5 %) sous votre prix d'entrée (${avg.toFixed(2)} €) est franchi. Conseil : couper la position (${heldVal.toFixed(2)} €) pour préserver votre cash.`;
+
+        if (pnlPct >= 5.0 && !portfolio.tp1Done[id]) {
+          const partialAmt = Number((heldVal * 0.40).toFixed(2));
+          currentAdvice = { action: "SELL", type: "market", price: m.price, amount: partialAmt };
+          box.className = "advice-banner buy-sig";
+          titleEl.style.color = "#4ade80";
+          titleEl.textContent = `💰 PALIER 1 ATTEINT (+${pnlPct.toFixed(1)}%) : SÉCURISER 40 % SUR ${m.sym}`;
+          descEl.textContent = `Vendez 40 % (${partialAmt.toFixed(2)} €) au marché maintenant : votre stop passe automatiquement au Break-Even (${avg.toFixed(2)} €) sur les 60 % restants.`;
           btnEl.style.display = "inline-block";
           return;
         }
-        const targetSellPrice = Number((avg * (1 + tpTarget)).toFixed(2));
-        currentAdvice = { action: "SELL", type: "limit", price: targetSellPrice, amount: Number((heldVal * (strat === "trend" ? 1 : 0.35)).toFixed(2)) };
+
+        const tpTarget = portfolio.tp1Done[id] ? Number((avg * 1.10).toFixed(2)) : Number((avg * 1.05).toFixed(2));
+        const sellSlice = Number((heldVal * (portfolio.tp1Done[id] ? 0.65 : 0.40)).toFixed(2));
+        currentAdvice = { action: "SELL", type: "limit", price: tpTarget, amount: sellSlice };
         box.className = "advice-banner wait-sig";
         titleEl.style.color = "#fbbf24";
-        titleEl.textContent = `⏳ POSITION EN COURS SUR ${sym} (${pnlRatio >= 0 ? "+" : ""}${(pnlRatio * 100).toFixed(1)}%) — POSER UN ORDRE LIMITE DE VENTE`;
-        descEl.textContent = `Prix d'entrée : ${avg.toFixed(2)} €. Tant que le cours reste au-dessus du stop-loss (${(avg * 0.95).toFixed(2)} €), placez un ordre LIMITE de vente à ${targetSellPrice.toFixed(2)} € (+${(tpTarget * 100).toFixed(0)}%).`;
+        titleEl.textContent = `🛡️ POSITION PROTÉGÉE SUR ${m.sym} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%) — STOP À ${trailStop.toFixed(2)} €`;
+        descEl.textContent = `Placez un ordre LIMITE de prise de profit partielle à ${tpTarget.toFixed(2)} € (${portfolio.tp1Done[id] ? "+10%" : "+5%"}) pour ${sellSlice.toFixed(2)} €, tout en laissant courir le reste.`;
         btnEl.style.display = "inline-block";
         return;
       }
 
-      const suggestedAmt = Math.min(portfolio.cash, Math.max(20, Number((portfolio.cash * 0.15).toFixed(0))));
+      // CAS 2 : Recherche d'entrée optimisée (Score >= 65 et Ratio Gain/Risque >= 2)
+      const riskPct = Math.max(0.5, parseFloat(document.getElementById("riskPct").value) || 1.5) / 100;
+      const totalEq = portfolio.cash +
+        portfolio.units.bitcoin * market.bitcoin.price +
+        portfolio.units.ethereum * market.ethereum.price +
+        portfolio.units.solana * market.solana.price;
+
+      const stopDist = Math.max(0.025, (m.atrPct * 2.2) / 100);
+      // Taille de position calibrée pour que Stop-Loss = riskPct du capital total
+      const optimalSize = Math.min(portfolio.cash, totalEq * 0.25, (totalEq * riskPct) / stopDist);
+      const amt = Math.max(15, Number(optimalSize.toFixed(0)));
+
       if (portfolio.cash < 15) {
         box.className = "advice-banner wait-sig";
         titleEl.style.color = "#fbbf24";
-        titleEl.textContent = "⏳ PATIENTER (CASH INSUFFISANT)";
-        descEl.textContent = "Votre réserve de cash disponible est trop faible pour ouvrir une nouvelle position.";
+        titleEl.textContent = "⏳ PATIENTER — RÉSERVE DE CASH TROP FAIBLE";
+        descEl.textContent = "Attendez la clôture d'une position en cours avant d'engager un nouveau trade.";
         btnEl.style.display = "none";
         return;
       }
 
-      if (strat === "trend") {
-        if (chg >= 1.0 && chg <= 5.5) {
-          currentAdvice = { action: "BUY", type: "market", price: spot, amount: suggestedAmt };
-          box.className = "advice-banner buy-sig";
-          titleEl.style.color = "#4ade80";
-          titleEl.textContent = `🟢 ACHAT AU MARCHÉ CONSEILLÉ SUR ${sym} (+${chg.toFixed(2)}% / 24h)`;
-          descEl.textContent = `Dynamique haussière propre détectée. Conseil : acheter ${suggestedAmt.toFixed(2)} € au cours actuel (${spot.toFixed(2)} €), puis viser +8 % (${(spot * 1.08).toFixed(2)} €) avec stop-loss à -5 %.`;
-        } else {
-          const limitEntry = Number((spot * 0.985).toFixed(2));
-          currentAdvice = { action: "BUY", type: "limit", price: limitEntry, amount: suggestedAmt };
-          box.className = "advice-banner wait-sig";
-          titleEl.style.color = "#fbbf24";
-          titleEl.textContent = `⏳ PATIENTER OU POSER UN ORDRE LIMITE D'ACHAT SUR ${sym}`;
-          descEl.textContent = `La variation 24h (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%) ne donne pas encore de cassure idéale au marché. Conseil : poser un ordre LIMITE d'achat à ${limitEntry.toFixed(2)} € (-1,5 % sous le cours).`;
-        }
+      if (trendUp && m.rsi >= 45 && m.rsi <= 64 && m.score >= 70) {
+        currentAdvice = { action: "BUY", type: "market", price: m.price, amount: amt };
+        box.className = "advice-banner buy-sig";
+        titleEl.style.color = "#4ade80";
+        titleEl.textContent = `🟢 SIGNAL D'ACHAT OPTIMAL SUR ${m.sym} (SCORE ${m.score}/100)`;
+        descEl.textContent = `Confluence validée (EMA9 > EMA21 + RSI ${m.rsi.toFixed(0)} sain). Taille calibrée au risque (${(riskPct * 100).toFixed(1)}% max) : ${amt.toFixed(2)} € • Stop initial : ${(m.price * (1 - stopDist)).toFixed(2)} € • TP1 : ${(m.price * 1.05).toFixed(2)} €.`;
+      } else if (m.rsi < 36) {
+        const dipEntry = Number((m.price * 0.992).toFixed(2));
+        currentAdvice = { action: "BUY", type: "limit", price: dipEntry, amount: amt };
+        box.className = "advice-banner buy-sig";
+        titleEl.style.color = "#4ade80";
+        titleEl.textContent = `🟢 REBOND SURVENTE (RSI ${m.rsi.toFixed(0)}) — ORDRE LIMITE SUR ${m.sym}`;
+        descEl.textContent = `Excès baissier détecté. Posez un ordre LIMITE d'achat à ${dipEntry.toFixed(2)} € (-0,8 %) pour ${amt.toFixed(2)} € afin de capter le rebond technique.`;
       } else {
-        const isDip = chg <= -1.5;
-        const entryPrice = isDip ? spot : Number((spot * 0.98).toFixed(2));
-        currentAdvice = { action: "BUY", type: isDip ? "market" : "limit", price: entryPrice, amount: suggestedAmt };
-        box.className = isDip ? "advice-banner buy-sig" : "advice-banner wait-sig";
-        titleEl.style.color = isDip ? "#4ade80" : "#fbbf24";
-        titleEl.textContent = isDip
-          ? `🟢 ACHAT DCA SUR REPLI CONSEILLÉ SUR ${sym} (${chg.toFixed(2)}% / 24h)`
-          : `⏳ DCA PROGRAMMÉ SUR ${sym} — ORDRE LIMITE À ${entryPrice.toFixed(2)} €`;
-        descEl.textContent = isDip
-          ? `Repli intéressant pour accumuler en DCA : achetez ${suggestedAmt.toFixed(2)} € au marché (${spot.toFixed(2)} €) avec objectif de vente partielle à +15 %.`
-          : `Pas de repli marqué aujourd'hui. Placez un ordre LIMITE d'achat à ${entryPrice.toFixed(2)} € (-2 %) pour lisser votre prix d'entrée.`;
+        const pullbackPrice = Number(Math.min(m.price * 0.985, m.ema21 > 0 ? m.ema21 : m.price * 0.985).toFixed(2));
+        currentAdvice = { action: "BUY", type: "limit", price: pullbackPrice, amount: amt };
+        box.className = "advice-banner wait-sig";
+        titleEl.style.color = "#fbbf24";
+        titleEl.textContent = `⏳ ÉVITER D'ACHETER AU MARCHÉ SUR ${m.sym} — POSER UNE LIMITE À ${pullbackPrice.toFixed(2)} €`;
+        descEl.textContent = `Ratio gain/risque insuffisant au cours actuel (${m.score}/100). L'algo conseille d'attendre un repli sur support / EMA21 à ${pullbackPrice.toFixed(2)} € pour ${amt.toFixed(2)} €.`;
       }
       btnEl.style.display = "inline-block";
     }
@@ -652,76 +657,80 @@
       document.getElementById("orderPrice").value = currentAdvice.price.toFixed(2);
       document.getElementById("orderAmount").value = currentAdvice.amount.toFixed(2);
       updateOrderPreview();
-      document.getElementById("orderAmount").scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     function placeOrder(side) {
       const id = document.getElementById("orderAsset").value;
+      const m = market[id];
       const type = document.getElementById("orderType").value;
-      const priceInput = Math.max(0.01, parseFloat(document.getElementById("orderPrice").value) || livePrices[id].price);
-      const amt = Math.max(1, parseFloat(document.getElementById("orderAmount").value) || 0);
+      const priceInput = Math.max(0.01, parseFloat(document.getElementById("orderPrice").value) || m.price);
+      const amt = Math.max(5, parseFloat(document.getElementById("orderAmount").value) || 0);
       const feeRate = Math.max(0, parseFloat(document.getElementById("feePct").value) || 0) / 100;
       const fee = Number((amt * feeRate).toFixed(2));
-      const spot = livePrices[id].price;
 
-      const shouldExecuteNow =
-        type === "market" ||
-        (side === "BUY" && spot <= priceInput) ||
-        (side === "SELL" && spot >= priceInput);
+      const execNow = type === "market" || (side === "BUY" && m.price <= priceInput) || (side === "SELL" && m.price >= priceInput);
+      const execPrice = type === "market" ? m.price : priceInput;
+      let status = "EN ATTENTE";
 
-      const execPrice = type === "market" ? spot : priceInput;
-      let status = "EN ATTENTE (LIMITE)";
-
-      if (shouldExecuteNow) {
+      if (execNow) {
         if (side === "BUY") {
-          if (portfolio.cash < amt) {
-            alert("Cash disponible insuffisant pour cet ordre d'achat.");
-            return;
-          }
+          if (portfolio.cash < amt) { alert("Cash disponible insuffisant."); return; }
           portfolio.cash = Number((portfolio.cash - amt).toFixed(2));
           portfolio.fees = Number((portfolio.fees + fee).toFixed(2));
-          const netAmt = Math.max(0, amt - fee);
-          const newUnits = netAmt / execPrice;
-          const prevUnits = portfolio.units[id];
-          const prevCost = portfolio.avgCost[id];
-          portfolio.avgCost[id] = (prevUnits + newUnits) > 0
-            ? ((prevUnits * prevCost) + (newUnits * execPrice)) / (prevUnits + newUnits)
-            : execPrice;
-          portfolio.units[id] += newUnits;
+          const bought = Math.max(0, amt - fee) / execPrice;
+          const prevU = portfolio.units[id];
+          const prevAvg = portfolio.avgCost[id];
+          portfolio.avgCost[id] = (prevU + bought) > 0 ? ((prevU * prevAvg) + (bought * execPrice)) / (prevU + bought) : execPrice;
+          portfolio.units[id] += bought;
+          portfolio.highWater[id] = Math.max(portfolio.highWater[id] || 0, execPrice);
+          portfolio.tp1Done[id] = false;
           status = "EXÉCUTÉ";
         } else {
-          const maxSellEur = portfolio.units[id] * execPrice;
-          if (maxSellEur < amt * 0.99 || maxSellEur <= 0) {
-            alert("Position insuffisante sur cet actif pour cet ordre de vente.");
-            return;
-          }
-          const unitsToSell = Math.min(portfolio.units[id], amt / execPrice);
-          const grossEur = unitsToSell * execPrice;
-          portfolio.units[id] = Math.max(0, portfolio.units[id] - unitsToSell);
+          const maxEur = portfolio.units[id] * execPrice;
+          if (maxEur <= 0) { alert("Aucune position ouverte sur cet actif."); return; }
+          const pnlPct = ((execPrice - portfolio.avgCost[id]) / portfolio.avgCost[id]) * 100;
+          if (pnlPct >= 4.5) portfolio.tp1Done[id] = true;
+
+          const sellU = Math.min(portfolio.units[id], amt / execPrice);
+          const gross = sellU * execPrice;
+          portfolio.units[id] = Math.max(0, portfolio.units[id] - sellU);
           if (portfolio.units[id] < 1e-8) {
             portfolio.units[id] = 0;
             portfolio.avgCost[id] = 0;
+            portfolio.highWater[id] = 0;
+            portfolio.tp1Done[id] = false;
           }
           portfolio.fees = Number((portfolio.fees + fee).toFixed(2));
-          portfolio.cash = Number((portfolio.cash + Math.max(0, grossEur - fee)).toFixed(2));
+          portfolio.cash = Number((portfolio.cash + Math.max(0, gross - fee)).toFixed(2));
           status = "EXÉCUTÉ";
         }
       }
 
       portfolio.orders.unshift({
+        id: Date.now(),
+        assetId: id,
         side,
-        sym: livePrices[id].sym,
+        sym: m.sym,
         type: type === "market" ? "MARCHÉ" : "LIMITE",
+        rawPrice: execPrice,
+        rawAmt: amt,
+        rawFee: fee,
         price: execPrice.toFixed(2) + " €",
         amount: amt.toFixed(2) + " €",
         fee: fee.toFixed(2) + " €",
         status
       });
 
-      savePortfolio();
+      saveState();
       renderPortfolio();
       renderOrders();
-      evaluateAlgoAdvice();
+      evaluateProAlgo();
+    }
+
+    function cancelOrder(orderId) {
+      portfolio.orders = portfolio.orders.filter(o => o.id !== orderId);
+      saveState();
+      renderOrders();
     }
 
     function resetPortfolio() {
@@ -729,47 +738,47 @@
         cash: 1000,
         units: { bitcoin: 0, ethereum: 0, solana: 0 },
         avgCost: { bitcoin: 0, ethereum: 0, solana: 0 },
+        highWater: { bitcoin: 0, ethereum: 0, solana: 0 },
+        tp1Done: { bitcoin: false, ethereum: false, solana: false },
         fees: 0,
         orders: []
       };
-      savePortfolio();
+      saveState();
       renderPortfolio();
       renderOrders();
-      evaluateAlgoAdvice();
+      evaluateProAlgo();
     }
 
     function renderPortfolio() {
       const id = document.getElementById("orderAsset").value;
-      const spot = livePrices[id].price;
-      const units = portfolio.units[id];
-      const posVal = units * spot;
+      const m = market[id];
+      const u = portfolio.units[id];
       const avg = portfolio.avgCost[id];
-
-      const allPos =
-        portfolio.units.bitcoin * livePrices.bitcoin.price +
-        portfolio.units.ethereum * livePrices.ethereum.price +
-        portfolio.units.solana * livePrices.solana.price;
+      const posVal = u * m.price;
 
       document.getElementById("kpiCash").textContent = portfolio.cash.toFixed(2) + " €";
       document.getElementById("kpiPosVal").textContent = posVal.toFixed(2) + " €";
-      document.getElementById("kpiTotalEq").textContent = (portfolio.cash + allPos).toFixed(2) + " €";
 
       const pnlEl = document.getElementById("kpiPosPnl");
-      if (units > 0 && avg > 0) {
-        const pnlEur = (spot - avg) * units;
-        const pnlPct = ((spot - avg) / avg) * 100;
-        pnlEl.textContent = `${pnlEur >= 0 ? "+" : ""}${pnlEur.toFixed(2)} € (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)`;
-        pnlEl.style.color = pnlEur >= 0 ? "var(--green)" : "var(--red)";
+      const stopEl = document.getElementById("kpiTrailStop");
+      if (u > 0 && avg > 0) {
+        const diff = (m.price - avg) * u;
+        const pct = ((m.price - avg) / avg) * 100;
+        pnlEl.textContent = `${diff >= 0 ? "+" : ""}${diff.toFixed(2)} € (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)`;
+        pnlEl.style.color = diff >= 0 ? "var(--green)" : "var(--red)";
+        const ts = getTrailingStopPrice(id);
+        stopEl.textContent = ts.toFixed(2) + (portfolio.tp1Done[id] ? " € (BE)" : " €");
       } else {
         pnlEl.textContent = "0.00 € (0.0%)";
         pnlEl.style.color = "var(--muted)";
+        stopEl.textContent = "Aucun";
       }
     }
 
     function renderOrders() {
       const body = document.getElementById("ordersBody");
       if (!portfolio.orders.length) {
-        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucun ordre passé pour le moment.</td></tr>`;
+        body.innerHTML = `<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucun ordre enregistré.</td></tr>`;
         return;
       }
       body.innerHTML = portfolio.orders.map(o => `
@@ -781,54 +790,62 @@
           <td>${o.amount}</td>
           <td>${o.fee}</td>
           <td>${o.status}</td>
+          <td>${o.status === "EN ATTENTE" ? `<button class="btn sm sell" onclick="cancelOrder(${o.id})">Annuler</button>` : "—"}</td>
         </tr>
       `).join("");
     }
 
-    function runSimulation() {
-      const strat = document.getElementById("strategy").value;
+    function runBacktest() {
+      const riskPct = Math.max(0.5, parseFloat(document.getElementById("riskPct").value) || 1.5) / 100;
       const feeRate = Math.max(0, parseFloat(document.getElementById("feePct").value) || 0) / 100;
-      const vol = Math.max(0.002, (parseFloat(document.getElementById("volPct").value) || 3.5) / 100);
-      const days = Math.max(10, Math.min(365, parseInt(document.getElementById("days").value, 10) || 120));
+      const vol = Math.max(0.005, (parseFloat(document.getElementById("volPct").value) || 3.2) / 100);
+      const days = Math.max(30, Math.min(365, parseInt(document.getElementById("days").value, 10) || 180));
       const initCap = 1000;
 
-      let cash = initCap, units = 0, entry = 0, price = 100, trades = 0;
+      let cash = initCap, units = 0, entry = 0, high = 0, tp1 = false, price = 100, trades = 0, wins = 0;
       const curve = [initCap];
+      const prices = [100];
 
       for (let d = 1; d <= days; d++) {
         const u = (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 0.8165;
-        const ret = 0.0012 + vol * u;
-        price = Math.max(5, price * (1 + ret));
+        const ret = 0.0014 + vol * u;
+        price = Math.max(10, price * (1 + ret));
+        prices.push(price);
 
-        if (strat === "trend") {
-          if (units === 0 && ret > 0.012 && cash > 10) {
-            const alloc = cash * 0.2;
+        const ema9 = calcEMA(prices.slice(-9), 9);
+        const ema21 = calcEMA(prices.slice(-21), 21);
+        const rsi = calcRSI(prices, 14);
+        const stopDist = Math.max(0.03, vol * 1.8);
+
+        if (units === 0) {
+          if (ema9 > ema21 && rsi >= 45 && rsi <= 65 && cash > 20) {
+            const alloc = Math.min(cash, (cash * riskPct) / stopDist, cash * 0.30);
             const fee = alloc * feeRate;
             units = (alloc - fee) / price;
             cash -= alloc;
             entry = price;
-            trades++;
-          } else if (units > 0 && ((price - entry) / entry <= -0.05 || (price - entry) / entry >= 0.08)) {
-            const gross = units * price;
-            cash += gross - (gross * feeRate);
-            units = 0;
+            high = price;
+            tp1 = false;
             trades++;
           }
         } else {
-          if (d % 7 === 0 && cash > 10) {
-            const alloc = Math.min(cash, 75);
-            const fee = alloc * feeRate;
-            const bought = (alloc - fee) / price;
-            entry = units > 0 ? ((units * entry) + (bought * price)) / (units + bought) : price;
-            units += bought;
-            cash -= alloc;
-            trades++;
-          }
-          if (units > 0 && entry > 0 && (price - entry) / entry >= 0.15) {
-            const sellU = units * 0.2;
+          if (price > high) high = price;
+          const pnl = (price - entry) / entry;
+          const trail = tp1 ? Math.max(entry, high * (1 - stopDist)) : Math.max(entry * (1 - stopDist), high * (1 - stopDist));
+
+          if (pnl >= 0.05 && !tp1) {
+            const sellU = units * 0.40;
             const gross = sellU * price;
             cash += gross - (gross * feeRate);
             units -= sellU;
+            tp1 = true;
+            wins++;
+            trades++;
+          } else if (price <= trail) {
+            const gross = units * price;
+            cash += gross - (gross * feeRate);
+            if (price > entry) wins++;
+            units = 0;
             trades++;
           }
         }
@@ -837,7 +854,7 @@
 
       const finalEq = curve[curve.length - 1];
       const net = finalEq - initCap;
-      document.getElementById("simSummary").textContent = `Backtest 1 000 € → ${finalEq.toFixed(2)} € (${net >= 0 ? "+" : ""}${net.toFixed(2)} € • ${trades} ordres)`;
+      document.getElementById("simSummary").textContent = `1 000 € → ${finalEq.toFixed(2)} € (${net >= 0 ? "+" : ""}${net.toFixed(2)} € • ${trades} ordres • ${wins} sorties gagnantes)`;
       drawChart(curve, initCap);
     }
 
@@ -862,7 +879,7 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.strokeStyle = "#22d3ee";
+      ctx.strokeStyle = "#10b981";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       curve.forEach((val, idx) => {
@@ -874,14 +891,12 @@
       ctx.stroke();
     }
 
-    loadPortfolio();
-    fetchLivePrices();
-    updateOrderPreview();
-    renderPortfolio();
+    loadState();
+    selectAsset("bitcoin");
     renderOrders();
-    evaluateAlgoAdvice();
-    runSimulation();
-    setInterval(fetchLivePrices, REFRESH_INTERVAL_MS);
+    refreshAllMarketData();
+    runBacktest();
+    setInterval(refreshAllMarketData, REFRESH_MS);
   </script>
 </body>
 </html>
