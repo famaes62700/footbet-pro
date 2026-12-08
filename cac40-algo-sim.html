@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CAC 40 Algo Pro — Direct 30s (/api/cac40), Ordres & Trailing Stop</title>
+  <title>CAC 40 Algo Pro — EMA, RSI, ATR, Trailing Stop & Gestion du Risque</title>
   <style>
     :root {
       --bg: #07090e;
@@ -48,9 +48,9 @@
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
     .badge {
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--blue);
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.4);
       padding: 2px 9px;
       border-radius: 999px;
       font-size: 11px;
@@ -121,6 +121,18 @@
     .advice-banner.sell-sig { border-color: var(--red); background: linear-gradient(135deg, rgba(239, 68, 68, 0.18), rgba(245, 158, 11, 0.08)); }
     .advice-banner.wait-sig { border-color: var(--gold); background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(56, 189, 248, 0.06)); }
 
+    .ind-pill {
+      display: inline-block;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-right: 6px;
+      margin-top: 6px;
+    }
+
     table.orders { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
     table.orders th, table.orders td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; }
     table.orders th { color: var(--muted); font-size: 12px; }
@@ -151,7 +163,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>🇫🇷 CAC 40 ALGO PRO</span>
-        <span class="badge">/api/cac40 • Direct 30s • Trailing Stop</span>
+        <span class="badge">EMA 9/21 • RSI 14 • Trailing Stop • Auto 30s</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" onclick="fetchCacLive()">🔄 Actualiser (/api/cac40)</button>
@@ -163,19 +175,20 @@
   <main class="container">
     <div class="card">
       <div class="card-title">
-        <span>📊 Cours CAC 40 (<strong id="cacIndexVal" style="color:var(--blue);">8 388,25 pts</strong>) <span id="marketBadge" style="font-size:11.5px;margin-left:6px;"></span></span>
+        <span>📊 Cours &amp; Score CAC 40 (<strong id="cacIndexVal" style="color:var(--blue);">8 388,25 pts</strong>) <span id="marketBadge" style="font-size:11.5px;margin-left:6px;"></span></span>
         <span style="font-size:12px;color:var(--muted);" id="cacLiveStatus">Connexion à /api/cac40...</span>
       </div>
       <div class="grid-3" id="cacStocksGrid"></div>
     </div>
 
     <div class="advice-banner" id="cacAdviceBox">
-      <div style="max-width:750px;">
-        <div style="font-size:12px;font-weight:800;color:var(--blue);margin-bottom:3px;">💡 SIGNAL ALGO SUR L'ACTION SÉLECTIONNÉE</div>
-        <div style="font-size:17px;font-weight:800;margin-bottom:4px;" id="cacAdviceTitle">—</div>
+      <div style="max-width:760px;">
+        <div style="font-size:12px;font-weight:800;color:var(--blue);margin-bottom:3px;">🧠 DÉCISION ALGO PRO (CONFLUENCE EMA + RSI + ATR + GESTION DU RISQUE)</div>
+        <div style="font-size:17.5px;font-weight:800;margin-bottom:4px;" id="cacAdviceTitle">—</div>
         <div style="font-size:13.5px;color:#cbd5e1;" id="cacAdviceDesc">—</div>
+        <div id="cacTechPills"></div>
       </div>
-      <button class="btn primary" onclick="applyCacAdvice()">⚡ Appliquer l'ordre conseillé</button>
+      <button class="btn primary" onclick="applyCacAdvice()">⚡ Appliquer l'ordre optimisé</button>
     </div>
 
     <div class="grid-4">
@@ -192,13 +205,34 @@
         <div class="kpi-val" id="kpiCacPnl">0.00 € (0.0%)</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Stop Suiveur / Protection</div>
+        <div class="kpi-label">Stop Suiveur / Break-Even</div>
         <div class="kpi-val" style="color:var(--gold);font-size:17px;" id="kpiCacStop">Aucun</div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title"><span>📝 Passer un Ordre Simulé (Exécution Limite Auto &amp; Sauvegarde)</span></div>
+      <div class="card-title">
+        <span>📝 Ticket d'Ordre &amp; Paramètres de Risque</span>
+        <span style="font-size:12px;color:var(--muted);" id="cacFeePreview">Frais estimés (0,15%) : 0.45 €</span>
+      </div>
+      <div class="grid-4" style="margin-bottom:12px;">
+        <label class="field">
+          Risque max par trade (% capital)
+          <input type="number" id="cacRiskPct" value="1.5" min="0.5" max="5" step="0.25" oninput="updateCacAdvice()" />
+        </label>
+        <label class="field">
+          Palier prise de profit 1 (%)
+          <input type="number" id="cacTp1Pct" value="4.0" min="1" max="20" step="0.5" oninput="updateCacAdvice()" />
+        </label>
+        <label class="field">
+          Multiplicateur stop ATR
+          <input type="number" id="cacAtrMult" value="2.0" min="1" max="4" step="0.25" oninput="renderCacPortfolio();updateCacAdvice();" />
+        </label>
+        <label class="field">
+          Frais par ordre (%)
+          <input type="number" id="cacFeePct" value="0.15" min="0" max="2" step="0.05" oninput="updateCacFeePreview()" />
+        </label>
+      </div>
       <div class="grid-4">
         <label class="field">
           Action
@@ -217,7 +251,7 @@
         </label>
         <label class="field">
           Montant (€)
-          <input type="number" id="cacOrderAmount" value="300" min="10" step="10" />
+          <input type="number" id="cacOrderAmount" value="300" min="10" step="10" oninput="updateCacFeePreview()" />
         </label>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
@@ -234,7 +268,7 @@
               <th>Type</th>
               <th>Prix</th>
               <th>Montant</th>
-              <th>Frais (0,15%)</th>
+              <th>Frais</th>
               <th>Statut</th>
               <th>Action</th>
             </tr>
@@ -254,18 +288,18 @@
   </a>
 
   <script>
-    const CAC_KEY = "cac40_algo_sim_v3";
+    const CAC_KEY = "cac40_algo_pro_v4";
     const CAC_REFRESH_MS = 30000;
 
     let cacIndexPoints = 8388.25;
     let cacIndexChg = 0.50;
 
     const stocks = [
-      { id: "gle", ticker: "GLE.PA", sym: "GLE", name: "Société Générale", price: 69.80, chg: 2.87 },
-      { id: "mc",  ticker: "MC.PA",  sym: "MC",  name: "LVMH",             price: 399.00, chg: 0.59 },
-      { id: "tte", ticker: "TTE.PA", sym: "TTE", name: "TotalEnergies",    price: 81.05, chg: 0.62 },
-      { id: "air", ticker: "AIR.PA", sym: "AIR", name: "Airbus",           price: 198.46, chg: -1.19 },
-      { id: "san", ticker: "SAN.PA", sym: "SAN", name: "Sanofi",           price: 99.02, chg: -0.61 }
+      { id: "gle", ticker: "GLE.PA", sym: "GLE", name: "Société Générale", price: 69.80,  chg: 2.87,  history: [67.8, 68.1, 68.4, 68.2, 68.7, 69.0, 68.9, 69.3, 69.5, 69.4, 69.7, 69.6, 69.8, 69.75, 69.80], ema9: 69.5, ema21: 68.9, rsi: 61, atrPct: 1.6, score: 82 },
+      { id: "mc",  ticker: "MC.PA",  sym: "MC",  name: "LVMH",             price: 399.00, chg: 0.59,  history: [396.2, 396.8, 395.9, 397.1, 397.5, 396.7, 397.8, 398.2, 397.6, 398.5, 398.1, 398.9, 398.7, 399.1, 399.00], ema9: 398.3, ema21: 397.2, rsi: 55, atrPct: 1.3, score: 74 },
+      { id: "tte", ticker: "TTE.PA", sym: "TTE", name: "TotalEnergies",    price: 81.05,  chg: 0.62,  history: [80.4, 80.5, 80.2, 80.6, 80.8, 80.5, 80.7, 80.9, 80.8, 81.0, 80.9, 81.1, 81.0, 81.12, 81.05], ema9: 80.9, ema21: 80.6, rsi: 57, atrPct: 1.2, score: 75 },
+      { id: "air", ticker: "AIR.PA", sym: "AIR", name: "Airbus",           price: 198.46, chg: -1.19, history: [201.2, 200.8, 201.5, 200.4, 199.9, 200.2, 199.5, 199.1, 199.4, 198.8, 199.0, 198.6, 198.7, 198.3, 198.46], ema9: 199.1, ema21: 200.1, rsi: 34, atrPct: 1.8, score: 66 },
+      { id: "san", ticker: "SAN.PA", sym: "SAN", name: "Sanofi",           price: 99.02,  chg: -0.61, history: [99.8, 99.7, 99.9, 99.5, 99.6, 99.4, 99.5, 99.2, 99.3, 99.1, 99.2, 99.0, 99.1, 98.95, 99.02], ema9: 99.2, ema21: 99.5, rsi: 36, atrPct: 1.1, score: 65 }
     ];
 
     let state = {
@@ -291,10 +325,58 @@
       } catch (e) {}
     }
 
+    function calcEMA(series, period) {
+      if (!series || !series.length) return 0;
+      const k = 2 / (period + 1);
+      let ema = series[0];
+      for (let i = 1; i < series.length; i++) ema = series[i] * k + ema * (1 - k);
+      return ema;
+    }
+
+    function calcRSI(series, period = 14) {
+      if (!series || series.length < 2) return 50;
+      const len = Math.min(period, series.length - 1);
+      let gains = 0, losses = 0;
+      for (let i = series.length - len; i < series.length; i++) {
+        const diff = series[i] - series[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      if (losses === 0) return gains > 0 ? 75 : 50;
+      const rs = (gains / len) / (losses / len);
+      return 100 - (100 / (1 + rs));
+    }
+
+    function calcATRPct(series, period = 14) {
+      if (!series || series.length < 2) return 1.5;
+      const len = Math.min(period, series.length - 1);
+      let sumPct = 0;
+      for (let i = series.length - len; i < series.length; i++) {
+        sumPct += Math.abs(series[i] - series[i - 1]) / Math.max(0.0001, series[i - 1]);
+      }
+      return Math.max(0.6, (sumPct / len) * 100);
+    }
+
+    function recomputeIndicators(st) {
+      st.history.push(st.price);
+      if (st.history.length > 40) st.history.shift();
+      st.ema9 = calcEMA(st.history.slice(-9), 9);
+      st.ema21 = calcEMA(st.history.slice(-21), 21);
+      st.rsi = calcRSI(st.history, 14);
+      st.atrPct = calcATRPct(st.history, 14);
+
+      let score = 50;
+      if (st.ema9 > st.ema21) score += 20; else score -= 12;
+      if (st.price >= st.ema9) score += 10;
+      if (st.rsi >= 45 && st.rsi <= 65) score += 15;
+      else if (st.rsi < 36) score += 12;
+      else if (st.rsi > 72) score -= 18;
+      st.score = Math.max(10, Math.min(98, Math.round(score)));
+    }
+
     function updateMarketStatusBadge() {
       const now = new Date();
-      const parisStr = now.toLocaleString("en-US", { timeZone: "Europe/Paris" });
-      const pDate = new Date(parisStr);
+      const pDate = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Paris" }));
       const day = pDate.getDay();
       const mins = pDate.getHours() * 60 + pDate.getMinutes();
       const isOpen = day >= 1 && day <= 5 && mins >= 540 && mins <= 1055;
@@ -326,13 +408,14 @@
       grid.innerHTML = stocks.map(s => {
         const col = s.chg >= 0 ? "var(--green)" : "var(--red)";
         const selCls = s.id === selectedId ? " selected" : "";
+        const scCol = s.score >= 70 ? "var(--green)" : (s.score >= 55 ? "var(--gold)" : "var(--red)");
         return `
           <div class="stock-box${selCls}">
             <div>
-              <div style="font-weight:800;color:var(--blue);">${s.name} (${s.sym})</div>
+              <div style="font-weight:800;color:var(--blue);">${s.name} (${s.sym}) <span style="font-size:11px;color:${scCol};">• Score ${s.score}/100</span></div>
               <div style="font-weight:800;font-size:16px;">${s.price.toFixed(2)} € <span style="font-size:12px;color:${col};">(${s.chg >= 0 ? "+" : ""}${s.chg.toFixed(2)}%)</span></div>
             </div>
-            <button class="btn" onclick="selectCacStock('${s.id}')">Sélectionner</button>
+            <button class="btn" onclick="selectCacStock('${s.id}')">Analyser</button>
           </div>
         `;
       }).join("");
@@ -350,15 +433,16 @@
           const data = await res.json();
           const quotes = data?.quotes || data?.quoteResponse?.result || [];
           quotes.forEach(q => {
-            if (q.symbol === "^FCHI" && typeof q.regularMarketPrice === "number") {
+            if (q.symbol === "^FCHI" && typeof q.regularMarketPrice === "number" && q.regularMarketPrice > 0) {
               cacIndexPoints = q.regularMarketPrice;
               if (typeof q.regularMarketChangePercent === "number") cacIndexChg = q.regularMarketChangePercent;
               liveOk = true;
             } else {
               const st = stocks.find(x => x.ticker === q.symbol);
-              if (st && typeof q.regularMarketPrice === "number") {
+              if (st && typeof q.regularMarketPrice === "number" && q.regularMarketPrice > 0) {
                 st.price = Number(q.regularMarketPrice);
                 if (typeof q.regularMarketChangePercent === "number") st.chg = Number(q.regularMarketChangePercent);
+                recomputeIndicators(st);
                 if ((state.units[st.id] || 0) > 0 && st.price > (state.highWater[st.id] || 0)) {
                   state.highWater[st.id] = st.price;
                 }
@@ -367,14 +451,15 @@
             }
           });
         }
-      } catch (e) {}
+      } catch (_) {}
 
+      stocks.forEach(s => { if (!s.ema9) recomputeIndicators(s); });
       checkPendingCacLimits();
       renderStocksGrid();
       const nowStr = new Date().toLocaleTimeString("fr-FR");
       statusEl.textContent = liveOk
         ? `Flux /api/cac40 actif (${nowStr}) • Prochain dans 30 s`
-        : `Repli cours de référence (${nowStr}) • Vérifiez /api/cac40 • Prochain dans 30 s`;
+        : `Repli cours de référence (${nowStr}) • Prochain dans 30 s`;
 
       renderCacPortfolio();
       updateCacAdvice();
@@ -434,9 +519,16 @@
       document.getElementById("cacSymLbl").textContent = st.sym;
       document.getElementById("cacSymLbl2").textContent = st.sym;
       document.getElementById("cacOrderPrice").value = (st.price * 0.99).toFixed(2);
+      updateCacFeePreview();
       renderStocksGrid();
       renderCacPortfolio();
       updateCacAdvice();
+    }
+
+    function updateCacFeePreview() {
+      const amt = Math.max(0, parseFloat(document.getElementById("cacOrderAmount").value) || 0);
+      const feeRate = Math.max(0, parseFloat(document.getElementById("cacFeePct").value) || 0) / 100;
+      document.getElementById("cacFeePreview").textContent = `Frais estimés : ${(amt * feeRate).toFixed(2)} €`;
     }
 
     function getCacTrailingStop(id) {
@@ -444,9 +536,11 @@
       const avg = state.avgCost[id] || 0;
       if (!u || !avg) return 0;
       const st = stocks.find(x => x.id === id);
+      const atrMult = Math.max(1, parseFloat(document.getElementById("cacAtrMult").value) || 2.0);
+      const stopDist = Math.max(0.015, ((st.atrPct || 1.5) * atrMult) / 100);
       const hw = Math.max(state.highWater[id] || avg, st.price);
-      const rawTrail = hw * 0.965;
-      return state.tp1Done[id] ? Math.max(avg, rawTrail) : Math.max(avg * 0.96, rawTrail);
+      const rawTrail = hw * (1 - stopDist);
+      return state.tp1Done[id] ? Math.max(avg, rawTrail) : Math.max(avg * (1 - stopDist), rawTrail);
     }
 
     function updateCacAdvice() {
@@ -456,9 +550,22 @@
       const avg = state.avgCost[id] || 0;
       const heldVal = u * st.price;
 
+      const tp1Pct = Math.max(1, parseFloat(document.getElementById("cacTp1Pct").value) || 4.0);
+      const atrMult = Math.max(1, parseFloat(document.getElementById("cacAtrMult").value) || 2.0);
+      const stopDist = Math.max(0.015, ((st.atrPct || 1.5) * atrMult) / 100);
+
       const box = document.getElementById("cacAdviceBox");
       const titleEl = document.getElementById("cacAdviceTitle");
       const descEl = document.getElementById("cacAdviceDesc");
+      const pillsEl = document.getElementById("cacTechPills");
+
+      const trendUp = st.ema9 > st.ema21;
+      pillsEl.innerHTML = `
+        <span class="ind-pill" style="color:${trendUp ? "var(--green)" : "var(--red)"};">Tendance EMA 9/21 : ${trendUp ? "HAUSSIÈRE" : "BAISSIÈRE"}</span>
+        <span class="ind-pill">RSI 14 : ${st.rsi.toFixed(1)}</span>
+        <span class="ind-pill">Volatilité ATR : ${st.atrPct.toFixed(2)}%</span>
+        <span class="ind-pill" style="color:var(--blue);">Score Algo : ${st.score}/100</span>
+      `;
 
       if (u > 0 && avg > 0) {
         const pnlPct = ((st.price - avg) / avg) * 100;
@@ -468,43 +575,71 @@
           advice = { type: "market", price: st.price, amount: Number(heldVal.toFixed(2)) };
           box.className = "advice-banner sell-sig";
           titleEl.style.color = "#f87171";
-          titleEl.textContent = `🔴 SORTIE STOP DÉCLENCHÉE SUR ${st.sym} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)`;
-          descEl.textContent = `Le cours (${st.price.toFixed(2)} €) a franchi le stop de protection (${stopPrice.toFixed(2)} €). Vendez ${heldVal.toFixed(2)} € au marché.`;
+          titleEl.textContent = `🔴 SORTIE STOP SUIVEUR DÉCLENCHÉE SUR ${st.sym} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)`;
+          descEl.textContent = `Le cours (${st.price.toFixed(2)} €) a atteint le stop (${stopPrice.toFixed(2)} €). Vendez ${heldVal.toFixed(2)} € au marché.`;
           return;
         }
 
-        if (pnlPct >= 4.0 && !state.tp1Done[id]) {
-          const slice = Number((heldVal * 0.50).toFixed(2));
+        if (pnlPct >= tp1Pct && !state.tp1Done[id]) {
+          const slice = Number((heldVal * 0.45).toFixed(2));
           advice = { type: "market", price: st.price, amount: slice };
           box.className = "advice-banner buy-sig";
           titleEl.style.color = "#4ade80";
-          titleEl.textContent = `💰 PALIER +4% ATTEINT SUR ${st.sym} — SÉCURISER 50 % (${slice.toFixed(2)} €)`;
-          descEl.textContent = `Vendez 50 % maintenant : le stop remonte automatiquement au Break-Even (${avg.toFixed(2)} €) sur le reste.`;
+          titleEl.textContent = `💰 PALIER +${tp1Pct.toFixed(1)}% ATTEINT SUR ${st.sym} — SÉCURISER 45 % (${slice.toFixed(2)} €)`;
+          descEl.textContent = `Vendez 45 % maintenant : le stop passe au Break-Even (${avg.toFixed(2)} €) sur le solde.`;
           return;
         }
 
-        const tp = Number((avg * (state.tp1Done[id] ? 1.08 : 1.04)).toFixed(2));
-        advice = { type: "limit", price: tp, amount: Number((heldVal * (state.tp1Done[id] ? 1 : 0.5)).toFixed(2)) };
+        const tpTarget = Number((avg * (1 + (state.tp1Done[id] ? tp1Pct * 2 : tp1Pct) / 100)).toFixed(2));
+        advice = { type: "limit", price: tpTarget, amount: Number((heldVal * (state.tp1Done[id] ? 1 : 0.45)).toFixed(2)) };
         box.className = "advice-banner wait-sig";
         titleEl.style.color = "#fbbf24";
-        titleEl.textContent = `🛡️ POSITION ${st.sym} OUVERTE (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%) — LIMITE VENTE À ${tp.toFixed(2)} €`;
-        descEl.textContent = `Prix d'entrée : ${avg.toFixed(2)} € • Stop suiveur actif : ${stopPrice.toFixed(2)} €.`;
+        titleEl.textContent = `🛡️ POSITION ${st.sym} PROTÉGÉE (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%) — STOP À ${stopPrice.toFixed(2)} €`;
+        descEl.textContent = `Prix moyen : ${avg.toFixed(2)} € • Ordre limite de prise de profit suggéré : ${tpTarget.toFixed(2)} €.`;
         return;
       }
 
-      const amt = Math.min(state.cash, Math.max(50, Number((state.cash * 0.15).toFixed(0))));
-      const buyLim = Number((st.price * 0.99).toFixed(2));
-      advice = { type: "limit", price: buyLim, amount: amt };
-      box.className = "advice-banner buy-sig";
-      titleEl.style.color = "#38bdf8";
-      titleEl.textContent = `🟢 ACHAT LIMITE CONSEILLÉ SUR ${st.sym} À ${buyLim.toFixed(2)} € (-1% sous ${st.price.toFixed(2)} €)`;
-      descEl.textContent = `Palier 1 : ${(buyLim * 1.04).toFixed(2)} € (+4%) • Stop initial : ${(buyLim * 0.96).toFixed(2)} € (-4%) • Montant : ${amt.toFixed(2)} €.`;
+      const riskPct = Math.max(0.5, parseFloat(document.getElementById("cacRiskPct").value) || 1.5) / 100;
+      const totalEq = state.cash + stocks.reduce((acc, s) => acc + (state.units[s.id] || 0) * s.price, 0);
+      const optimalAmt = Math.min(state.cash, totalEq * 0.25, (totalEq * riskPct) / stopDist);
+      const amt = Math.max(20, Number(optimalAmt.toFixed(0)));
+
+      if (state.cash < 20) {
+        box.className = "advice-banner wait-sig";
+        titleEl.style.color = "#fbbf24";
+        titleEl.textContent = "⏳ PATIENTER — CASH DISPONIBLE INSUFFISANT";
+        descEl.textContent = "Clôturez ou allégez une position ouverte avant d'ouvrir un nouvel ordre.";
+        return;
+      }
+
+      if (trendUp && st.rsi >= 45 && st.rsi <= 65 && st.score >= 70) {
+        advice = { type: "market", price: st.price, amount: amt };
+        box.className = "advice-banner buy-sig";
+        titleEl.style.color = "#4ade80";
+        titleEl.textContent = `🟢 SIGNAL D'ACHAT OPTIMAL SUR ${st.sym} (SCORE ${st.score}/100)`;
+        descEl.textContent = `EMA9 > EMA21 + RSI ${st.rsi.toFixed(0)} • Taille calibrée au risque (${(riskPct * 100).toFixed(1)}% max) : ${amt.toFixed(2)} € • Stop : ${(st.price * (1 - stopDist)).toFixed(2)} € • TP1 : ${(st.price * (1 + tp1Pct / 100)).toFixed(2)} €.`;
+      } else if (st.rsi < 36) {
+        const dipLim = Number((st.price * 0.992).toFixed(2));
+        advice = { type: "limit", price: dipLim, amount: amt };
+        box.className = "advice-banner buy-sig";
+        titleEl.style.color = "#4ade80";
+        titleEl.textContent = `🟢 ZONE DE REBOND (RSI ${st.rsi.toFixed(0)}) — LIMITE ACHAT SUR ${st.sym} À ${dipLim.toFixed(2)} €`;
+        descEl.textContent = `Repli technique détecté. Montant calibré : ${amt.toFixed(2)} € • Stop : ${(dipLim * (1 - stopDist)).toFixed(2)} € • TP1 : ${(dipLim * (1 + tp1Pct / 100)).toFixed(2)} €.`;
+      } else {
+        const pullLim = Number(Math.min(st.price * 0.988, st.ema21 > 0 ? st.ema21 : st.price * 0.988).toFixed(2));
+        advice = { type: "limit", price: pullLim, amount: amt };
+        box.className = "advice-banner wait-sig";
+        titleEl.style.color = "#fbbf24";
+        titleEl.textContent = `⏳ ATTENDEZ UN REPLI SUR ${st.sym} — LIMITE ACHAT À ${pullLim.toFixed(2)} € (SCORE ${st.score}/100)`;
+        descEl.textContent = `Entrée différée sur support/EMA21 pour améliorer le ratio gain/risque (${amt.toFixed(2)} € suggérés).`;
+      }
     }
 
     function applyCacAdvice() {
       document.getElementById("cacOrderType").value = advice.type;
       document.getElementById("cacOrderPrice").value = advice.price.toFixed(2);
       document.getElementById("cacOrderAmount").value = advice.amount.toFixed(2);
+      updateCacFeePreview();
     }
 
     function placeCacOrder(side) {
@@ -513,7 +648,9 @@
       const type = document.getElementById("cacOrderType").value;
       const pInput = Math.max(0.01, parseFloat(document.getElementById("cacOrderPrice").value) || st.price);
       const amt = Math.max(10, parseFloat(document.getElementById("cacOrderAmount").value) || 0);
-      const fee = Number((amt * 0.0015).toFixed(2));
+      const feeRate = Math.max(0, parseFloat(document.getElementById("cacFeePct").value) || 0) / 100;
+      const fee = Number((amt * feeRate).toFixed(2));
+      const tp1Pct = Math.max(1, parseFloat(document.getElementById("cacTp1Pct").value) || 4.0);
 
       const execNow = type === "market" || (side === "BUY" && st.price <= pInput) || (side === "SELL" && st.price >= pInput);
       const execPrice = type === "market" ? st.price : pInput;
@@ -536,7 +673,7 @@
           const maxEur = (state.units[id] || 0) * execPrice;
           if (maxEur <= 0) { alert("Aucune position à vendre sur cette action."); return; }
           const pnlPct = ((execPrice - state.avgCost[id]) / state.avgCost[id]) * 100;
-          if (pnlPct >= 3.8) state.tp1Done[id] = true;
+          if (pnlPct >= tp1Pct * 0.9) state.tp1Done[id] = true;
 
           const sellU = Math.min(state.units[id], amt / execPrice);
           const gross = sellU * execPrice;
@@ -643,7 +780,7 @@
 
     loadCac();
     initSelectOptions();
-    renderStocksGrid();
+    stocks.forEach(recomputeIndicators);
     onStockChange();
     renderCacOrders();
     fetchCacLive();
