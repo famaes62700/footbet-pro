@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CAC 40 Algo Pro — EMA, RSI, ATR, Trailing Stop & Gestion du Risque</title>
+  <title>CAC 40 Algo Pro — Auto-Sélection Meilleur Score, EMA, RSI & Trailing Stop</title>
   <style>
     :root {
       --bg: #07090e;
@@ -163,10 +163,10 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>🇫🇷 CAC 40 ALGO PRO</span>
-        <span class="badge">EMA 9/21 • RSI 14 • Trailing Stop • Auto 30s</span>
+        <span class="badge">Auto-Meilleur Score • EMA 9/21 • RSI 14 • Auto 30s</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn" onclick="fetchCacLive()">🔄 Actualiser (/api/cac40)</button>
+        <button class="btn" onclick="fetchCacLive(true)">🔄 Actualiser &amp; Cibler Top Score</button>
         <button class="btn" onclick="resetCacPortfolio()">↺ Reset Portefeuille (2 000 €)</button>
       </div>
     </div>
@@ -183,7 +183,7 @@
 
     <div class="advice-banner" id="cacAdviceBox">
       <div style="max-width:760px;">
-        <div style="font-size:12px;font-weight:800;color:var(--blue);margin-bottom:3px;">🧠 DÉCISION ALGO PRO (CONFLUENCE EMA + RSI + ATR + GESTION DU RISQUE)</div>
+        <div style="font-size:12px;font-weight:800;color:var(--blue);margin-bottom:3px;">🧠 DÉCISION ALGO PRO (ACTION SÉLECTIONNÉE PAR SCORE)</div>
         <div style="font-size:17.5px;font-weight:800;margin-bottom:4px;" id="cacAdviceTitle">—</div>
         <div style="font-size:13.5px;color:#cbd5e1;" id="cacAdviceDesc">—</div>
         <div id="cacTechPills"></div>
@@ -288,11 +288,12 @@
   </a>
 
   <script>
-    const CAC_KEY = "cac40_algo_pro_v4";
+    const CAC_KEY = "cac40_algo_pro_v5";
     const CAC_REFRESH_MS = 30000;
 
     let cacIndexPoints = 8388.25;
     let cacIndexChg = 0.50;
+    let lastBestInfo = "GLE (82/100)";
 
     const stocks = [
       { id: "gle", ticker: "GLE.PA", sym: "GLE", name: "Société Générale", price: 69.80,  chg: 2.87,  history: [67.8, 68.1, 68.4, 68.2, 68.7, 69.0, 68.9, 69.3, 69.5, 69.4, 69.7, 69.6, 69.8, 69.75, 69.80], ema9: 69.5, ema21: 68.9, rsi: 61, atrPct: 1.6, score: 82 },
@@ -374,6 +375,17 @@
       st.score = Math.max(10, Math.min(98, Math.round(score)));
     }
 
+    function selectBestScoredStock() {
+      if (!stocks.length) return null;
+      let best = stocks[0];
+      for (let i = 1; i < stocks.length; i++) {
+        if (stocks[i].score > best.score) best = stocks[i];
+      }
+      lastBestInfo = `${best.sym} (${best.score}/100)`;
+      document.getElementById("cacStockSelect").value = best.id;
+      return best;
+    }
+
     function updateMarketStatusBadge() {
       const now = new Date();
       const pDate = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Paris" }));
@@ -400,6 +412,7 @@
 
     function renderStocksGrid() {
       const selectedId = document.getElementById("cacStockSelect").value || "gle";
+      const bestId = selectBestScoredStock()?.id;
       const idxChgTxt = cacIndexChg !== 0 ? ` (${cacIndexChg >= 0 ? "+" : ""}${cacIndexChg.toFixed(2)}%)` : "";
       document.getElementById("cacIndexVal").textContent =
         cacIndexPoints.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " pts" + idxChgTxt;
@@ -409,10 +422,11 @@
         const col = s.chg >= 0 ? "var(--green)" : "var(--red)";
         const selCls = s.id === selectedId ? " selected" : "";
         const scCol = s.score >= 70 ? "var(--green)" : (s.score >= 55 ? "var(--gold)" : "var(--red)");
+        const topTag = s.id === bestId ? ` <span style="font-size:10px;background:rgba(16,185,129,0.18);color:var(--green);padding:1px 6px;border-radius:999px;">TOP</span>` : "";
         return `
           <div class="stock-box${selCls}">
             <div>
-              <div style="font-weight:800;color:var(--blue);">${s.name} (${s.sym}) <span style="font-size:11px;color:${scCol};">• Score ${s.score}/100</span></div>
+              <div style="font-weight:800;color:var(--blue);">${s.name} (${s.sym})${topTag} <span style="font-size:11px;color:${scCol};">• ${s.score}/100</span></div>
               <div style="font-weight:800;font-size:16px;">${s.price.toFixed(2)} € <span style="font-size:12px;color:${col};">(${s.chg >= 0 ? "+" : ""}${s.chg.toFixed(2)}%)</span></div>
             </div>
             <button class="btn" onclick="selectCacStock('${s.id}')">Analyser</button>
@@ -421,7 +435,7 @@
       }).join("");
     }
 
-    async function fetchCacLive() {
+    async function fetchCacLive(autoPickBest = true) {
       const statusEl = document.getElementById("cacLiveStatus");
       statusEl.textContent = "Mise à jour via /api/cac40...";
       updateMarketStatusBadge();
@@ -454,12 +468,21 @@
       } catch (_) {}
 
       stocks.forEach(s => { if (!s.ema9) recomputeIndicators(s); });
+      if (autoPickBest) {
+        const best = selectBestScoredStock();
+        if (best) {
+          document.getElementById("cacSymLbl").textContent = best.sym;
+          document.getElementById("cacSymLbl2").textContent = best.sym;
+          document.getElementById("cacOrderPrice").value = (best.price * 0.99).toFixed(2);
+        }
+      }
+
       checkPendingCacLimits();
       renderStocksGrid();
       const nowStr = new Date().toLocaleTimeString("fr-FR");
       statusEl.textContent = liveOk
-        ? `Flux /api/cac40 actif (${nowStr}) • Prochain dans 30 s`
-        : `Repli cours de référence (${nowStr}) • Prochain dans 30 s`;
+        ? `Top score auto : ${lastBestInfo} (${nowStr}) • 30 s`
+        : `Top score auto : ${lastBestInfo} • Repli (${nowStr}) • 30 s`;
 
       renderCacPortfolio();
       updateCacAdvice();
@@ -616,7 +639,7 @@
         advice = { type: "market", price: st.price, amount: amt };
         box.className = "advice-banner buy-sig";
         titleEl.style.color = "#4ade80";
-        titleEl.textContent = `🟢 SIGNAL D'ACHAT OPTIMAL SUR ${st.sym} (SCORE ${st.score}/100)`;
+        titleEl.textContent = `🟢 MEILLEUR SCORE : ACHAT SUR ${st.sym} (${st.score}/100)`;
         descEl.textContent = `EMA9 > EMA21 + RSI ${st.rsi.toFixed(0)} • Taille calibrée au risque (${(riskPct * 100).toFixed(1)}% max) : ${amt.toFixed(2)} € • Stop : ${(st.price * (1 - stopDist)).toFixed(2)} € • TP1 : ${(st.price * (1 + tp1Pct / 100)).toFixed(2)} €.`;
       } else if (st.rsi < 36) {
         const dipLim = Number((st.price * 0.992).toFixed(2));
@@ -781,10 +804,11 @@
     loadCac();
     initSelectOptions();
     stocks.forEach(recomputeIndicators);
+    selectBestScoredStock();
     onStockChange();
     renderCacOrders();
-    fetchCacLive();
-    setInterval(fetchCacLive, CAC_REFRESH_MS);
+    fetchCacLive(true);
+    setInterval(() => fetchCacLive(true), CAC_REFRESH_MS);
   </script>
 </body>
 </html>
