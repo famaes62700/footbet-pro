@@ -167,6 +167,8 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
+        <button class="btn sm" onclick="playAlgoSound('buy')">Test Achat</button>
+        <button class="btn sm" onclick="playAlgoSound('sell')">Test Vente</button>
         <button class="btn" onclick="fetchCryptoLive(true)">🔄 Actualiser Cours</button>
         <button class="btn primary" onclick="runBacktest()">▶ Backtest Optimisé</button>
       </div>
@@ -358,21 +360,42 @@
       if (!audioCtx) return;
 
       const now = audioCtx.currentTime;
-      const notes = kind === "sell" ? [660, 440] : [523.25, 783.99];
-      notes.forEach((freq, idx) => {
+      const isSell = kind === "sell";
+      const sequence = isSell
+        ? [
+            { freq: 392.00, dur: 0.16, step: 0.00 },
+            { freq: 293.66, dur: 0.16, step: 0.17 },
+            { freq: 196.00, dur: 0.28, step: 0.34 }
+          ]
+        : [
+            { freq: 523.25, dur: 0.11, step: 0.00 },
+            { freq: 659.25, dur: 0.11, step: 0.12 },
+            { freq: 783.99, dur: 0.11, step: 0.24 },
+            { freq: 1046.50, dur: 0.22, step: 0.36 }
+          ];
+
+      sequence.forEach(item => {
         const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
         const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
 
-        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.15, now + idx * 0.14 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.16);
+        osc.type = isSell ? "sawtooth" : "triangle";
+        osc.frequency.setValueAtTime(item.freq, now + item.step);
 
-        osc.connect(gain);
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(isSell ? 1500 : 2800, now + item.step);
+
+        const peakGain = isSell ? 0.42 : 0.48;
+        gain.gain.setValueAtTime(0.001, now + item.step);
+        gain.gain.exponentialRampToValueAtTime(peakGain, now + item.step + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + item.step + item.dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
         gain.connect(audioCtx.destination);
-        osc.start(now + idx * 0.14);
-        osc.stop(now + idx * 0.14 + 0.18);
+
+        osc.start(now + item.step);
+        osc.stop(now + item.step + item.dur + 0.02);
       });
     }
 
@@ -531,7 +554,6 @@
       statusEl.textContent = "Actualisation des cours...";
       let sourceUsed = "";
 
-      // 1. Essai CoinGecko
       try {
         const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true");
         if (res.ok) {
@@ -545,7 +567,6 @@
         }
       } catch (_) {}
 
-      // 2. Repli Binance EUR si CoinGecko indisponible ou limité
       if (!sourceUsed) {
         try {
           const bRes = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=["BTCEUR","ETHEUR","SOLEUR"]');
@@ -804,6 +825,7 @@
           state.highWater[k] = Math.max(state.highWater[k] || 0, execPrice);
           state.tp1Done[k] = false;
           status = "EXÉCUTÉ";
+          playAlgoSound("buy");
         } else {
           const maxEur = (state.units[k] || 0) * execPrice;
           if (maxEur <= 0) { alert("Aucune position à vendre sur cet actif."); return; }
@@ -822,6 +844,7 @@
           state.fees = Number((state.fees + fee).toFixed(2));
           state.cash = Number((state.cash + Math.max(0, gross - fee)).toFixed(2));
           status = "EXÉCUTÉ";
+          playAlgoSound("sell");
         }
       }
 
