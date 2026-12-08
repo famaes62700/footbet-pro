@@ -255,7 +255,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>📈 CRYPTO ALGO SIMULATOR</span>
-        <span class="badge">Cours Live • Conseil Algo • Sauvegarde Auto</span>
+        <span class="badge">Auto-Refresh 60s • Conseil Algo • Sauvegarde Auto</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" onclick="fetchLivePrices()">🔄 Cours Live</button>
@@ -269,7 +269,7 @@
     <!-- COURS EN TEMPS RÉEL -->
     <div class="card">
       <div class="card-title">
-        <span>🌐 Cours en Temps Réel (EUR)</span>
+        <span>🌐 Cours en Temps Réel (EUR • Rafraîchissement auto toutes les 60 s)</span>
         <span style="font-size:12px;color:var(--muted);" id="liveStatus">Chargement des cours...</span>
       </div>
       <div class="grid-3" id="liveTickers">
@@ -455,6 +455,7 @@
 
   <script>
     const PORTFOLIO_STORAGE_KEY = "crypto_algo_portfolio_v1";
+    const REFRESH_INTERVAL_MS = 60000;
 
     const livePrices = {
       bitcoin: { price: 85000, chg: 1.4, sym: "BTC" },
@@ -516,9 +517,9 @@
             chgEl.style.color = livePrices[id].chg >= 0 ? "var(--green)" : "var(--red)";
           }
         });
-        statusEl.textContent = "Cours mis à jour à " + new Date().toLocaleTimeString("fr-FR");
+        statusEl.textContent = "Cours à jour (" + new Date().toLocaleTimeString("fr-FR") + ") • Prochain dans 60 s";
       } catch (e) {
-        statusEl.textContent = "Cours indicatifs (connexion API limitée ou hors ligne)";
+        statusEl.textContent = "Cours indicatifs (" + new Date().toLocaleTimeString("fr-FR") + ") • Prochain essai dans 60 s";
         ["bitcoin", "ethereum", "solana"].forEach(id => {
           document.getElementById("price-" + id).textContent = livePrices[id].price.toLocaleString("fr-FR") + " €";
           const chgEl = document.getElementById("chg-" + id);
@@ -880,6 +881,7 @@
     renderOrders();
     evaluateAlgoAdvice();
     runSimulation();
+    setInterval(fetchLivePrices, REFRESH_INTERVAL_MS);
   </script>
 </body>
 </html>
