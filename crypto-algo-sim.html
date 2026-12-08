@@ -151,11 +151,11 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>⚡ CRYPTO ALGO PRO</span>
-        <span class="badge">EMA 9/21 • RSI 14 • Trailing Stop • Auto 60s</span>
+        <span class="badge">EMA 9/21 • RSI 14 • Trailing Stop • Auto 90s</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
-        <button class="btn" onclick="fetchCryptoLive()">🔄 Actualiser Analyse</button>
+        <button class="btn" onclick="fetchCryptoLive(true)">🔄 Actualiser Analyse</button>
         <button class="btn primary" onclick="runBacktest()">▶ Backtest Optimisé</button>
       </div>
     </div>
@@ -166,7 +166,7 @@
       <div style="max-width:760px;">
         <div style="font-size:12px;font-weight:800;color:var(--blue);margin-bottom:3px;">🧠 DÉCISION ALGO PRO (CONFLUENCE EMA + RSI + ATR + GESTION DU RISQUE)</div>
         <div style="font-size:17.5px;font-weight:800;margin-bottom:4px;" id="adviceTitle">Analyse des séries en cours...</div>
-        <div style="font-size:13.5px;color:#cbd5e1;" id="adviceDesc">Chargement des cours CoinGecko et calcul des indicateurs...</div>
+        <div style="font-size:13.5px;color:#cbd5e1;" id="adviceDesc">Chargement des cours et calcul des indicateurs...</div>
         <div id="techPills"></div>
       </div>
       <button class="btn primary" onclick="applyAdvice()">⚡ Appliquer l'ordre optimisé</button>
@@ -306,12 +306,13 @@
   </a>
 
   <script>
-    const STATE_KEY = "crypto_algo_pro_v3";
-    const REFRESH_MS = 60000;
+    const STATE_KEY = "crypto_algo_pro_v4";
+    const REFRESH_MS = 90000;
 
     let soundEnabled = true;
     let audioCtx = null;
     let lastSoundSig = "";
+    let lastChartFetchAt = 0;
 
     function unlockAudio() {
       if (!audioCtx) {
@@ -435,12 +436,16 @@
       m.score = Math.max(10, Math.min(98, Math.round(score)));
     }
 
-    async function fetchCryptoLive() {
+    async function fetchCryptoLive(forceHistory = false) {
       const statusEl = document.getElementById("liveStatus");
-      statusEl.textContent = "Analyse CoinGecko en cours...";
+      statusEl.textContent = "Mise à jour des cours...";
+      let gotPrice = false;
+
       try {
-        const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true", { cache: "no-store" });
-        if (res.ok) {
+        const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true");
+        if (res.status === 429) {
+          statusEl.textContent = `Limite CoinGecko (429) • Nouvelle tentative dans 90s`;
+        } else if (res.ok) {
           const d = await res.json();
           ["bitcoin", "ethereum", "solana"].forEach(k => {
             if (d[k] && typeof d[k].eur === "number") {
@@ -450,24 +455,29 @@
               if ((state.units[k] || 0) > 0 && market[k].price > (state.highWater[k] || 0)) {
                 state.highWater[k] = market[k].price;
               }
+              gotPrice = true;
             }
           });
-          statusEl.textContent = `CoinGecko EUR connecté (${new Date().toLocaleTimeString("fr-FR")}) • Cycle 60s`;
-        }
-      } catch (_) {
-        statusEl.textContent = "Mode secours actif (vérifiez la connexion)";
-      }
-
-      const sel = document.getElementById("assetSelect").value;
-      try {
-        const hRes = await fetch(`https://api.coingecko.com/api/v3/coins/${sel}/market_chart?vs_currency=eur&days=2`, { cache: "no-store" });
-        if (hRes.ok) {
-          const hData = await hRes.json();
-          if (Array.isArray(hData.prices) && hData.prices.length > 25) {
-            market[sel].history = hData.prices.map(p => Number(p[1]));
+          if (gotPrice) {
+            statusEl.textContent = `CoinGecko EUR connecté (${new Date().toLocaleTimeString("fr-FR")}) • Cycle 90s`;
           }
         }
       } catch (_) {}
+
+      const sel = document.getElementById("assetSelect").value;
+      const nowMs = Date.now();
+      if (forceHistory || nowMs - lastChartFetchAt > 180000) {
+        try {
+          const hRes = await fetch(`https://api.coingecko.com/api/v3/coins/${sel}/market_chart?vs_currency=eur&days=2`);
+          if (hRes.ok) {
+            const hData = await hRes.json();
+            if (Array.isArray(hData.prices) && hData.prices.length > 25) {
+              market[sel].history = hData.prices.map(p => Number(p[1]));
+              lastChartFetchAt = nowMs;
+            }
+          }
+        } catch (_) {}
+      }
 
       ["bitcoin", "ethereum", "solana"].forEach(analyzeAsset);
       checkPendingLimits();
@@ -531,7 +541,7 @@
       updateFeePreview();
       renderPortfolio();
       updateAdvice();
-      fetchCryptoLive();
+      fetchCryptoLive(false);
     }
 
     function updateFeePreview() {
@@ -883,7 +893,7 @@
     onAssetChange();
     renderOrders();
     runBacktest();
-    setInterval(fetchCryptoLive, REFRESH_MS);
+    setInterval(() => fetchCryptoLive(false), REFRESH_MS);
   </script>
 </body>
 </html>
