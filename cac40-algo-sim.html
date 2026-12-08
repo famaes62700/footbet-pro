@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CAC 40 Algo Simulator — Ordres Achat / Vente & Simulation</title>
+  <title>CAC 40 Algo Simulator — Cours Direct 30s, Ordres & Simulation</title>
   <style>
     :root {
       --bg: #07090e;
@@ -144,17 +144,20 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>🇫🇷 CAC 40 ALGO SIMULATOR</span>
-        <span class="badge">Cours Référence • Ordres Limite / Marché • Sauvegarde</span>
+        <span class="badge">Direct 30s • Ordres Limite / Marché • Sauvegarde</span>
       </div>
-      <button class="btn" onclick="resetCacPortfolio()">↺ Reset Portefeuille (2 000 €)</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" onclick="fetchCacLive()">🔄 Cours Direct</button>
+        <button class="btn" onclick="resetCacPortfolio()">↺ Reset Portefeuille (2 000 €)</button>
+      </div>
     </div>
   </header>
 
   <main class="container">
     <div class="card">
       <div class="card-title">
-        <span>📊 Actions CAC 40 de Référence (Cliquez sur « Sélectionner »)</span>
-        <span style="font-size:12px;color:var(--muted);">Indice CAC 40 réf. : 8 346,75 pts • Vous pouvez modifier le cours librement</span>
+        <span>📊 Cours en Direct CAC 40 (<strong id="cacIndexVal" style="color:var(--blue);">8 346,75 pts</strong>)</span>
+        <span style="font-size:12px;color:var(--muted);" id="cacLiveStatus">Chargement des cours...</span>
       </div>
       <div class="grid-3" id="cacStocksGrid"></div>
     </div>
@@ -243,13 +246,16 @@
   </a>
 
   <script>
-    const CAC_KEY = "cac40_algo_sim_v1";
+    const CAC_KEY = "cac40_algo_sim_v2";
+    const CAC_REFRESH_MS = 30000;
+
+    let cacIndexPoints = 8346.75;
     const stocks = [
-      { id: "gle", sym: "GLE", name: "Société Générale", price: 69.80, chg: 2.87 },
-      { id: "mc",  sym: "MC",  name: "LVMH",             price: 399.00, chg: 0.59 },
-      { id: "tte", sym: "TTE", name: "TotalEnergies",    price: 81.05, chg: 0.62 },
-      { id: "air", sym: "AIR", name: "Airbus",           price: 198.46, chg: -1.19 },
-      { id: "san", sym: "SAN", name: "Sanofi",           price: 99.02, chg: -0.61 }
+      { id: "gle", ticker: "GLE.PA", sym: "GLE", name: "Société Générale", price: 69.80, chg: 2.87 },
+      { id: "mc",  ticker: "MC.PA",  sym: "MC",  name: "LVMH",             price: 399.00, chg: 0.59 },
+      { id: "tte", ticker: "TTE.PA", sym: "TTE", name: "TotalEnergies",    price: 81.05, chg: 0.62 },
+      { id: "air", ticker: "AIR.PA", sym: "AIR", name: "Airbus",           price: 198.46, chg: -1.19 },
+      { id: "san", ticker: "SAN.PA", sym: "SAN", name: "Sanofi",           price: 99.02, chg: -0.61 }
     ];
 
     let state = {
@@ -270,15 +276,23 @@
       } catch (e) {}
     }
 
-    function initStocksUI() {
-      const grid = document.getElementById("cacStocksGrid");
+    function initSelectOptions() {
       const sel = document.getElementById("cacStockSelect");
+      const currentVal = sel.value || "gle";
       sel.innerHTML = "";
-      grid.innerHTML = stocks.map(s => {
+      stocks.forEach(s => {
         const opt = document.createElement("option");
         opt.value = s.id;
         opt.textContent = `${s.name} (${s.sym})`;
         sel.appendChild(opt);
+      });
+      sel.value = currentVal;
+    }
+
+    function renderStocksGrid() {
+      document.getElementById("cacIndexVal").textContent = cacIndexPoints.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " pts";
+      const grid = document.getElementById("cacStocksGrid");
+      grid.innerHTML = stocks.map(s => {
         const col = s.chg >= 0 ? "var(--green)" : "var(--red)";
         return `
           <div class="stock-box">
@@ -290,6 +304,52 @@
           </div>
         `;
       }).join("");
+    }
+
+    async function fetchCacLive() {
+      const statusEl = document.getElementById("cacLiveStatus");
+      statusEl.textContent = "Mise à jour des cours...";
+      const symbols = ["%5EFCHI", ...stocks.map(s => s.ticker)].join(",");
+      let updatedAny = false;
+
+      try {
+        const res = await fetch(`https://query1.finance.yahoo.com/v7/finance/quote?symbols=${symbols}`);
+        if (res.ok) {
+          const data = await res.json();
+          const quotes = data?.quoteResponse?.result || [];
+          quotes.forEach(q => {
+            if (q.symbol === "^FCHI" && typeof q.regularMarketPrice === "number") {
+              cacIndexPoints = q.regularMarketPrice;
+              updatedAny = true;
+            } else {
+              const st = stocks.find(x => x.ticker === q.symbol);
+              if (st && typeof q.regularMarketPrice === "number") {
+                st.price = Number(q.regularMarketPrice);
+                if (typeof q.regularMarketChangePercent === "number") {
+                  st.chg = Number(q.regularMarketChangePercent);
+                }
+                updatedAny = true;
+              }
+            }
+          });
+        }
+      } catch (e) {}
+
+      renderStocksGrid();
+      const nowStr = new Date().toLocaleTimeString("fr-FR");
+      statusEl.textContent = updatedAny
+        ? `Cours direct à jour (${nowStr}) • Prochain dans 30 s`
+        : `Cours de référence affichés (${nowStr}) • Prochain essai dans 30 s`;
+
+      const id = document.getElementById("cacStockSelect").value || "gle";
+      const st = stocks.find(x => x.id === id);
+      if (document.getElementById("cacOrderType").value === "limit") {
+        document.getElementById("cacOrderPrice").value = (st.price * 0.99).toFixed(2);
+      } else {
+        document.getElementById("cacOrderPrice").value = st.price.toFixed(2);
+      }
+      renderCacPortfolio();
+      updateCacAdvice();
     }
 
     function selectCacStock(id) {
@@ -433,9 +493,12 @@
     }
 
     loadCac();
-    initStocksUI();
+    initSelectOptions();
+    renderStocksGrid();
     onStockChange();
     renderCacOrders();
+    fetchCacLive();
+    setInterval(fetchCacLive, CAC_REFRESH_MS);
   </script>
 </body>
 </html>
