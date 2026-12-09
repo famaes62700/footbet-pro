@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crypto Algo Pro — Cash Personnalisé, Cours Direct, EMA 9/21, RSI 14 & Son</title>
+  <title>Crypto Algo Pro — Gains après Vente, Cash Libre, Cours Direct & Son</title>
   <style>
     :root {
       --bg: #07090e;
@@ -176,7 +176,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>⚡ CRYPTO ALGO PRO</span>
-        <span class="badge">Cash Libre • Cours Direct • EMA 9/21 • RSI 14 • Son</span>
+        <span class="badge">Cash Libre • Gains Vente • EMA 9/21 • RSI 14 • Son</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
@@ -343,6 +343,31 @@
       <div class="card-title"><span>📈 Courbe d'Équité (Stratégie EMA + RSI + Trailing Stop)</span></div>
       <canvas id="eqChart" width="1080" height="260" style="width:100%;height:260px;background:#0a0e17;border-radius:10px;border:1px solid var(--border);"></canvas>
     </div>
+
+    <div class="card" id="realizedSalesCard">
+      <div class="card-title">
+        <span>💰 Gains / Pertes Réalisés après Chaque Vente</span>
+        <span style="font-size:13px;font-weight:800;" id="realizedTotalBadge">Cumul : 0.00 €</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="orders">
+          <thead>
+            <tr>
+              <th>Heure</th>
+              <th>Actif</th>
+              <th>Prix Achat Moy.</th>
+              <th>Prix Vente</th>
+              <th>Montant Vendu</th>
+              <th>Gain / Perte Net</th>
+              <th>Perf. (%)</th>
+            </tr>
+          </thead>
+          <tbody id="salesGainsBody">
+            <tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucune vente exécutée pour le moment.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </main>
 
   <a class="floating-home" href="index.html" title="Retour à ValueBet Hub">
@@ -352,7 +377,7 @@
   </a>
 
   <script>
-    const STATE_KEY = "crypto_algo_pro_v6";
+    const STATE_KEY = "crypto_algo_pro_v7";
     const REFRESH_MS = 30000;
 
     let soundEnabled = true;
@@ -442,7 +467,8 @@
       highWater: { bitcoin: 0, ethereum: 0, solana: 0 },
       tp1Done: { bitcoin: false, ethereum: false, solana: false },
       fees: 0,
-      orders: []
+      orders: [],
+      salesHistory: []
     };
 
     let advice = { type: "limit", price: 84500, amount: 150 };
@@ -451,7 +477,11 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STATE_KEY);
-        if (raw) state = Object.assign(state, JSON.parse(raw));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = Object.assign(state, parsed);
+          if (!Array.isArray(state.salesHistory)) state.salesHistory = [];
+        }
       } catch (e) {}
     }
 
@@ -481,6 +511,60 @@
     function formatEur(val) {
       const dec = val >= 1000 ? 2 : (val >= 10 ? 2 : 3);
       return Number(val || 0).toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + " €";
+    }
+
+    function recordSaleGain(assetKey, sellUnits, sellPrice, fee) {
+      const m = market[assetKey];
+      const avg = state.avgCost[assetKey] || sellPrice;
+      const gross = sellUnits * sellPrice;
+      const costBasis = sellUnits * avg;
+      const netGain = Number((gross - costBasis - fee).toFixed(2));
+      const perfPct = costBasis > 0 ? Number(((netGain / costBasis) * 100).toFixed(2)) : 0;
+
+      state.salesHistory.unshift({
+        id: Date.now() + Math.random(),
+        time: new Date().toLocaleTimeString("fr-FR"),
+        sym: m.sym,
+        avgCost: avg,
+        sellPrice: sellPrice,
+        soldAmount: Number(gross.toFixed(2)),
+        netGain,
+        perfPct
+      });
+    }
+
+    function renderSalesGains() {
+      const body = document.getElementById("salesGainsBody");
+      const badge = document.getElementById("realizedTotalBadge");
+      const list = state.salesHistory || [];
+
+      const totalGain = list.reduce((acc, item) => acc + (Number(item.netGain) || 0), 0);
+      if (badge) {
+        badge.textContent = `Cumul : ${totalGain >= 0 ? "+" : ""}${totalGain.toFixed(2)} €`;
+        badge.style.color = totalGain > 0 ? "var(--green)" : (totalGain < 0 ? "var(--red)" : "var(--muted)");
+      }
+
+      if (!body) return;
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucune vente exécutée pour le moment.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = list.map(item => {
+        const isPos = item.netGain >= 0;
+        const cls = isPos ? "buy-txt" : "sell-txt";
+        return `
+          <tr>
+            <td>${item.time}</td>
+            <td><strong>${item.sym}</strong></td>
+            <td>${formatEur(item.avgCost)}</td>
+            <td>${formatEur(item.sellPrice)}</td>
+            <td>${Number(item.soldAmount).toFixed(2)} €</td>
+            <td class="${cls}">${isPos ? "+" : ""}${Number(item.netGain).toFixed(2)} €</td>
+            <td class="${cls}">${isPos ? "+" : ""}${Number(item.perfPct).toFixed(2)}%</td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function sparklineSvg(series, isUp) {
@@ -691,6 +775,7 @@
             const sellU = Math.min(state.units[o.asset], o.rawAmt / o.rawPrice);
             const gross = sellU * o.rawPrice;
             const fee = Number((gross * feeRate).toFixed(2));
+            recordSaleGain(o.asset, sellU, o.rawPrice, fee);
             state.units[o.asset] = Math.max(0, state.units[o.asset] - sellU);
             if (state.units[o.asset] < 1e-8) {
               state.units[o.asset] = 0;
@@ -710,6 +795,7 @@
         syncCashInput();
         saveState();
         renderOrders();
+        renderSalesGains();
       }
     }
 
@@ -882,6 +968,7 @@
 
           const sellU = Math.min(state.units[k], amt / execPrice);
           const gross = sellU * execPrice;
+          recordSaleGain(k, sellU, execPrice, fee);
           state.units[k] = Math.max(0, state.units[k] - sellU);
           if (state.units[k] < 1e-8) {
             state.units[k] = 0;
@@ -914,6 +1001,7 @@
       saveState();
       renderPortfolio();
       renderOrders();
+      renderSalesGains();
       updateAdvice();
     }
 
@@ -978,12 +1066,14 @@
         highWater: { bitcoin: 0, ethereum: 0, solana: 0 },
         tp1Done: { bitcoin: false, ethereum: false, solana: false },
         fees: 0,
-        orders: []
+        orders: [],
+        salesHistory: []
       };
       syncCashInput();
       saveState();
       renderPortfolio();
       renderOrders();
+      renderSalesGains();
       updateAdvice();
     }
 
@@ -1079,6 +1169,7 @@
     renderLiveTickers();
     onAssetChange();
     renderOrders();
+    renderSalesGains();
     runBacktest();
     fetchCryptoLive(true);
     setInterval(() => fetchCryptoLive(false), REFRESH_MS);
