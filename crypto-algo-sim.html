@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crypto Algo Pro — Cours & Évolution Direct, EMA 9/21, RSI 14 & Son</title>
+  <title>Crypto Algo Pro — Cash Personnalisé, Cours Direct, EMA 9/21, RSI 14 & Son</title>
   <style>
     :root {
       --bg: #07090e;
@@ -93,6 +93,19 @@
     .btn.primary { background: var(--blue); color: #04151f; border-color: var(--blue); }
     .btn.sm { padding: 4px 9px; font-size: 11.5px; }
 
+    .cash-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .cash-bar .field { min-width: 210px; flex: 1; }
+
     .ticker-card {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -163,7 +176,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>⚡ CRYPTO ALGO PRO</span>
-        <span class="badge">Cours Direct • EMA 9/21 • RSI 14 • Son • Auto 30s</span>
+        <span class="badge">Cash Libre • Cours Direct • EMA 9/21 • RSI 14 • Son</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
@@ -215,9 +228,20 @@
 
     <div class="card">
       <div class="card-title">
-        <span>📝 Ticket d'Ordre (Exécution Limite Auto &amp; Sauvegarde)</span>
+        <span>📝 Ticket d'Ordre (Cash Personnalisable &amp; Exécution Limite Auto)</span>
         <span style="font-size:12px;color:var(--muted);" id="feePreview">Frais estimés : 0.15 €</span>
       </div>
+
+      <div class="cash-bar">
+        <label class="field">
+          Choisir mon Cash Disponible pour l'achat (€)
+          <input type="number" id="customCashInput" value="1000" min="0" step="50" />
+        </label>
+        <button class="btn primary" onclick="setCustomCash()">✅ Appliquer ce Cash</button>
+        <button class="btn sm" onclick="addCustomCash(500)">+ 500 €</button>
+        <button class="btn sm" onclick="addCustomCash(1000)">+ 1 000 €</button>
+      </div>
+
       <div class="grid-4">
         <label class="field">
           Actif
@@ -277,7 +301,7 @@
       </div>
       <div class="grid-3">
         <label class="field">
-          Capital Initial (€)
+          Capital Initial Backtest (€)
           <input type="number" id="initCap" value="1000" min="100" step="100" />
         </label>
         <label class="field">
@@ -328,7 +352,7 @@
   </a>
 
   <script>
-    const STATE_KEY = "crypto_algo_pro_v5";
+    const STATE_KEY = "crypto_algo_pro_v6";
     const REFRESH_MS = 30000;
 
     let soundEnabled = true;
@@ -429,6 +453,29 @@
         const raw = localStorage.getItem(STATE_KEY);
         if (raw) state = Object.assign(state, JSON.parse(raw));
       } catch (e) {}
+    }
+
+    function syncCashInput() {
+      const inp = document.getElementById("customCashInput");
+      if (inp) inp.value = Number(state.cash || 0).toFixed(2);
+    }
+
+    function setCustomCash() {
+      const inp = document.getElementById("customCashInput");
+      const val = Math.max(0, parseFloat(inp.value) || 0);
+      state.cash = Number(val.toFixed(2));
+      syncCashInput();
+      saveState();
+      renderPortfolio();
+      updateAdvice();
+    }
+
+    function addCustomCash(delta) {
+      state.cash = Number(Math.max(0, (state.cash || 0) + delta).toFixed(2));
+      syncCashInput();
+      saveState();
+      renderPortfolio();
+      updateAdvice();
     }
 
     function formatEur(val) {
@@ -660,6 +707,7 @@
         }
       });
       if (changed) {
+        syncCashInput();
         saveState();
         renderOrders();
       }
@@ -756,13 +804,13 @@
       const riskPct = Math.max(0.5, parseFloat(document.getElementById("riskPct").value) || 1.5) / 100;
       const totalEq = state.cash + ["bitcoin", "ethereum", "solana"].reduce((acc, key) => acc + (state.units[key] || 0) * market[key].price, 0);
       const optimalAmt = Math.min(state.cash, totalEq * 0.30, (totalEq * riskPct) / stopDist);
-      const amt = Math.max(20, Number(optimalAmt.toFixed(0)));
+      const amt = Math.max(10, Math.min(state.cash || 10, Number(optimalAmt.toFixed(0))));
 
-      if (state.cash < 20) {
+      if (state.cash < 10) {
         box.className = "advice-banner wait-sig";
         titleEl.style.color = "#fbbf24";
         titleEl.textContent = "⏳ PATIENTER — CASH DISPONIBLE INSUFFISANT";
-        descEl.textContent = "Clôturez ou allégez une position existante avant d'ouvrir un nouveau trade.";
+        descEl.textContent = "Entrez un montant de cash disponible ci-dessus ou vendez une position ouverte.";
         return;
       }
 
@@ -814,7 +862,7 @@
 
       if (execNow) {
         if (side === "BUY") {
-          if (state.cash < amt) { alert("Cash insuffisant."); return; }
+          if (state.cash < amt) { alert("Cash disponible insuffisant."); return; }
           state.cash = Number((state.cash - amt).toFixed(2));
           state.fees = Number((state.fees + fee).toFixed(2));
           const bought = Math.max(0, amt - fee) / execPrice;
@@ -862,6 +910,7 @@
         status
       });
 
+      syncCashInput();
       saveState();
       renderPortfolio();
       renderOrders();
@@ -921,7 +970,7 @@
     }
 
     function resetPortfolio() {
-      const init = Math.max(100, parseFloat(document.getElementById("initCap").value) || 1000);
+      const init = Math.max(0, parseFloat(document.getElementById("customCashInput").value) || parseFloat(document.getElementById("initCap").value) || 1000);
       state = {
         cash: init,
         units: { bitcoin: 0, ethereum: 0, solana: 0 },
@@ -931,6 +980,7 @@
         fees: 0,
         orders: []
       };
+      syncCashInput();
       saveState();
       renderPortfolio();
       renderOrders();
@@ -1025,6 +1075,7 @@
     }
 
     loadState();
+    syncCashInput();
     renderLiveTickers();
     onAssetChange();
     renderOrders();
