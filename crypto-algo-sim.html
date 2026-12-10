@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crypto Algo Pro — Refresh Page 10s, Gains Vente, Cash Libre & Son</title>
+  <title>Crypto Algo Pro — Gains après Vente, Cash Libre, Cours Direct & Son</title>
   <style>
     :root {
       --bg: #07090e;
@@ -176,14 +176,13 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>⚡ CRYPTO ALGO PRO</span>
-        <span class="badge">Reload Page 10s • Cash Libre • Gains Vente • Son</span>
+        <span class="badge">Cash Libre • Gains Vente • EMA 9/21 • RSI 14 • Son</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn" id="autoReloadBtn" onclick="toggleAutoReload()">⏱️ Auto 10s : ON</button>
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
         <button class="btn sm" onclick="playAlgoSound('buy')">Test Achat</button>
         <button class="btn sm" onclick="playAlgoSound('sell')">Test Vente</button>
-        <button class="btn" onclick="location.reload()">🔄 Recharger</button>
+        <button class="btn" onclick="fetchCryptoLive(true)">🔄 Actualiser Cours</button>
         <button class="btn primary" onclick="runBacktest()">▶ Backtest Optimisé</button>
       </div>
     </div>
@@ -378,33 +377,13 @@
   </a>
 
   <script>
-    const STATE_KEY = "crypto_algo_pro_v9";
-    const AUTO_RELOAD_PREF_KEY = "crypto_algo_auto_reload_10s";
-    const PAGE_RELOAD_MS = 10000;
+    const STATE_KEY = "crypto_algo_pro_v7";
+    const REFRESH_MS = 30000;
 
-    let autoReloadEnabled = true;
     let soundEnabled = true;
     let audioCtx = null;
     let lastSoundSig = "";
-
-    function loadReloadPref() {
-      try {
-        const saved = localStorage.getItem(AUTO_RELOAD_PREF_KEY);
-        if (saved !== null) autoReloadEnabled = saved === "true";
-      } catch (e) {}
-      updateAutoReloadBtn();
-    }
-
-    function updateAutoReloadBtn() {
-      const btn = document.getElementById("autoReloadBtn");
-      if (btn) btn.textContent = autoReloadEnabled ? "⏱️ Auto 10s : ON" : "⏸️ Auto 10s : OFF";
-    }
-
-    function toggleAutoReload() {
-      autoReloadEnabled = !autoReloadEnabled;
-      try { localStorage.setItem(AUTO_RELOAD_PREF_KEY, String(autoReloadEnabled)); } catch (e) {}
-      updateAutoReloadBtn();
-    }
+    let lastChartFetchAt = 0;
 
     function unlockAudio() {
       if (!audioCtx) {
@@ -701,7 +680,7 @@
       }
     }
 
-    async function fetchCryptoLive() {
+    async function fetchCryptoLive(forceHistory = false) {
       const statusEl = document.getElementById("liveStatus");
       statusEl.textContent = "Actualisation des cours...";
       let sourceUsed = "";
@@ -739,6 +718,24 @@
         } catch (_) {}
       }
 
+      const sel = document.getElementById("assetSelect").value;
+      const nowMs = Date.now();
+      if (forceHistory || nowMs - lastChartFetchAt > 180000) {
+        try {
+          const hRes = await fetch(`https://api.coingecko.com/api/v3/coins/${sel}/market_chart?vs_currency=eur&days=2`);
+          if (hRes.ok) {
+            const hData = await hRes.json();
+            if (Array.isArray(hData.prices) && hData.prices.length > 25) {
+              const hist = hData.prices.map(p => Number(p[1])).filter(v => v > 0);
+              if (hist.length > 25) {
+                market[sel].history = hist;
+                lastChartFetchAt = nowMs;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
       ["bitcoin", "ethereum", "solana"].forEach(analyzeAsset);
       checkPendingLimits();
       renderLiveTickers();
@@ -747,8 +744,8 @@
 
       const nowStr = new Date().toLocaleTimeString("fr-FR");
       statusEl.textContent = sourceUsed
-        ? `${sourceUsed} (${nowStr}) • Reload page 10s`
-        : `Cours en cache (${nowStr}) • Reload page 10s`;
+        ? `${sourceUsed} en direct (${nowStr}) • Cycle 30s`
+        : `Dernier cours affiché (${nowStr}) • Repli actif • Cycle 30s`;
     }
 
     function checkPendingLimits() {
@@ -811,6 +808,7 @@
       renderLiveTickers();
       renderPortfolio();
       updateAdvice();
+      fetchCryptoLive(false);
     }
 
     function updateFeePreview() {
@@ -1167,20 +1165,14 @@
     }
 
     loadState();
-    loadReloadPref();
     syncCashInput();
     renderLiveTickers();
     onAssetChange();
     renderOrders();
     renderSalesGains();
     runBacktest();
-    fetchCryptoLive();
-
-    setInterval(() => {
-      if (autoReloadEnabled) {
-        location.reload();
-      }
-    }, PAGE_RELOAD_MS);
+    fetchCryptoLive(true);
+    setInterval(() => fetchCryptoLive(false), REFRESH_MS);
   </script>
 </body>
 </html>
