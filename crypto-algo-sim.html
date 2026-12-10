@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crypto Algo Pro — Gains après Vente, Cash Libre, Cours Direct & Son</title>
+  <link rel="icon" href="data:," />
+  <title>Crypto Algo Pro — Gains après Vente, Cash Libre, Cours Direct, Optimiseur DCA & Son</title>
   <style>
     :root {
       --bg: #07090e;
@@ -26,7 +27,7 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       line-height: 1.45;
-      padding-bottom: 90px;
+      padding-bottom: calc(90px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     }
     .topbar {
       background: rgba(10, 14, 22, 0.92);
@@ -67,6 +68,7 @@
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
     .card-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
     label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    div.field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
     input, select {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -76,6 +78,7 @@
       font-size: 14px;
       font-weight: 600;
       width: 100%;
+      min-height: 38px;
     }
     .btn {
       padding: 9px 14px;
@@ -86,12 +89,13 @@
       font-weight: 700;
       font-size: 13px;
       cursor: pointer;
+      min-height: 38px;
     }
     .btn:hover { background: #222c42; }
     .btn.buy { background: var(--green); color: #042117; border-color: var(--green); }
     .btn.sell { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: var(--red); }
     .btn.primary { background: var(--blue); color: #04151f; border-color: var(--blue); }
-    .btn.sm { padding: 4px 9px; font-size: 11.5px; }
+    .btn.sm { padding: 4px 9px; font-size: 11.5px; min-height: 32px; }
 
     .cash-bar {
       display: flex;
@@ -152,9 +156,77 @@
     .buy-txt { color: var(--green); font-weight: 700; }
     .sell-txt { color: var(--red); font-weight: 700; }
 
+    /* ===== Optimiseur DCA ===== */
+    .seg-group { display: flex; gap: 6px; }
+    .seg-btn {
+      flex: 1;
+      padding: 9px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      min-height: 38px;
+    }
+    .seg-btn.active { background: var(--blue); border-color: var(--blue); color: #04151f; }
+    .dca-rec {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+    .dca-rec-label { font-size: 11.5px; font-weight: 800; color: var(--blue); letter-spacing: 0.02em; }
+    .dca-rec-amount { font-size: 30px; font-weight: 800; margin-top: 2px; }
+    .dca-rec-sub { font-size: 13px; color: #cbd5e1; margin-top: 2px; max-width: 640px; }
+    .dca-mult-box { text-align: right; min-width: 180px; }
+    .dca-mult-val { font-size: 24px; font-weight: 800; color: var(--green); }
+    .dca-mult-label { font-size: 11.5px; color: var(--muted); }
+    .mult-track { width: 180px; max-width: 100%; height: 8px; background: #0a0e17; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin-top: 8px; margin-left: auto; }
+    .mult-fill { height: 100%; background: var(--green); width: 40%; transition: width .4s ease; }
+    .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    @media (max-width: 640px) { .cmp-grid { grid-template-columns: 1fr; } .dca-mult-box { text-align: left; } .mult-track { margin-left: 0; } }
+    .cmp-panel { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .cmp-panel.opt { border-color: rgba(16, 185, 129, 0.55); }
+    .cmp-panel h4 { font-size: 13.5px; margin-bottom: 6px; }
+    .cmp-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(38, 49, 71, 0.6); font-size: 13px; }
+    .cmp-row:last-child { border-bottom: none; }
+    .cmp-row span:first-child { color: var(--muted); }
+    .cmp-row span:last-child { font-weight: 700; text-align: right; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      bottom: calc(92px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--blue);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease, transform .25s ease;
+      z-index: 10000;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (prefers-reduced-motion: reduce) { .mult-fill, .toast { transition: none; } }
+
     .floating-home {
       position: fixed;
-      bottom: 22px;
+      bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
       left: 22px;
       z-index: 9999;
       width: 48px;
@@ -176,7 +248,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>⚡ CRYPTO ALGO PRO</span>
-        <span class="badge">Cash Libre • Gains Vente • EMA 9/21 • RSI 14 • Son</span>
+        <span class="badge">Cash Libre • Gains Vente • EMA 9/21 • RSI 14 • DCA • Son</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
@@ -223,6 +295,88 @@
       <div class="kpi">
         <div class="kpi-label">Stop Suiveur / Break-Even</div>
         <div class="kpi-val" style="color:var(--gold);font-size:17px;" id="kpiStop">Aucun</div>
+      </div>
+    </div>
+
+    <div class="card" id="dcaCard">
+      <div class="card-title">
+        <span>🎯 Optimiseur DCA — Achat Hebdomadaire Intelligent</span>
+        <span style="font-size:12px;color:var(--muted);">Montant recalculé à chaque cycle de cours en direct (30 s), sur les mêmes EMA 9/21, RSI 14 et ATR que l'algo</span>
+      </div>
+
+      <div class="grid-3">
+        <label class="field">
+          Actif DCA
+          <select id="dcaAsset" onchange="onDcaAssetChange()">
+            <option value="bitcoin">Bitcoin (BTC)</option>
+            <option value="ethereum">Ethereum (ETH)</option>
+            <option value="solana">Solana (SOL)</option>
+          </select>
+        </label>
+        <label class="field">
+          Budget hebdomadaire (€)
+          <input type="number" id="dcaBudget" value="100" min="10" step="10" oninput="updateDca();runDcaCompare();" />
+        </label>
+        <div class="field">
+          <span>Profil de modulation</span>
+          <div class="seg-group" role="group" aria-label="Profil DCA">
+            <button type="button" class="seg-btn" data-profile="prudent" onclick="setDcaProfile('prudent')">Prudent</button>
+            <button type="button" class="seg-btn active" data-profile="equilibre" onclick="setDcaProfile('equilibre')">Équilibré</button>
+            <button type="button" class="seg-btn" data-profile="dynamique" onclick="setDcaProfile('dynamique')">Dynamique</button>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:8px;" id="dcaProfileDesc">Équilibré : renfort jusqu'à ×2,0 en survente, achat suspendu en surachat (RSI ≥ 70).</div>
+
+      <div class="dca-rec">
+        <div>
+          <div class="dca-rec-label">ACHAT CONSEILLÉ CETTE SEMAINE — <span id="dcaRecSym">BTC</span></div>
+          <div class="dca-rec-amount" id="dcaRecAmount">—</div>
+          <div class="dca-rec-sub" id="dcaRecSub">Analyse des indicateurs en cours…</div>
+          <div id="dcaPills"></div>
+        </div>
+        <div class="dca-mult-box">
+          <div class="dca-mult-val" id="dcaMultVal">×—</div>
+          <div class="dca-mult-label">Multiplicateur appliqué au budget hebdo</div>
+          <div class="mult-track"><div class="mult-fill" id="dcaMultFill"></div></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn primary" onclick="applyDcaToTicket()">⬇ Mettre le montant conseillé dans le ticket d'ordre</button>
+        <button class="btn" onclick="fetchDcaHistory(true)">🔄 Relancer le comparatif 365 j</button>
+      </div>
+
+      <div style="margin-top:20px;">
+        <div style="font-size:14px;font-weight:700;">📊 Comparatif sur 365 jours — DCA optimisé vs DCA classique</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:3px;">Même enveloppe hebdomadaire pour les deux stratégies. Le DCA classique investit le budget entier chaque semaine ; le DCA optimisé module chaque achat (RSI + tendance EMA du jour) et conserve le reliquat en réserve, comptée dans la valeur finale.</div>
+        <div class="cmp-grid">
+          <div class="cmp-panel">
+            <h4 style="color:var(--blue);">DCA classique (fixe)</h4>
+            <div class="cmp-row"><span>Total versé (enveloppe)</span><span id="cmpClassEnv">—</span></div>
+            <div class="cmp-row"><span>Investi en crypto</span><span id="cmpClassInv">—</span></div>
+            <div class="cmp-row"><span>Valeur finale</span><span id="cmpClassVal">—</span></div>
+            <div class="cmp-row"><span>Gain / perte</span><span id="cmpClassGain">—</span></div>
+            <div class="cmp-row"><span>Prix moyen d'achat</span><span id="cmpClassAvg">—</span></div>
+            <div class="cmp-row"><span>Achats effectués</span><span id="cmpClassBuys">—</span></div>
+          </div>
+          <div class="cmp-panel opt">
+            <h4 style="color:var(--green);">DCA optimisé (<span id="cmpOptProfile">Équilibré</span>)</h4>
+            <div class="cmp-row"><span>Total versé (enveloppe)</span><span id="cmpOptEnv">—</span></div>
+            <div class="cmp-row"><span>Investi en crypto</span><span id="cmpOptInv">—</span></div>
+            <div class="cmp-row"><span>Valeur finale (crypto + réserve)</span><span id="cmpOptVal">—</span></div>
+            <div class="cmp-row"><span>Gain / perte</span><span id="cmpOptGain">—</span></div>
+            <div class="cmp-row"><span>Prix moyen d'achat</span><span id="cmpOptAvg">—</span></div>
+            <div class="cmp-row"><span>Achats / semaines suspendues</span><span id="cmpOptBuys">—</span></div>
+          </div>
+        </div>
+        <div id="dcaVerdict" style="font-size:13.5px;font-weight:700;margin-top:12px;">Chargement de l'historique 365 jours…</div>
+        <canvas id="dcaChart" width="1080" height="240" style="width:100%;height:240px;background:#0a0e17;border-radius:10px;border:1px solid var(--border);margin-top:12px;"></canvas>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px;">
+          <span><span style="color:var(--green);font-weight:800;">—</span> DCA optimisé</span>
+          <span><span style="color:var(--blue);font-weight:800;">—</span> DCA classique</span>
+          <span id="dcaHistStatus">Historique : en attente de chargement…</span>
+        </div>
       </div>
     </div>
 
@@ -370,6 +524,8 @@
     </div>
   </main>
 
+  <div class="toast" id="toast" role="status"></div>
+
   <a class="floating-home" href="index.html" title="Retour à ValueBet Hub">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
       <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
@@ -384,6 +540,15 @@
     let audioCtx = null;
     let lastSoundSig = "";
     let lastChartFetchAt = 0;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 3600);
+    }
 
     function unlockAudio() {
       if (!audioCtx) {
@@ -741,6 +906,7 @@
       renderLiveTickers();
       renderPortfolio();
       updateAdvice();
+      updateDca();
 
       const nowStr = new Date().toLocaleTimeString("fr-FR");
       statusEl.textContent = sourceUsed
@@ -753,7 +919,7 @@
       const feeRate = (parseFloat(document.getElementById("feePct").value) || 0.1) / 100;
       state.orders.forEach(o => {
         if (o.status !== "EN ATTENTE") return;
-        const cur = market[o.asset]?.price;
+        const cur = market[o.asset] && market[o.asset].price;
         if (!cur) return;
         const hit = (o.side === "BUY" && cur <= o.rawPrice) || (o.side === "SELL" && cur >= o.rawPrice);
         if (hit) {
@@ -948,7 +1114,7 @@
 
       if (execNow) {
         if (side === "BUY") {
-          if (state.cash < amt) { alert("Cash disponible insuffisant."); return; }
+          if (state.cash < amt) { showToast("Cash disponible insuffisant pour cet achat."); return; }
           state.cash = Number((state.cash - amt).toFixed(2));
           state.fees = Number((state.fees + fee).toFixed(2));
           const bought = Math.max(0, amt - fee) / execPrice;
@@ -962,7 +1128,7 @@
           playAlgoSound("buy");
         } else {
           const maxEur = (state.units[k] || 0) * execPrice;
-          if (maxEur <= 0) { alert("Aucune position à vendre sur cet actif."); return; }
+          if (maxEur <= 0) { showToast("Aucune position à vendre sur cet actif."); return; }
           const pnlPct = ((execPrice - state.avgCost[k]) / state.avgCost[k]) * 100;
           if (pnlPct >= tp1Pct * 0.9) state.tp1Done[k] = true;
 
@@ -1164,6 +1330,274 @@
       ctx.stroke();
     }
 
+    /* ================= OPTIMISEUR DCA ================= */
+    const DCA_PROFILES = {
+      prudent:   { label: "Prudent",   maxMult: 1.5, obRsi: 68, obMult: 0,    trendBoost: 1.10, trendCut: 0.60,
+                   desc: "Prudent : renfort jusqu'à ×1,5 en survente, achat réduit en tendance baissière, suspendu en surachat (RSI ≥ 68)." },
+      equilibre: { label: "Équilibré", maxMult: 2.0, obRsi: 70, obMult: 0,    trendBoost: 1.20, trendCut: 0.70,
+                   desc: "Équilibré : renfort jusqu'à ×2,0 en survente, achat suspendu en surachat (RSI ≥ 70)." },
+      dynamique: { label: "Dynamique", maxMult: 2.5, obRsi: 72, obMult: 0.25, trendBoost: 1.30, trendCut: 0.80,
+                   desc: "Dynamique : renfort jusqu'à ×2,5 en survente, achat réduit à ×0,25 (au lieu de suspendu) en surachat (RSI ≥ 72)." }
+    };
+    let dcaProfile = "equilibre";
+    let dcaHist = { asset: "", prices: [], source: "", at: 0 };
+    let dcaHistLoading = false;
+
+    function fmtMult(x) { return "×" + x.toFixed(2).replace(".", ","); }
+
+    function computeDcaMultiplier(m, profileKey) {
+      const p = DCA_PROFILES[profileKey];
+      const rsi = m.rsi;
+      let rsiMult, rsiNote;
+      if (rsi >= p.obRsi) {
+        rsiMult = p.obMult;
+        rsiNote = `Surachat : RSI ${rsi.toFixed(0)} ≥ ${p.obRsi}`;
+      } else if (rsi <= 30) {
+        rsiMult = p.maxMult;
+        rsiNote = `Survente forte : RSI ${rsi.toFixed(0)}`;
+      } else if (rsi < 50) {
+        rsiMult = 1 + (p.maxMult - 1) * (50 - rsi) / 20;
+        rsiNote = `RSI bas (${rsi.toFixed(0)}) : achat renforcé`;
+      } else {
+        rsiMult = Math.max(p.obMult, 1 - (1 - p.obMult) * (rsi - 50) / Math.max(1, p.obRsi - 50));
+        rsiNote = rsi >= 60 ? `RSI élevé (${rsi.toFixed(0)}) : achat réduit` : `RSI neutre (${rsi.toFixed(0)})`;
+      }
+      const trendUp = m.ema9 > m.ema21;
+      const trendMult = trendUp ? p.trendBoost : p.trendCut;
+      let mult = rsiMult * trendMult;
+      mult = Math.max(0, Math.min(p.maxMult, mult));
+      return { mult, rsiMult, trendMult, trendUp, rsiNote };
+    }
+
+    function computeDcaRecommendation(k) {
+      const m = market[k];
+      const budget = Math.max(0, parseFloat(document.getElementById("dcaBudget").value) || 0);
+      const r = computeDcaMultiplier(m, dcaProfile);
+      const amount = Number((budget * r.mult).toFixed(2));
+      return { amount, budget, mult: r.mult, rsiMult: r.rsiMult, trendMult: r.trendMult, trendUp: r.trendUp, rsiNote: r.rsiNote, m };
+    }
+
+    function updateDca() {
+      const sel = document.getElementById("dcaAsset");
+      if (!sel) return;
+      const k = sel.value || "bitcoin";
+      const rec = computeDcaRecommendation(k);
+      const m = rec.m;
+
+      document.getElementById("dcaRecSym").textContent = m.sym;
+      const amtEl = document.getElementById("dcaRecAmount");
+      amtEl.textContent = rec.amount.toFixed(2) + " €";
+      amtEl.style.color = rec.amount <= 0 ? "var(--red)" : (rec.mult > 1.05 ? "var(--green)" : (rec.mult < 0.95 ? "var(--gold)" : "var(--text)"));
+
+      const units = m.price > 0 ? rec.amount / m.price : 0;
+      const subEl = document.getElementById("dcaRecSub");
+      if (rec.amount <= 0) {
+        subEl.textContent = `Achat suspendu cette semaine : ${rec.rsiNote}. Le budget de ${rec.budget.toFixed(2)} € reste en réserve pour une semaine plus favorable.`;
+      } else {
+        subEl.textContent = `Budget ${rec.budget.toFixed(2)} € ${fmtMult(rec.mult)} = ${rec.amount.toFixed(2)} €, soit ≈ ${units.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} ${m.sym} au cours actuel (${formatEur(m.price)}).`;
+      }
+
+      document.getElementById("dcaPills").innerHTML = `
+        <span class="ind-pill">${rec.rsiNote} → ${fmtMult(rec.rsiMult)}</span>
+        <span class="ind-pill" style="color:${rec.trendUp ? "var(--green)" : "var(--red)"};">Tendance EMA 9/21 ${rec.trendUp ? "haussière" : "baissière"} → ${fmtMult(rec.trendMult)}</span>
+        <span class="ind-pill">ATR : ${m.atrPct.toFixed(2)}%</span>
+        <span class="ind-pill" style="color:var(--blue);">Profil : ${DCA_PROFILES[dcaProfile].label}</span>
+      `;
+
+      const mv = document.getElementById("dcaMultVal");
+      mv.textContent = fmtMult(rec.mult);
+      mv.style.color = rec.mult <= 0 ? "var(--red)" : (rec.mult > 1.05 ? "var(--green)" : (rec.mult < 0.95 ? "var(--gold)" : "var(--text)"));
+      document.getElementById("dcaMultFill").style.width = Math.min(100, (rec.mult / 2.5) * 100) + "%";
+      document.getElementById("dcaMultFill").style.background = rec.mult <= 0 ? "var(--red)" : (rec.mult < 0.95 ? "var(--gold)" : "var(--green)");
+    }
+
+    function setDcaProfile(key) {
+      if (!DCA_PROFILES[key]) return;
+      dcaProfile = key;
+      document.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-profile") === key));
+      document.getElementById("dcaProfileDesc").textContent = DCA_PROFILES[key].desc;
+      document.getElementById("cmpOptProfile").textContent = DCA_PROFILES[key].label;
+      updateDca();
+      runDcaCompare();
+    }
+
+    function onDcaAssetChange() {
+      updateDca();
+      if (dcaHist.asset !== document.getElementById("dcaAsset").value) fetchDcaHistory(false);
+      else runDcaCompare();
+    }
+
+    function applyDcaToTicket() {
+      const k = document.getElementById("dcaAsset").value;
+      const rec = computeDcaRecommendation(k);
+      if (rec.amount <= 0) {
+        showToast(`DCA ${market[k].sym} : achat suspendu cette semaine (${rec.rsiNote}). Montant conseillé : 0 €.`);
+        return;
+      }
+      if (rec.amount < 10) {
+        showToast(`Montant DCA conseillé (${rec.amount.toFixed(2)} €) inférieur au minimum du ticket (10 €).`);
+        return;
+      }
+      document.getElementById("assetSelect").value = k;
+      onAssetChange();
+      document.getElementById("orderType").value = "market";
+      document.getElementById("orderPrice").value = market[k].price.toFixed(2);
+      document.getElementById("orderAmount").value = rec.amount.toFixed(2);
+      updateFeePreview();
+      const amtInput = document.getElementById("orderAmount");
+      amtInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      showToast(`Ticket d'ordre rempli : ACHAT marché ${market[k].sym} pour ${rec.amount.toFixed(2)} € (DCA ${fmtMult(rec.mult)}). Vérifiez puis cliquez sur « Passer Ordre d'ACHAT ».`);
+    }
+
+    async function fetchDcaHistory(manual) {
+      if (dcaHistLoading) return;
+      dcaHistLoading = true;
+      const k = document.getElementById("dcaAsset").value;
+      const statusEl = document.getElementById("dcaHistStatus");
+      statusEl.textContent = "Historique : chargement des 365 jours…";
+      let prices = [];
+      let source = "";
+
+      try {
+        const r = await fetch(`https://api.coingecko.com/api/v3/coins/${k}/market_chart?vs_currency=eur&days=365`);
+        if (r.ok) {
+          const d = await r.json();
+          if (Array.isArray(d.prices)) {
+            prices = d.prices.map(p => Number(p[1])).filter(v => v > 0);
+            if (prices.length >= 60) source = "CoinGecko";
+          }
+        }
+      } catch (e) {}
+
+      if (prices.length < 60) {
+        try {
+          const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${market[k].binance}&interval=1d&limit=365`);
+          if (r.ok) {
+            const d = await r.json();
+            if (Array.isArray(d)) {
+              const bp = d.map(c => parseFloat(c[4])).filter(v => v > 0);
+              if (bp.length >= 60) { prices = bp; source = "Binance"; }
+            }
+          }
+        } catch (e) {}
+      }
+
+      dcaHistLoading = false;
+      if (prices.length >= 60) {
+        dcaHist = { asset: k, prices, source, at: Date.now() };
+        statusEl.textContent = `Historique : ${source} • ${prices.length} cours journaliers • chargé à ${new Date().toLocaleTimeString("fr-FR")}`;
+        runDcaCompare();
+      } else {
+        statusEl.textContent = "Historique : sources CoinGecko/Binance injoignables pour le moment.";
+        document.getElementById("dcaVerdict").textContent = "⚠️ Comparatif 365 jours indisponible : l'historique des cours n'a pas pu être chargé. La recommandation DCA en direct, elle, fonctionne. Utilisez le bouton « Relancer le comparatif 365 j ».";
+        document.getElementById("dcaVerdict").style.color = "var(--gold)";
+      }
+    }
+
+    function simulateDca(prices, budget, profileKey) {
+      const start = 21;
+      let unitsC = 0, investedC = 0, buysC = 0;
+      let unitsO = 0, investedO = 0, reserve = 0, buysO = 0, skippedO = 0, weeks = 0;
+      const curveC = [], curveO = [];
+      for (let i = start; i < prices.length; i++) {
+        const p = prices[i];
+        if ((i - start) % 7 === 0) {
+          weeks++;
+          unitsC += budget / p; investedC += budget; buysC++;
+          reserve += budget;
+          const sub = prices.slice(0, i + 1);
+          const tmp = { rsi: calcRSI(sub, 14), ema9: calcEMA(sub.slice(-9), 9), ema21: calcEMA(sub.slice(-21), 21) };
+          const mult = computeDcaMultiplier(tmp, profileKey).mult;
+          const amt = Math.min(reserve, budget * mult);
+          if (amt >= 1) { unitsO += amt / p; investedO += amt; reserve -= amt; buysO++; }
+          else skippedO++;
+        }
+        curveC.push(unitsC * p);
+        curveO.push(unitsO * p + reserve);
+      }
+      const last = prices[prices.length - 1];
+      const envelope = budget * weeks;
+      return {
+        weeks, envelope,
+        classic:   { invested: investedC, value: unitsC * last, avg: unitsC > 0 ? investedC / unitsC : 0, buys: buysC },
+        optimized: { invested: investedO, value: unitsO * last + reserve, reserve, avg: unitsO > 0 ? investedO / unitsO : 0, buys: buysO, skipped: skippedO },
+        curveC, curveO
+      };
+    }
+
+    function fmtSignedEur(v) {
+      return (v >= 0 ? "+" : "−") + Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    }
+
+    function runDcaCompare() {
+      if (!dcaHist.prices || dcaHist.prices.length < 60) return;
+      if (dcaHist.asset !== document.getElementById("dcaAsset").value) return;
+      const budget = Math.max(0, parseFloat(document.getElementById("dcaBudget").value) || 0);
+      if (budget <= 0) return;
+      const res = simulateDca(dcaHist.prices, budget, dcaProfile);
+      const sym = market[dcaHist.asset].sym;
+
+      document.getElementById("cmpClassEnv").textContent = res.envelope.toFixed(2) + " €";
+      document.getElementById("cmpClassInv").textContent = res.classic.invested.toFixed(2) + " €";
+      document.getElementById("cmpClassVal").textContent = res.classic.value.toFixed(2) + " €";
+      const gC = res.classic.value - res.envelope;
+      const gCEl = document.getElementById("cmpClassGain");
+      gCEl.textContent = fmtSignedEur(gC) + (res.envelope > 0 ? ` (${(gC / res.envelope * 100).toFixed(1)}%)` : "");
+      gCEl.style.color = gC >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("cmpClassAvg").textContent = formatEur(res.classic.avg);
+      document.getElementById("cmpClassBuys").textContent = res.classic.buys + " / " + res.weeks + " semaines";
+
+      document.getElementById("cmpOptEnv").textContent = res.envelope.toFixed(2) + " €";
+      document.getElementById("cmpOptInv").textContent = res.optimized.invested.toFixed(2) + " €";
+      document.getElementById("cmpOptVal").textContent = res.optimized.value.toFixed(2) + " €";
+      const gO = res.optimized.value - res.envelope;
+      const gOEl = document.getElementById("cmpOptGain");
+      gOEl.textContent = fmtSignedEur(gO) + (res.envelope > 0 ? ` (${(gO / res.envelope * 100).toFixed(1)}%)` : "");
+      gOEl.style.color = gO >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("cmpOptAvg").textContent = formatEur(res.optimized.avg);
+      document.getElementById("cmpOptBuys").textContent = res.optimized.buys + " / " + res.optimized.skipped + " suspendue(s)";
+
+      const diff = res.optimized.value - res.classic.value;
+      const verdict = document.getElementById("dcaVerdict");
+      if (Math.abs(diff) < 0.01) {
+        verdict.textContent = `Sur 365 jours de ${sym}, les deux stratégies arrivent à égalité (${res.classic.value.toFixed(2)} €).`;
+        verdict.style.color = "var(--muted)";
+      } else if (diff > 0) {
+        verdict.textContent = `✅ Sur 365 jours de ${sym}, le DCA optimisé (${DCA_PROFILES[dcaProfile].label}) termine devant : ${res.optimized.value.toFixed(2)} € contre ${res.classic.value.toFixed(2)} €, soit ${fmtSignedEur(diff)} — avec un prix moyen d'achat de ${formatEur(res.optimized.avg)} contre ${formatEur(res.classic.avg)}.`;
+        verdict.style.color = "var(--green)";
+      } else {
+        verdict.textContent = `Sur 365 jours de ${sym}, le DCA classique termine devant : ${res.classic.value.toFixed(2)} € contre ${res.optimized.value.toFixed(2)} € pour l'optimisé (${fmtSignedEur(diff)}). La modulation n'a pas payé sur cette période — elle protège surtout en phase de surachat.`;
+        verdict.style.color = "var(--gold)";
+      }
+
+      drawDcaChart(res.curveC, res.curveO);
+    }
+
+    function drawDcaChart(curveC, curveO) {
+      const cv = document.getElementById("dcaChart");
+      if (!cv || curveC.length < 2) return;
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const all = curveC.concat(curveO);
+      const minV = Math.min(...all) * 0.98;
+      const maxV = Math.max(...all) * 1.02;
+      const span = Math.max(1, maxV - minV);
+      const n = curveC.length;
+      const plot = (series, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        series.forEach((v, idx) => {
+          const x = 18 + (idx / (n - 1)) * (cv.width - 36);
+          const y = cv.height - 18 - ((v - minV) / span) * (cv.height - 36);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      plot(curveC, "#38bdf8");
+      plot(curveO, "#10b981");
+    }
+
     loadState();
     syncCashInput();
     renderLiveTickers();
@@ -1171,6 +1605,8 @@
     renderOrders();
     renderSalesGains();
     runBacktest();
+    updateDca();
+    fetchDcaHistory(false);
     fetchCryptoLive(true);
     setInterval(() => fetchCryptoLive(false), REFRESH_MS);
   </script>
