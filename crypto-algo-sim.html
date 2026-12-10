@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crypto Algo Pro — Gains après Vente, Cash Libre, Cours Direct & Son</title>
+  <title>Crypto Algo Pro — Auto 10s, Gains Vente, Cash Libre, Cours Direct & Son</title>
   <style>
     :root {
       --bg: #07090e;
@@ -176,13 +176,13 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>⚡ CRYPTO ALGO PRO</span>
-        <span class="badge">Cash Libre • Gains Vente • EMA 9/21 • RSI 14 • Son</span>
+        <span class="badge">Auto 10s • Cash Libre • Gains Vente • EMA 9/21 • Son</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
         <button class="btn sm" onclick="playAlgoSound('buy')">Test Achat</button>
         <button class="btn sm" onclick="playAlgoSound('sell')">Test Vente</button>
-        <button class="btn" onclick="fetchCryptoLive(true)">🔄 Actualiser Cours</button>
+        <button class="btn" onclick="fetchCryptoLive(true, true)">🔄 Actualiser Cours</button>
         <button class="btn primary" onclick="runBacktest()">▶ Backtest Optimisé</button>
       </div>
     </div>
@@ -377,13 +377,17 @@
   </a>
 
   <script>
-    const STATE_KEY = "crypto_algo_pro_v7";
-    const REFRESH_MS = 30000;
+    const STATE_KEY = "crypto_algo_pro_v8";
+    const REFRESH_MS = 10000;
+    const MIN_PRICE_FETCH_MS = 20000;
+    const MIN_CHART_FETCH_MS = 180000;
 
     let soundEnabled = true;
     let audioCtx = null;
     let lastSoundSig = "";
+    let lastPriceFetchAt = 0;
     let lastChartFetchAt = 0;
+    let lastSourceLabel = "";
 
     function unlockAudio() {
       if (!audioCtx) {
@@ -680,47 +684,57 @@
       }
     }
 
-    async function fetchCryptoLive(forceHistory = false) {
+    async function fetchCryptoLive(forcePrice = false, forceHistory = false) {
       const statusEl = document.getElementById("liveStatus");
-      statusEl.textContent = "Actualisation des cours...";
-      let sourceUsed = "";
+      const nowMs = Date.now();
+      let sourceUsed = lastSourceLabel;
 
-      try {
-        const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true");
-        if (res.ok) {
-          const d = await res.json();
-          ["bitcoin", "ethereum", "solana"].forEach(k => {
-            if (d[k] && typeof d[k].eur === "number") {
-              applyPriceUpdate(k, d[k].eur, d[k].eur_24h_change);
-              sourceUsed = "CoinGecko EUR";
-            }
-          });
-        }
-      } catch (_) {}
+      if (forcePrice || nowMs - lastPriceFetchAt >= MIN_PRICE_FETCH_MS) {
+        statusEl.textContent = "Actualisation des cours...";
+        let fetchedNow = "";
 
-      if (!sourceUsed) {
         try {
-          const bRes = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=["BTCEUR","ETHEUR","SOLEUR"]');
-          if (bRes.ok) {
-            const arr = await bRes.json();
-            if (Array.isArray(arr)) {
-              arr.forEach(item => {
-                const k = item.symbol === "BTCEUR" ? "bitcoin" : (item.symbol === "ETHEUR" ? "ethereum" : "solana");
-                const lp = parseFloat(item.lastPrice);
-                const chg = parseFloat(item.priceChangePercent);
-                if (!Number.isNaN(lp) && lp > 0) {
-                  applyPriceUpdate(k, lp, chg);
-                  sourceUsed = "Binance EUR";
-                }
-              });
-            }
+          const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true");
+          if (res.ok) {
+            const d = await res.json();
+            ["bitcoin", "ethereum", "solana"].forEach(k => {
+              if (d[k] && typeof d[k].eur === "number") {
+                applyPriceUpdate(k, d[k].eur, d[k].eur_24h_change);
+                fetchedNow = "CoinGecko EUR";
+              }
+            });
           }
         } catch (_) {}
+
+        if (!fetchedNow) {
+          try {
+            const bRes = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=["BTCEUR","ETHEUR","SOLEUR"]');
+            if (bRes.ok) {
+              const arr = await bRes.json();
+              if (Array.isArray(arr)) {
+                arr.forEach(item => {
+                  const k = item.symbol === "BTCEUR" ? "bitcoin" : (item.symbol === "ETHEUR" ? "ethereum" : "solana");
+                  const lp = parseFloat(item.lastPrice);
+                  const chg = parseFloat(item.priceChangePercent);
+                  if (!Number.isNaN(lp) && lp > 0) {
+                    applyPriceUpdate(k, lp, chg);
+                    fetchedNow = "Binance EUR";
+                  }
+                });
+              }
+            }
+          } catch (_) {}
+        }
+
+        lastPriceFetchAt = nowMs;
+        if (fetchedNow) {
+          sourceUsed = fetchedNow;
+          lastSourceLabel = fetchedNow;
+        }
       }
 
       const sel = document.getElementById("assetSelect").value;
-      const nowMs = Date.now();
-      if (forceHistory || nowMs - lastChartFetchAt > 180000) {
+      if (forceHistory || nowMs - lastChartFetchAt >= MIN_CHART_FETCH_MS) {
         try {
           const hRes = await fetch(`https://api.coingecko.com/api/v3/coins/${sel}/market_chart?vs_currency=eur&days=2`);
           if (hRes.ok) {
@@ -744,8 +758,8 @@
 
       const nowStr = new Date().toLocaleTimeString("fr-FR");
       statusEl.textContent = sourceUsed
-        ? `${sourceUsed} en direct (${nowStr}) • Cycle 30s`
-        : `Dernier cours affiché (${nowStr}) • Repli actif • Cycle 30s`;
+        ? `${sourceUsed} (${nowStr}) • Cycle 10s`
+        : `Cours en cache (${nowStr}) • Cycle 10s`;
     }
 
     function checkPendingLimits() {
@@ -808,7 +822,7 @@
       renderLiveTickers();
       renderPortfolio();
       updateAdvice();
-      fetchCryptoLive(false);
+      fetchCryptoLive(false, false);
     }
 
     function updateFeePreview() {
@@ -1171,8 +1185,8 @@
     renderOrders();
     renderSalesGains();
     runBacktest();
-    fetchCryptoLive(true);
-    setInterval(() => fetchCryptoLive(false), REFRESH_MS);
+    fetchCryptoLive(true, true);
+    setInterval(() => fetchCryptoLive(false, false), REFRESH_MS);
   </script>
 </body>
 </html>
