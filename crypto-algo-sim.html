@@ -201,6 +201,11 @@
     .cmp-row span:first-child { color: var(--muted); }
     .cmp-row span:last-child { font-weight: 700; text-align: right; }
 
+    /* ===== Simulation Stratégie Cycle +100 € ===== */
+    .sim-progress { width: 100%; max-width: 460px; height: 10px; background: #0a0e17; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .dca-rec > div { min-width: 0; }
+    .sim-progress-fill { height: 100%; background: var(--blue); width: 0%; transition: width .4s ease; }
+
     .toast {
       position: fixed;
       left: 50%;
@@ -222,7 +227,7 @@
       box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    @media (prefers-reduced-motion: reduce) { .mult-fill, .toast { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .mult-fill, .toast, .sim-progress-fill { transition: none; } }
 
     .floating-home {
       position: fixed;
@@ -377,6 +382,105 @@
           <span><span style="color:var(--blue);font-weight:800;">—</span> DCA classique</span>
           <span id="dcaHistStatus">Historique : en attente de chargement…</span>
         </div>
+      </div>
+    </div>
+
+    <div class="card" id="cycleCard">
+      <div class="card-title">
+        <span>🔁 Simulation Stratégie « Cycle +100 € » — Achat quotidien, vente au palier, rachat −3 %</span>
+        <span style="font-size:12px;color:var(--muted);" id="simHistStatus">Historique : en attente…</span>
+      </div>
+
+      <div class="dca-rec" style="margin-top:0;">
+        <div>
+          <div class="dca-rec-label">📍 TA POSITION EN DIRECT FACE AU PALIER</div>
+          <div class="dca-rec-sub" id="simLiveText" style="font-size:14px;max-width:700px;">Analyse de ta position en cours…</div>
+          <div class="sim-progress"><div class="sim-progress-fill" id="simLiveFill"></div></div>
+        </div>
+        <div class="dca-mult-box">
+          <div class="dca-mult-val" id="simLivePct" style="color:var(--blue);">—</div>
+          <div class="dca-mult-label">du palier de gain atteint</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <label class="field">
+          Actif simulé
+          <select id="simAsset" onchange="onSimAssetChange()">
+            <option value="bitcoin">Bitcoin (BTC)</option>
+            <option value="ethereum">Ethereum (ETH)</option>
+            <option value="solana">Solana (SOL)</option>
+          </select>
+        </label>
+        <label class="field">
+          Capital de départ (€)
+          <input type="number" id="simCapital" value="1000" min="50" step="50" oninput="runCycleSim()" />
+        </label>
+        <label class="field">
+          Achat quotidien (€/jour)
+          <input type="number" id="simDailyBuy" value="20" min="1" step="1" oninput="runCycleSim();updateCycleLive();" />
+        </label>
+      </div>
+      <div class="grid-3" style="margin-top:12px;">
+        <label class="field">
+          Palier de gain pour vendre (€)
+          <input type="number" id="simTargetGain" value="100" min="5" step="5" oninput="runCycleSim();updateCycleLive();" />
+        </label>
+        <label class="field">
+          Ordre limite de rachat (% sous le prix de vente)
+          <input type="number" id="simLimitDrop" value="3" min="0.5" max="20" step="0.5" oninput="runCycleSim()" />
+        </label>
+        <label class="field">
+          Délai avant rachat au marché (heures)
+          <input type="number" id="simWaitHours" value="48" min="1" step="1" oninput="runCycleSim()" />
+        </label>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;">
+        <label class="field" style="min-width:200px;">
+          Période simulée
+          <select id="simDays" onchange="fetchSimHistory(true)">
+            <option value="90">90 jours</option>
+            <option value="180">180 jours</option>
+            <option value="365" selected>365 jours</option>
+          </select>
+        </label>
+        <button class="btn primary" onclick="runCycleSim()">▶ Relancer la simulation</button>
+        <button class="btn" onclick="fetchSimHistory(true)">🔄 Recharger l'historique</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:10px;">La simulation se lance automatiquement à l'ouverture de la page sur les 365 derniers jours de cours réels, et se recalcule à chaque rafraîchissement des cours en direct (30 s). Règles appliquées sur les clôtures journalières : achat du montant quotidien chaque jour ; dès que le gain net (frais déduits, au taux du champ « Frais par ordre ») atteint le palier de gain réglable ci-dessus (100 € par défaut, augmente-le quand tu veux : la simulation repart aussitôt avec la nouvelle valeur), vente de toute la position ; le lendemain, ordre limite de rachat placé sous le prix de vente pour réinvestir le produit de la vente ; si l'ordre n'est pas touché dans le délai, rachat au marché. Puis le cycle recommence.</div>
+
+      <div class="grid-4" style="margin-top:14px;">
+        <div class="kpi"><div class="kpi-label">Cycles terminés</div><div class="kpi-val" id="simKpiCycles">—</div></div>
+        <div class="kpi"><div class="kpi-label">Gains réalisés (cumul)</div><div class="kpi-val" id="simKpiGains">—</div></div>
+        <div class="kpi"><div class="kpi-label">Capital final (cash + position)</div><div class="kpi-val" id="simKpiFinal">—</div></div>
+        <div class="kpi"><div class="kpi-label">Durée moyenne d'un cycle</div><div class="kpi-val" id="simKpiDur">—</div></div>
+      </div>
+
+      <div id="simVerdict" style="font-size:13.5px;font-weight:700;margin:4px 0 12px;">Simulation en cours de chargement…</div>
+
+      <canvas id="simChart" width="1080" height="240" style="width:100%;height:240px;background:#0a0e17;border-radius:10px;border:1px solid var(--border);"></canvas>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px;">
+        <span><span style="color:var(--green);font-weight:800;">—</span> Valeur du portefeuille simulé (cash + position)</span>
+        <span><span style="color:var(--muted);font-weight:800;">—</span> Capital de départ</span>
+      </div>
+
+      <div style="overflow-x:auto;margin-top:6px;">
+        <table class="orders">
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>Début</th>
+              <th>Vente</th>
+              <th>Durée</th>
+              <th>Investi</th>
+              <th>Gain net</th>
+              <th>Rachat suivant</th>
+            </tr>
+          </thead>
+          <tbody id="simCyclesBody">
+            <tr><td colspan="7" style="color:var(--muted);text-align:center;">Simulation en cours de chargement…</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
@@ -907,6 +1011,8 @@
       renderPortfolio();
       updateAdvice();
       updateDca();
+      updateCycleLive();
+      runCycleSim();
 
       const nowStr = new Date().toLocaleTimeString("fr-FR");
       statusEl.textContent = sourceUsed
@@ -1598,6 +1704,276 @@
       plot(curveO, "#10b981");
     }
 
+    /* ================= SIMULATION STRATÉGIE CYCLE +100 € ================= */
+    let simHist = { asset: "", days: 0, points: [], source: "" };
+    let simHistLoading = false;
+
+    function fmtDateFr(t) {
+      return new Date(t).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    async function fetchSimHistory(manual) {
+      if (simHistLoading) return;
+      simHistLoading = true;
+      const k = document.getElementById("simAsset").value;
+      const days = parseInt(document.getElementById("simDays").value, 10) || 365;
+      const statusEl = document.getElementById("simHistStatus");
+      statusEl.textContent = "Historique : chargement…";
+      let points = [];
+      let source = "";
+
+      try {
+        const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${market[k].binance}&interval=1d&limit=${days}`);
+        if (r.ok) {
+          const d = await r.json();
+          if (Array.isArray(d)) {
+            points = d.map(c => ({ t: Number(c[0]), p: parseFloat(c[4]) })).filter(x => x.p > 0);
+            if (points.length >= 30) source = "Binance (clôtures journalières)";
+            else points = [];
+          }
+        }
+      } catch (e) {}
+
+      if (points.length < 30) {
+        try {
+          const r = await fetch(`https://api.coingecko.com/api/v3/coins/${k}/market_chart?vs_currency=eur&days=${days}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (Array.isArray(d.prices)) {
+              const byDay = {};
+              d.prices.forEach(pr => {
+                const day = new Date(pr[0]).toISOString().slice(0, 10);
+                byDay[day] = { t: pr[0], p: Number(pr[1]) };
+              });
+              const bp = Object.values(byDay).filter(x => x.p > 0).sort((a, b) => a.t - b.t);
+              if (bp.length >= 30) { points = bp; source = "CoinGecko (clôtures journalières)"; }
+            }
+          }
+        } catch (e) {}
+      }
+
+      simHistLoading = false;
+      if (points.length >= 30) {
+        simHist = { asset: k, days, points, source };
+        statusEl.textContent = `Historique : ${source} • ${points.length} jours • chargé à ${new Date().toLocaleTimeString("fr-FR")}`;
+        runCycleSim();
+      } else {
+        statusEl.textContent = "Historique : sources injoignables pour le moment.";
+        const v = document.getElementById("simVerdict");
+        v.textContent = "⚠️ Simulation indisponible : l'historique journalier n'a pas pu être chargé (Binance/CoinGecko). Réessaie avec le bouton « Recharger l'historique ».";
+        v.style.color = "var(--gold)";
+      }
+    }
+
+    function onSimAssetChange() {
+      updateCycleLive();
+      fetchSimHistory(false);
+    }
+
+    function simulateCycleStrategy(points, opts) {
+      const feeRate = opts.feeRate;
+      let cash = opts.capital, units = 0, costBasis = 0;
+      let phase = "accum";
+      let cycleStartIdx = -1, cycleStartT = 0;
+      let limitPrice = 0, rebuyFromIdx = 0, deadlineIdx = 0, pendingAmt = 0;
+      let totalFees = 0, totalInvested = 0, dailyBuys = 0;
+      const cycles = [];
+      const equity = [];
+
+      function doBuy(amount, price, idx) {
+        const amt = Math.min(amount, cash);
+        if (amt <= 0 || price <= 0) return;
+        const fee = amt * feeRate;
+        totalFees += fee;
+        totalInvested += amt;
+        units += (amt - fee) / price;
+        costBasis += amt;
+        cash -= amt;
+        if (cycleStartIdx < 0) { cycleStartIdx = idx; cycleStartT = points[idx].t; }
+      }
+
+      function doSellAll(price, idx) {
+        const gross = units * price;
+        const fee = gross * feeRate;
+        totalFees += fee;
+        const net = gross - fee;
+        cycles.push({
+          n: cycles.length + 1,
+          startT: cycleStartT,
+          sellT: points[idx].t,
+          days: idx - cycleStartIdx,
+          invested: costBasis,
+          gain: net - costBasis,
+          sellPrice: price,
+          rebuy: null
+        });
+        cash += net;
+        pendingAmt = net;
+        units = 0; costBasis = 0; cycleStartIdx = -1;
+        limitPrice = price * (1 - opts.limitDrop / 100);
+        rebuyFromIdx = idx + 1;
+        deadlineIdx = rebuyFromIdx + Math.max(1, Math.ceil(opts.waitHours / 24));
+        phase = "wait";
+      }
+
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i].p;
+        if (phase === "wait") {
+          if (i >= rebuyFromIdx) {
+            if (p <= limitPrice) {
+              doBuy(pendingAmt, limitPrice, i);
+              cycles[cycles.length - 1].rebuy = { price: limitPrice, label: `Limite −${opts.limitDrop} %`, t: points[i].t };
+              phase = "accum";
+            } else if (i >= deadlineIdx) {
+              doBuy(pendingAmt, p, i);
+              cycles[cycles.length - 1].rebuy = { price: p, label: `Marché (délai ${opts.waitHours} h écoulé)`, t: points[i].t };
+              phase = "accum";
+            }
+          }
+        } else {
+          if (cash >= opts.dailyBuy) { doBuy(opts.dailyBuy, p, i); dailyBuys++; }
+          if (units > 0) {
+            const latentNet = units * p * (1 - feeRate) - costBasis;
+            if (latentNet >= opts.targetGain) doSellAll(p, i);
+          }
+        }
+        equity.push(cash + units * p);
+      }
+
+      const lastP = points[points.length - 1].p;
+      return {
+        cycles, equity,
+        finalValue: cash + units * lastP,
+        cash, units, costBasis,
+        totalFees, totalInvested, dailyBuys,
+        phase,
+        openLatent: units > 0 ? units * lastP * (1 - feeRate) - costBasis : 0,
+        openDays: cycleStartIdx >= 0 ? points.length - 1 - cycleStartIdx : 0,
+        limitPrice
+      };
+    }
+
+    function runCycleSim() {
+      if (!simHist.points || simHist.points.length < 30) return;
+      const k = document.getElementById("simAsset").value;
+      const days = parseInt(document.getElementById("simDays").value, 10) || 365;
+      if (simHist.asset !== k || simHist.days !== days) { fetchSimHistory(false); return; }
+
+      const feeInput = parseFloat(document.getElementById("feePct").value);
+      const opts = {
+        capital: Math.max(10, parseFloat(document.getElementById("simCapital").value) || 1000),
+        dailyBuy: Math.max(1, parseFloat(document.getElementById("simDailyBuy").value) || 20),
+        targetGain: Math.max(1, parseFloat(document.getElementById("simTargetGain").value) || 100),
+        limitDrop: Math.min(20, Math.max(0.1, parseFloat(document.getElementById("simLimitDrop").value) || 3)),
+        waitHours: Math.max(1, parseFloat(document.getElementById("simWaitHours").value) || 48),
+        feeRate: (Number.isNaN(feeInput) ? 0.1 : Math.max(0, feeInput)) / 100
+      };
+
+      const res = simulateCycleStrategy(simHist.points, opts);
+      const sym = market[k].sym;
+      const gainsSum = res.cycles.reduce((a, c) => a + c.gain, 0);
+      const roi = ((res.finalValue - opts.capital) / opts.capital) * 100;
+
+      document.getElementById("simKpiCycles").textContent = String(res.cycles.length);
+      const gEl = document.getElementById("simKpiGains");
+      gEl.textContent = fmtSignedEur(gainsSum);
+      gEl.style.color = gainsSum > 0 ? "var(--green)" : (gainsSum < 0 ? "var(--red)" : "var(--text)");
+      const fEl = document.getElementById("simKpiFinal");
+      fEl.textContent = res.finalValue.toFixed(2) + " € (" + (roi >= 0 ? "+" : "") + roi.toFixed(1) + "%)";
+      fEl.style.color = roi >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("simKpiDur").textContent = res.cycles.length
+        ? Math.round(res.cycles.reduce((a, c) => a + c.days, 0) / res.cycles.length) + " jours"
+        : "—";
+
+      const verdict = document.getElementById("simVerdict");
+      let txt = `Sur ${simHist.points.length} jours de ${sym} : ${res.cycles.length} cycle(s) terminé(s), ${fmtSignedEur(gainsSum)} de gains réalisés, ${res.totalInvested.toFixed(2)} € d'achats au total (${res.dailyBuys} achats quotidiens), ${res.totalFees.toFixed(2)} € de frais. `;
+      if (res.phase === "wait") {
+        txt += `Dernier cycle vendu : la simulation attend le rachat — ordre limite en cours à ${formatEur(res.limitPrice)}, sinon rachat au marché après ${opts.waitHours} h.`;
+      } else if (res.units > 0) {
+        txt += `Cycle en cours depuis ${res.openDays} jour(s) : gain latent net ${fmtSignedEur(res.openLatent)} sur un palier de ${opts.targetGain.toFixed(0)} €.`;
+      } else {
+        txt += `Aucune position ouverte en fin de période (cash restant : ${res.cash.toFixed(2)} € — capital épuisé ou cycle en attente).`;
+      }
+      verdict.textContent = txt;
+      verdict.style.color = "var(--text)";
+
+      const body = document.getElementById("simCyclesBody");
+      if (!res.cycles.length) {
+        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucun cycle terminé sur la période : le palier de +${opts.targetGain.toFixed(0)} € n'a jamais été atteint.</td></tr>`;
+      } else {
+        body.innerHTML = res.cycles.slice().reverse().map(c => `
+          <tr>
+            <td><strong>#${c.n}</strong></td>
+            <td>${fmtDateFr(c.startT)}</td>
+            <td>${fmtDateFr(c.sellT)}</td>
+            <td>${c.days} j</td>
+            <td>${c.invested.toFixed(2)} €</td>
+            <td class="${c.gain >= 0 ? "buy-txt" : "sell-txt"}">${fmtSignedEur(c.gain)}</td>
+            <td>${c.rebuy ? `${formatEur(c.rebuy.price)}<br><span style="color:var(--muted);font-size:11.5px;">${c.rebuy.label} • ${fmtDateFr(c.rebuy.t)}</span>` : '<span style="color:var(--muted);">En attente</span>'}</td>
+          </tr>
+        `).join("");
+      }
+
+      drawSimChart(res.equity, opts.capital);
+    }
+
+    function drawSimChart(equity, capital) {
+      const cv = document.getElementById("simChart");
+      if (!cv || equity.length < 2) return;
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const minV = Math.min(...equity, capital) * 0.98;
+      const maxV = Math.max(...equity, capital) * 1.02;
+      const span = Math.max(1, maxV - minV);
+      const X = idx => 18 + (idx / (equity.length - 1)) * (cv.width - 36);
+      const Y = v => cv.height - 18 - ((v - minV) / span) * (cv.height - 36);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(18, Y(capital));
+      ctx.lineTo(cv.width - 18, Y(capital));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      equity.forEach((v, idx) => {
+        if (idx === 0) ctx.moveTo(X(idx), Y(v)); else ctx.lineTo(X(idx), Y(v));
+      });
+      ctx.stroke();
+    }
+
+    function updateCycleLive() {
+      const txt = document.getElementById("simLiveText");
+      if (!txt) return;
+      const k = document.getElementById("simAsset").value;
+      const m = market[k];
+      const target = Math.max(1, parseFloat(document.getElementById("simTargetGain").value) || 100);
+      const daily = Math.max(0, parseFloat(document.getElementById("simDailyBuy").value) || 20);
+      const u = state.units[k] || 0;
+      const avg = state.avgCost[k] || 0;
+      const fill = document.getElementById("simLiveFill");
+      const pctEl = document.getElementById("simLivePct");
+      if (u > 0 && avg > 0) {
+        const latent = u * (m.price - avg);
+        const pct = Math.max(0, Math.min(100, (latent / target) * 100));
+        const targetPrice = avg + target / u;
+        fill.style.width = pct + "%";
+        fill.style.background = latent >= target ? "var(--green)" : "var(--blue)";
+        pctEl.textContent = pct.toFixed(0) + " %";
+        pctEl.style.color = latent >= target ? "var(--green)" : "var(--blue)";
+        txt.innerHTML = latent >= target
+          ? `✅ Palier atteint sur ${m.sym} : gain latent <strong>${latent.toFixed(2)} €</strong> ≥ ${target.toFixed(0)} € — la stratégie vendrait toute la position (${(u * m.price).toFixed(2)} €) maintenant.`
+          : `Position ${m.sym} ouverte : gain latent <strong>${latent.toFixed(2)} €</strong> sur un palier de ${target.toFixed(0)} €. Prix de déclenchement de la vente : <strong>${formatEur(targetPrice)}</strong> (cours actuel ${formatEur(m.price)}). La stratégie continue ses achats de ${daily.toFixed(0)} €/jour.`;
+      } else {
+        fill.style.width = "0%";
+        pctEl.textContent = "0 %";
+        pctEl.style.color = "var(--blue)";
+        txt.innerHTML = `Aucune position ${m.sym} ouverte dans ton portefeuille simulé : la stratégie démarrerait un cycle par un achat de <strong>${daily.toFixed(0)} €</strong> aujourd'hui, puis ${daily.toFixed(0)} € chaque jour jusqu'à +${target.toFixed(0)} € de gain.`;
+      }
+    }
+
     loadState();
     syncCashInput();
     renderLiveTickers();
@@ -1607,6 +1983,8 @@
     runBacktest();
     updateDca();
     fetchDcaHistory(false);
+    fetchSimHistory(false);
+    updateCycleLive();
     fetchCryptoLive(true);
     setInterval(() => fetchCryptoLive(false), REFRESH_MS);
   </script>
