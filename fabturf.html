@@ -9,14 +9,68 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Turf">
     
-    <link rel="apple-touch-icon" href="https://ui-avatars.com/api/?name=Turf&background=00965e&color=fff&size=512&font-size=0.4&v=2">
-    <link rel="icon" type="image/png" href="https://ui-avatars.com/api/?name=Turf&background=00965e&color=fff&size=512&font-size=0.4&v=2">
+    <link rel="apple-touch-icon" href="https://ui-avatars.com/api/?name=Turf&background=00a651&color=fff&size=512&font-size=0.4&v=2">
+    <link rel="icon" type="image/png" href="https://ui-avatars.com/api/?name=Turf&background=00a651&color=fff&size=512&font-size=0.4&v=2">
 
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        zinc: {
+                            50: '#f3f6f0', 100: '#e4ebdd', 200: '#c9d6bd', 300: '#b3c6a4',
+                            400: '#93ab80', 500: '#71855e', 600: '#576e49', 700: '#2e4a33',
+                            800: '#1c3524', 900: '#112619', 950: '#08170f'
+                        },
+                        emerald: {
+                            50: '#ecfdf3', 100: '#d1fadf', 200: '#a6f4c5', 300: '#6ce9a6',
+                            400: '#2fd67c', 500: '#00a651', 600: '#008542', 700: '#007238',
+                            800: '#065f35', 900: '#054f2d', 950: '#022c1a'
+                        },
+                        amber: {
+                            50: '#fbf7e8', 100: '#f6ecc4', 200: '#eed98f', 300: '#e5c65c',
+                            400: '#d9b23c', 500: '#c9a227', 600: '#a9821f', 700: '#86661b',
+                            800: '#6f531c', 900: '#5f471c', 950: '#37260a'
+                        },
+                        teal: { 200: '#b7f0d8', 300: '#8fe3c0', 400: '#4cc38a', 500: '#1fae74' },
+                        yellow: { 300: '#eed688' }
+                    },
+                    fontFamily: {
+                        sans: ['Jost', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        display: ['"Cormorant Garamond"', 'Georgia', 'serif']
+                    }
+                }
+            }
+        };
+    </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+        :root { color-scheme: dark; }
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        html { scrollbar-color: #2e4a33 #08170f; }
+        body {
+            font-family: 'Jost', ui-sans-serif, system-ui, sans-serif;
+            background-image:
+                radial-gradient(900px 480px at 50% -120px, rgba(201,162,39,.14), rgba(201,162,39,0) 60%),
+                radial-gradient(720px 520px at 105% 0, rgba(0,166,81,.10), rgba(0,166,81,0) 55%),
+                radial-gradient(720px 520px at -5% 30%, rgba(0,166,81,.06), rgba(0,166,81,0) 55%);
+            background-attachment: fixed;
+        }
+        h1, h2, h3 { font-family: 'Cormorant Garamond', Georgia, serif; letter-spacing: .04em; }
+        h1 { font-size: 1.35rem !important; }
+        header { box-shadow: inset 0 -1px 0 rgba(201,162,39,.45), 0 12px 32px rgba(0,0,0,.45) !important; }
+        table thead th { text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+        input[type="date"], select, input[type="number"] { color-scheme: dark; }
+        ::selection { background: #c9a227; color: #08170f; }
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: #08170f; }
+        ::-webkit-scrollbar-thumb { background: #2e4a33; border-radius: 8px; border: 2px solid #08170f; }
+        ::-webkit-scrollbar-thumb:hover { background: #c9a227; }
     </style>
 </head>
 <body class="bg-zinc-950 text-slate-100 min-h-screen flex flex-col font-sans select-none pb-40">
@@ -77,10 +131,10 @@
 
             <div class="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-lg border border-zinc-800">
                 <button id="btnZoneFrance" onclick="setRegionMode('FR')" class="bg-emerald-500 text-zinc-950 px-2.5 py-1 rounded-md font-black transition shadow cursor-pointer" title="Uniquement les courses françaises">
-                    🇫🇷 France
+                    France
                 </button>
                 <button id="btnZoneWorld" onclick="setRegionMode('WORLD')" class="bg-zinc-800 text-zinc-400 hover:text-white px-2.5 py-1 rounded-md font-bold transition cursor-pointer" title="Toutes les courses (Monde)">
-                    🌍 Monde
+                    Monde
                 </button>
             </div>
         </div>
@@ -193,7 +247,16 @@
                     <span class="text-[9px] text-yellow-300 uppercase font-bold">Plafond Gains Pép.</span>
                     <input type="number" id="inputStopWinPepite" min="0" max="5000" step="5" value="0" onchange="applyStrategySettings()" class="bg-transparent text-yellow-300 font-black text-sm focus:outline-none mt-0.5">
                 </label>
+                <div class="bg-zinc-950 p-2 rounded-xl border border-teal-500/40 flex flex-col" title="Filtre Value : on ne joue le favori (Base) que si sa cote PMU dépasse sa cote juste (Score Pépite normalisé). Si le favori n'est pas en value, la course entière est passée. La pépite n'est jouée que si elle est elle-même en value.">
+                    <span class="text-[9px] text-teal-300 uppercase font-bold"><i class="fa-solid fa-gem mr-1"></i>Filtre Value</span>
+                    <button type="button" id="btnValueFilter" onclick="toggleValueFilter()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm rounded-lg py-1 mt-0.5 shadow transition cursor-pointer">ACTIF</button>
+                </div>
+                <label class="bg-zinc-950 p-2 rounded-xl border border-teal-500/30 flex flex-col" title="Marge de sécurité du filtre value : la cote PMU doit dépasser la cote juste d'au moins ce pourcentage (10 % par défaut)">
+                    <span class="text-[9px] text-teal-300 uppercase font-bold">Marge Value (%)</span>
+                    <input type="number" id="inputValueMargin" min="0" max="100" step="1" value="10" onchange="applyStrategySettings()" class="bg-transparent text-teal-300 font-black text-sm focus:outline-none mt-0.5">
+                </label>
             </div>
+            <p class="text-[10px] text-zinc-400 leading-snug"><strong class="text-teal-300">Filtre Value</strong> : la cote juste de chaque cheval est calculée depuis son Score Pépite (scores de la course normalisés en probabilités). On ne joue le <strong class="text-emerald-300">favori (Base)</strong> que si sa cote PMU dépasse sa cote juste + la marge — sinon la course est <strong class="text-red-300">passée</strong>. La pépite, pari secondaire, n'est jouée que si elle est elle-même en value.</p>
         </div>
 
         <div class="bg-zinc-900 border border-amber-500/30 rounded-2xl p-4 shadow-xl mb-2 space-y-3">
@@ -205,7 +268,7 @@
                 </div>
                 <div class="flex items-center space-x-1.5">
                     <button id="btnToggleAuditLog" onclick="toggleAuditLog()" class="text-[9px] font-bold px-2 py-1 rounded border border-amber-500/40 bg-zinc-800 hover:bg-zinc-700 text-amber-300 cursor-pointer">
-                        📋 Journal (0)
+                        Journal (0)
                     </button>
                     <span id="dailyStatusBadge" class="text-[9px] font-bold px-2 py-1 rounded border border-zinc-700 bg-zinc-800 text-zinc-300">En cours</span>
                 </div>
@@ -335,7 +398,7 @@
                 </h2>
                 <div class="flex items-center space-x-1.5 flex-wrap">
                     <a href="https://www.equidia.fr/direct?utm_source=intern&utm_medium=header_menu&utm_campaign=Home" target="_blank" class="bg-red-600 hover:bg-red-500 text-white text-[11px] px-2.5 py-1.5 rounded-lg font-bold shadow transition flex items-center cursor-pointer">
-                        <i class="fa-solid fa-video mr-1.5"></i> Direct 🎥
+                        <i class="fa-solid fa-video mr-1.5"></i> Direct
                     </a>
                     <button onclick="goToPrevRace()" class="bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 text-xs px-2.5 py-1.5 rounded-lg border border-indigo-500/40 font-semibold transition flex items-center shadow cursor-pointer" title="Course précédente">
                         <i class="fa-solid fa-backward-step"></i>
@@ -360,6 +423,8 @@
                     <div id="top2Stats" class="text-[11px] text-zinc-400">--</div>
                 </div>
             </div>
+            <div id="valueVerdictBanner" style="display: none;" class="text-[11px] px-3 py-2 rounded-xl font-semibold items-center"></div>
+            <div id="adviceBanner" style="display: none;" class="mt-3 rounded-2xl px-4 py-3 border shadow"></div>
         </div>
 
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden text-xs shadow-xl">
@@ -372,10 +437,11 @@
                             <th class="p-3">Musique</th>
                             <th class="p-3">Cote</th>
                             <th class="p-3">Score Pépite</th>
+                            <th class="p-3">Cote juste / Value</th>
                         </tr>
                     </thead>
                     <tbody id="runnersTableBody" class="divide-y divide-zinc-800/50">
-                        <tr><td colspan="4" class="p-6 text-center text-zinc-500">Sélectionnez une course.</td></tr>
+                        <tr><td colspan="5" class="p-6 text-center text-zinc-500">Sélectionnez une course.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -459,6 +525,8 @@
         let MAX_DAILY_VOLUME = 0;
         let DAILY_STOP_WIN = 50.0;
         let DAILY_STOP_WIN_PEPITE = 0;
+        let VALUE_FILTER_ENABLED = true;
+        let VALUE_MARGIN = 10;
 
         const BASE_STAKE = 2.0;
 
@@ -556,6 +624,8 @@
             MAX_DAILY_VOLUME = 0;
             DAILY_STOP_WIN = 50.0;
             DAILY_STOP_WIN_PEPITE = 0;
+            VALUE_FILTER_ENABLED = true;
+            VALUE_MARGIN = 10;
 
             try {
                 let scopedKey = `fabturf_${STATS_VERSION}_settings_${getScopeKey()}`;
@@ -578,6 +648,8 @@
                 if (saved.maxDailyVolume >= 0 && saved.maxDailyVolume <= 100000) MAX_DAILY_VOLUME = Number(saved.maxDailyVolume);
                 if (saved.stopWin >= 0 && saved.stopWin <= 5000) DAILY_STOP_WIN = Number(saved.stopWin);
                 if (saved.stopWinPepite >= 0 && saved.stopWinPepite <= 5000) DAILY_STOP_WIN_PEPITE = Number(saved.stopWinPepite);
+                if (typeof saved.valueFilterEnabled === 'boolean') VALUE_FILTER_ENABLED = saved.valueFilterEnabled;
+                if (saved.valueMargin >= 0 && saved.valueMargin <= 100) VALUE_MARGIN = Number(saved.valueMargin);
             } catch(e) {}
 
             document.getElementById('inputBaseStake').value = STAKE_BASE;
@@ -586,6 +658,9 @@
             document.getElementById('inputMaxDailyVolume').value = MAX_DAILY_VOLUME;
             document.getElementById('inputStopWin').value = DAILY_STOP_WIN;
             document.getElementById('inputStopWinPepite').value = DAILY_STOP_WIN_PEPITE;
+            let vmInput = document.getElementById('inputValueMargin');
+            if (vmInput) vmInput.value = VALUE_MARGIN;
+            updateValueFilterToggleUI();
             updateStrategyLabelsUI();
         }
 
@@ -605,7 +680,8 @@
             document.getElementById('top2TitleLabel').textContent = `Pépite / Coup de Cœur (${STAKE_PEPITE}€)`;
             document.getElementById('investBaseTitle').textContent = `Investissement Base (${STAKE_BASE}€ • ${volTxt})`;
             document.getElementById('investPepiteTitle').textContent = `Investissement Pépite (${STAKE_PEPITE}€ • ${volTxt})`;
-            document.getElementById('bilanSubtitle').textContent = `${baseSwTxt} • ${pepSwTxt} (${mLbl}) • ${capTxt} • ${volTxt}`;
+            let valueTxt = VALUE_FILTER_ENABLED ? `Filtre Value ≥ +${VALUE_MARGIN}%` : 'Filtre Value OFF';
+            document.getElementById('bilanSubtitle').textContent = `${baseSwTxt} • ${pepSwTxt} (${mLbl}) • ${capTxt} • ${volTxt} • ${valueTxt}`;
         }
 
         function applyStrategySettings() {
@@ -615,6 +691,8 @@
             let mvVal = parseFloat(document.getElementById('inputMaxDailyVolume').value);
             let sVal = parseFloat(document.getElementById('inputStopWin').value);
             let spVal = parseFloat(document.getElementById('inputStopWinPepite').value);
+            let vmEl = document.getElementById('inputValueMargin');
+            let vmVal = vmEl ? parseFloat(vmEl.value) : NaN;
 
             STAKE_BASE = (!isNaN(bVal) && bVal >= 1) ? Math.round(bVal) : 8;
             STAKE_PEPITE = (!isNaN(pVal) && pVal >= 1) ? Math.round(pVal) : 2;
@@ -622,6 +700,8 @@
             MAX_DAILY_VOLUME = (!isNaN(mvVal) && mvVal >= 0) ? Math.round(mvVal) : 0;
             DAILY_STOP_WIN = (!isNaN(sVal) && sVal >= 0) ? Math.round(sVal) : 50;
             DAILY_STOP_WIN_PEPITE = (!isNaN(spVal) && spVal >= 0) ? Math.round(spVal) : 0;
+            VALUE_MARGIN = (!isNaN(vmVal) && vmVal >= 0 && vmVal <= 100) ? Math.round(vmVal) : 10;
+            if (vmEl) vmEl.value = VALUE_MARGIN;
 
             safeSetLocal(`fabturf_${STATS_VERSION}_settings_${getScopeKey()}`, {
                 baseStake: STAKE_BASE,
@@ -629,7 +709,9 @@
                 maxUnitStake: MAX_UNIT_STAKE,
                 maxDailyVolume: MAX_DAILY_VOLUME,
                 stopWin: DAILY_STOP_WIN,
-                stopWinPepite: DAILY_STOP_WIN_PEPITE
+                stopWinPepite: DAILY_STOP_WIN_PEPITE,
+                valueFilterEnabled: VALUE_FILTER_ENABLED,
+                valueMargin: VALUE_MARGIN
             });
 
             Object.keys(stopWinToastShownForDate).forEach(k => {
@@ -638,7 +720,7 @@
 
             updateStrategyLabelsUI();
             resetCountersUI();
-            showToast(`Réglages ${getModeLabel()} : Base ${STAKE_BASE}€ (${DAILY_STOP_WIN || 'off'}) • Pépite ${STAKE_PEPITE}€ (${DAILY_STOP_WIN_PEPITE || 'off'})`, "success");
+            showToast(`Réglages ${getModeLabel()} : Base ${STAKE_BASE}€ (${DAILY_STOP_WIN || 'off'}) • Pépite ${STAKE_PEPITE}€ (${DAILY_STOP_WIN_PEPITE || 'off'}) • Value ${VALUE_FILTER_ENABLED ? '≥ +' + VALUE_MARGIN + '%' : 'OFF'}`, "success");
             calculateDailyStats(false);
         }
 
@@ -803,6 +885,12 @@
             return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10), 12, 0, 0);
         }
 
+        // Les données PMU (noms, musique, cotes brutes) sont du contenu tiers :
+        // toujours les échapper avant insertion dans un innerHTML.
+        function escapeHTML(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
         function formatMoneyHTML(val) {
             let num = Number(val) || 0;
             if (Math.abs(num) < 0.005) return `<span class="text-zinc-500">0.00 €</span>`;
@@ -852,7 +940,7 @@
                 let logBody = document.getElementById('auditLogBody');
                 if (logBody) logBody.innerHTML = '';
                 let btnLog = document.getElementById('btnToggleAuditLog');
-                if (btnLog) btnLog.textContent = '📋 Journal (0)';
+                if (btnLog) btnLog.textContent = 'Journal (0)';
 
                 let sb = document.getElementById('dailyStatusBadge');
                 if (sb) {
@@ -959,7 +1047,7 @@
         function setRegionMode(region) {
             currentRegionMode = region;
             updateModeButtonsUI();
-            showToast(region === 'FR' ? "Filtre 🇫🇷 Courses Françaises activé" : "Filtre 🌍 Toutes Courses (Monde) activé");
+            showToast(region === 'FR' ? "Filtre Courses Françaises activé" : "Filtre Toutes Courses (Monde) activé");
 
             loadStrategySettings();
 
@@ -1719,6 +1807,66 @@
             return Math.min(100, Math.max(5, Math.round(totalPts / totalWeight)));
         }
 
+        // ===== FILTRE VALUE =====
+        // Cote juste : les Scores Pépite d'une course sont normalisés en probabilités
+        // (leur somme dépasse 100 %), puis cote juste = 1 / probabilité normalisée.
+        // Value % = (cote PMU / cote juste - 1) x 100. Le pari est "value" si value >= marge.
+        function computeValueFields(processed) {
+            let totalScore = 0;
+            processed.forEach(p => { totalScore += Math.max(0, p.nuggetScore || 0); });
+            processed.forEach(p => {
+                p.fairProb = null;
+                p.fairOdds = null;
+                p.valuePct = null;
+                p.isValue = false;
+                if (totalScore > 0 && (p.nuggetScore || 0) > 0) {
+                    p.fairProb = p.nuggetScore / totalScore;
+                    p.fairOdds = 1 / p.fairProb;
+                    if (p.cote < 900) {
+                        p.valuePct = (p.cote / p.fairOdds - 1) * 100;
+                        p.isValue = p.valuePct >= VALUE_MARGIN;
+                    }
+                }
+            });
+        }
+
+        function formatFairOdds(horse) {
+            if (!horse || !horse.fairOdds) return '--';
+            return horse.fairOdds >= 20 ? horse.fairOdds.toFixed(0) : horse.fairOdds.toFixed(2);
+        }
+
+        function formatValuePct(horse) {
+            if (!horse || horse.valuePct === null || horse.valuePct === undefined) return '--';
+            let v = Math.round(horse.valuePct);
+            return (v > 0 ? '+' : '') + v + '%';
+        }
+
+        // Texte affiché sous chaque cheval clé : cote juste, cote PMU (déjà affichée), value.
+        function valueTextFor(horse) {
+            if (!horse || horse.valuePct === null || horse.valuePct === undefined) return '';
+            let verdict = horse.isValue ? '✅ Value' : '⛔ Ne pas parier';
+            return ` | Juste : ${formatFairOdds(horse)} | Value : ${formatValuePct(horse)} ${verdict}`;
+        }
+
+        function updateValueFilterToggleUI() {
+            let btn = document.getElementById('btnValueFilter');
+            if (!btn) return;
+            if (VALUE_FILTER_ENABLED) {
+                btn.className = "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm rounded-lg py-1 mt-0.5 shadow transition cursor-pointer";
+                btn.textContent = 'ACTIF';
+            } else {
+                btn.className = "w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 font-black text-sm rounded-lg py-1 mt-0.5 border border-zinc-700 transition cursor-pointer";
+                btn.textContent = 'INACTIF';
+            }
+        }
+
+        function toggleValueFilter() {
+            VALUE_FILTER_ENABLED = !VALUE_FILTER_ENABLED;
+            updateValueFilterToggleUI();
+            applyStrategySettings();
+            fetchRaceData(true);
+        }
+
         function computeAlgorithm(partants, raceKey = null, isRaceStarted = false) {
             let validPartants = partants.filter(p => {
                 let st = String(p.statut || "PARTANT").toUpperCase();
@@ -1766,6 +1914,8 @@
                     ordreArrivee: p.ordreArrivee ? parseInt(p.ordreArrivee, 10) : 0
                 };
             });
+
+            computeValueFields(processed);
 
             if (!hasAnyRealOdd) {
                 return { processed, baseHorse: null, nuggetHorse: null, skipReason: 'Pas de cotes PMU' };
@@ -1971,8 +2121,8 @@
                         <div class="flex items-center space-x-3 w-2/3">
                             <span class="w-5 text-center text-base">${mIcon}</span>
                             <div class="truncate">
-                                <div class="font-bold text-white truncate">${bet.raceName || raceKey}</div>
-                                <div class="text-zinc-400 mt-0.5">Cheval : <strong class="text-emerald-400">N°${bet.num} ${bet.name}</strong></div>
+                                <div class="font-bold text-white truncate">${escapeHTML(bet.raceName || raceKey)}</div>
+                                <div class="text-zinc-400 mt-0.5">Cheval : <strong class="text-emerald-400">N°${bet.num} ${escapeHTML(bet.name)}</strong></div>
                             </div>
                         </div>
                         <div class="text-right">
@@ -2051,8 +2201,12 @@
                 document.getElementById('top2Name').textContent = canceledRace ? '🚫 Course Annulée' : 'Chargement...';
                 document.getElementById('top2Stats').textContent = canceledRace ? 'Aucun pari comptabilisé' : '--';
                 document.getElementById('runnersTableBody').innerHTML = canceledRace
-                    ? `<tr><td colspan="4" class="p-6 text-center text-red-400 font-bold">🚫 R${rNum}C${cNum} est annulée (0,00 € engagé).</td></tr>`
-                    : `<tr><td colspan="4" class="p-6 text-center text-amber-400 font-mono"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Chargement de R${rNum}C${cNum}...</td></tr>`;
+                    ? `<tr><td colspan="5" class="p-6 text-center text-red-400 font-bold">🚫 R${rNum}C${cNum} est annulée (0,00 € engagé).</td></tr>`
+                    : `<tr><td colspan="5" class="p-6 text-center text-amber-400 font-mono"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Chargement de R${rNum}C${cNum}...</td></tr>`;
+                let vvbReset = document.getElementById('valueVerdictBanner');
+                if (vvbReset) vvbReset.style.display = 'none';
+                let advReset = document.getElementById('adviceBanner');
+                if (advReset) advReset.style.display = 'none';
             }
 
             try {
@@ -2111,7 +2265,7 @@
                     arrivees.slice(0, 5).forEach((p) => {
                         let div = document.createElement('div');
                         div.className = "bg-blue-900/60 px-2.5 py-1 rounded-lg border border-blue-500/40";
-                        div.innerHTML = `<span class="text-blue-300">${p.ordreArrivee}e:</span> N°${p.numPmu || p.numOrdre} ${p.nom}`;
+                        div.innerHTML = `<span class="text-blue-300">${p.ordreArrivee}e:</span> N°${p.numPmu || p.numOrdre} ${escapeHTML(p.nom)}`;
                         arrivalList.appendChild(div);
                     });
 
@@ -2191,7 +2345,7 @@
                             ? (realPlaBase > 0 ? ` | 💰 Placé: ${realPlaBase.toFixed(2)}€` : ` | ❌ Non placé`)
                             : '';
                         document.getElementById('top1Name').textContent = `${baseHorse.num}. ${baseHorse.nom}`;
-                        document.getElementById('top1Stats').textContent = `Cote : ${baseHorse.coteDisplay} | Confiance : ${baseHorse.baseScore}%${plaTag}`;
+                        document.getElementById('top1Stats').textContent = `Cote : ${baseHorse.coteDisplay} | Confiance : ${baseHorse.baseScore}%${valueTextFor(baseHorse)}${plaTag}`;
                     } else {
                         document.getElementById('top1Name').textContent = skipReason ? `⏭️ Ignorée (${skipReason})` : `Attente cotes...`;
                         document.getElementById('top1Stats').textContent = `Non comptabilisée dans le bilan`;
@@ -2203,31 +2357,97 @@
                             ? (realPlaPep > 0 ? ` | 💰 Placé: ${realPlaPep.toFixed(2)}€` : ` | ❌ Non placé`)
                             : '';
                         document.getElementById('top2Name').textContent = `${nuggetHorse.num}. ${nuggetHorse.nom}`;
-                        document.getElementById('top2Stats').textContent = `Cote : ${nuggetHorse.coteDisplay} | Potentiel : ${nuggetHorse.nuggetScore}%${plaTagPep}`;
+                        document.getElementById('top2Stats').textContent = `Cote : ${nuggetHorse.coteDisplay} | Potentiel : ${nuggetHorse.nuggetScore}%${valueTextFor(nuggetHorse)}${plaTagPep}`;
                     } else {
                         document.getElementById('top2Name').textContent = skipReason ? `⏭️ Ignorée (${skipReason})` : `Attente cotes...`;
                         document.getElementById('top2Stats').textContent = `--`;
+                    }
+
+                    let vvb = document.getElementById('valueVerdictBanner');
+                    if (vvb) {
+                        if (!baseHorse) {
+                            vvb.style.display = 'none';
+                        } else {
+                            let valueCount = processed.filter(p => p.isValue).length;
+                            vvb.style.display = 'flex';
+                            if (!VALUE_FILTER_ENABLED) {
+                                vvb.className = "text-[11px] px-3 py-2 rounded-xl font-semibold flex items-center bg-zinc-800/80 border border-zinc-700 text-zinc-300 mt-3";
+                                vvb.textContent = `Filtre Value désactivé — Favori : value ${formatValuePct(baseHorse)} (cote juste ${formatFairOdds(baseHorse)})${nuggetHorse ? ` • Pépite : value ${formatValuePct(nuggetHorse)} (cote juste ${formatFairOdds(nuggetHorse)})` : ''} • ${valueCount} cheval(aux) en value dans la course.`;
+                            } else if (baseHorse.isValue) {
+                                vvb.className = "text-[11px] px-3 py-2 rounded-xl font-semibold flex items-center bg-emerald-950/70 border border-emerald-500/50 text-emerald-200 mt-3";
+                                vvb.textContent = `FILTRE VALUE : favori en value (${formatValuePct(baseHorse)}, cote juste ${formatFairOdds(baseHorse)}) — pari Base OK.` + (nuggetHorse ? (nuggetHorse.isValue ? ` Pépite aussi en value (${formatValuePct(nuggetHorse)}) : jouée.` : ` Pépite sans value (${formatValuePct(nuggetHorse)}) : non jouée.`) : '');
+                            } else {
+                                vvb.className = "text-[11px] px-3 py-2 rounded-xl font-semibold flex items-center bg-red-950/70 border border-red-500/50 text-red-200 mt-3";
+                                vvb.textContent = `COURSE À PASSER : le favori n'est pas en value — cote PMU ${baseHorse.coteDisplay} sous sa cote juste ${formatFairOdds(baseHorse)} (value ${formatValuePct(baseHorse)}). Aucun pari Base ni Pépite sur cette course.` + (valueCount === 0 ? ` Aucun cheval en value dans cette course.` : ` (${valueCount} autre(s) cheval(aux) en value, non joués : le filtre suit le favori.)`);
+                            }
+                        }
+                    }
+
+                    let adv = document.getElementById('adviceBanner');
+                    if (adv) {
+                        if (!baseHorse) {
+                            adv.style.display = 'none';
+                        } else {
+                            let bVal = (baseHorse.valuePct !== null && baseHorse.valuePct !== undefined) ? baseHorse.valuePct : null;
+                            let nVal = (nuggetHorse && nuggetHorse.valuePct !== null && nuggetHorse.valuePct !== undefined) ? nuggetHorse.valuePct : null;
+                            let bOk = !!baseHorse.isValue;
+                            let nOk = nuggetHorse ? !!nuggetHorse.isValue : false;
+                            const PEPITE_CLEAR_GAP = 15;
+                            let title = '', reason = '', cls = '', icon = '';
+                            let bTxt = `Favori N°${baseHorse.num} : value ${formatValuePct(baseHorse)} (cote juste ${formatFairOdds(baseHorse)})`;
+                            let nTxt = nuggetHorse ? `Pépite N°${nuggetHorse.num} : value ${formatValuePct(nuggetHorse)} (cote juste ${formatFairOdds(nuggetHorse)})` : `Pas de pépite sur cette course`;
+                            if (bOk && nOk && nVal !== null && bVal !== null && (nVal - bVal) >= PEPITE_CLEAR_GAP) {
+                                title = 'Jouer la Pépite';
+                                icon = 'fa-gem';
+                                cls = 'bg-amber-950/70 border-amber-500/60 text-amber-100';
+                                reason = `La pépite dépasse nettement le favori en value (+${Math.round(nVal - bVal)} pts d'écart). ${bTxt} • ${nTxt}.`;
+                            } else if (bOk) {
+                                title = 'Jouer le Favori';
+                                icon = 'fa-crown';
+                                cls = 'bg-emerald-950/70 border-emerald-500/60 text-emerald-100';
+                                reason = nOk
+                                    ? `Les deux chevaux clés sont en value : le favori reste le choix principal. ${bTxt} • ${nTxt}.`
+                                    : `Le favori est en value, la pépite non. ${bTxt} • ${nTxt}.`;
+                            } else if (nOk) {
+                                title = 'Jouer la Pépite';
+                                icon = 'fa-gem';
+                                cls = 'bg-amber-950/70 border-amber-500/60 text-amber-100';
+                                reason = `Le favori n'est pas en value, la pépite oui. ${bTxt} • ${nTxt}.`;
+                            } else {
+                                title = 'Passer la course';
+                                icon = 'fa-forward';
+                                cls = 'bg-zinc-800/70 border-zinc-600 text-zinc-300';
+                                reason = `Aucun des deux chevaux clés n'est en value (marge requise : +${VALUE_MARGIN} %). ${bTxt} • ${nTxt}.`;
+                            }
+                            adv.className = `mt-3 rounded-2xl px-4 py-3 border shadow ${cls}`;
+                            adv.innerHTML = `<div class="flex items-center gap-2"><i class="fa-solid ${icon} text-base"></i><span class="font-display text-lg font-bold uppercase tracking-wide">Conseil : ${title}</span></div><p class="text-[11px] mt-1 leading-snug opacity-90">${reason}</p>`;
+                            adv.style.display = 'block';
+                        }
                     }
 
                     processed.sort((a, b) => (a.cote - b.cote) || (a.num - b.num));
                     let tbody = document.getElementById('runnersTableBody');
                     tbody.innerHTML = '';
                     if (processed.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-zinc-500">Aucun partant exploitable pour R${rNum}C${cNum}.</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-zinc-500">Aucun partant exploitable pour R${rNum}C${cNum}.</td></tr>`;
                     } else {
                         processed.forEach(p => {
                             let tr = document.createElement('tr');
                             let tag = p.ordreArrivee ? `<span class="ml-2 text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-bold">🏁 ${p.ordreArrivee === 1 ? '1er' : 'Placé'}</span>` : '';
                             if (p.num === baseHorse?.num) tag += '<span class="ml-2 text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-bold ml-1">Base</span>';
                             if (p.num === nuggetHorse?.num) tag += '<span class="ml-2 text-[10px] bg-amber-500/20 text-amber-400 px-1.5 py-0.5 rounded font-bold ml-1">Pépite</span>';
-                            
+
                             let isSelected = globalBets[currentRaceKey] && globalBets[currentRaceKey].num === p.num;
                             tr.className = isLocked
                                 ? (isSelected ? "bg-emerald-900/40 border-l-4 border-emerald-500 opacity-70 cursor-not-allowed" : "border-b border-zinc-800/50 opacity-70 cursor-not-allowed")
                                 : (isSelected ? "bg-emerald-900/40 border-l-4 border-emerald-500 cursor-pointer" : "border-b border-zinc-800/50 hover:bg-zinc-800/50 cursor-pointer transition");
                             tr.onclick = () => placeBet(currentRaceKey, p.num, p.nom, p.cote, currentRaceName, isLocked);
 
-                            tr.innerHTML = `<td class="p-3 font-bold"><span class="text-emerald-400 mr-2">${p.num}</span>${p.nom}${tag}</td><td class="p-3 text-zinc-300 font-mono">${p.musique}</td><td class="p-3 text-emerald-400 font-bold">${p.coteDisplay}</td><td class="p-3 font-semibold text-zinc-500">${p.nuggetScore}%</td>`;
+                            let valueCell = (p.valuePct === null || p.valuePct === undefined)
+                                ? '<span class="text-zinc-600">--</span>'
+                                : `<span class="text-zinc-400">${formatFairOdds(p)}</span> · <span class="font-bold ${p.isValue ? 'text-emerald-400' : 'text-red-400'}">${formatValuePct(p)}${p.isValue ? ' ✅' : ''}</span>`;
+
+                            tr.innerHTML = `<td class="p-3 font-bold"><span class="text-emerald-400 mr-2">${p.num}</span>${escapeHTML(p.nom)}${tag}</td><td class="p-3 text-zinc-300 font-mono">${escapeHTML(p.musique)}</td><td class="p-3 text-emerald-400 font-bold">${escapeHTML(p.coteDisplay)}</td><td class="p-3 font-semibold text-zinc-500">${p.nuggetScore}%</td><td class="p-3 whitespace-nowrap">${valueCell}</td>`;
                             tbody.appendChild(tr);
                         });
                     }
@@ -2588,6 +2808,13 @@
                 coursesValidees++;
                 let flags = getStopWinFlags(totalProfitBaseMart, totalProfitPepiteMart, totalProfitBasePla, totalProfitPepitePla);
 
+                // Filtre Value : même règle que le bilan du jour (favori décide,
+                // course passée s'il n'est pas en value ; pépite filtrée pour elle-même).
+                if (VALUE_FILTER_ENABLED) {
+                    if (!baseH.isValue) { baseH = null; nuggetH = null; }
+                    else if (nuggetH && !nuggetH.isValue) { nuggetH = null; }
+                }
+
                 if (baseH) {
                     let gPla = extractGainFromRapports(raceData.rapportsList, baseH.num, 'PLACE');
 
@@ -2719,6 +2946,7 @@
                 let totalProfitBasePla = 0, totalProfitBaseMart = 0;
                 let totalProfitPepitePla = 0, totalProfitPepiteMart = 0;
                 let coursesValidees = 0, networkFailedCount = 0;
+                let valueSkippedCount = 0;
                 let deficitSerieBase = 0, deficitSeriePepite = 0;
                 let currentMartStakeBase = STAKE_BASE, currentMartStakePepite = STAKE_PEPITE;
                 let auditRows = [];
@@ -2796,6 +3024,25 @@
                     let flags = getStopWinFlags(totalProfitBaseMart, totalProfitPepiteMart, totalProfitBasePla, totalProfitPepitePla);
                     let baseAuditHtml = '-';
                     let pepAuditHtml = '-';
+
+                    // Filtre Value : le favori (Base) décide. S'il n'est pas en value, la
+                    // course est passée (ni Base ni Pépite, les séries de mises ne bougent
+                    // pas). La pépite n'est jouée que si elle est elle-même en value.
+                    let playBase = true, playPep = true;
+                    if (VALUE_FILTER_ENABLED) {
+                        if (!baseH.isValue) {
+                            playBase = false;
+                            playPep = false;
+                            valueSkippedCount++;
+                            baseAuditHtml = `<span class="text-red-400">⏭️ Passée (filtre value) — favori N°${baseH.num} : PMU ${escapeHTML(baseH.coteDisplay)} &lt; juste ${formatFairOdds(baseH)} (value ${formatValuePct(baseH)})</span>`;
+                            pepAuditHtml = `<span class="text-zinc-500">Passée (course filtrée)</span>`;
+                        } else if (nuggetH && !nuggetH.isValue) {
+                            playPep = false;
+                            pepAuditHtml = `<span class="text-red-400">⛔ Non jouée (filtre value) — pépite N°${nuggetH.num} : value ${formatValuePct(nuggetH)} (juste ${formatFairOdds(nuggetH)})</span>`;
+                        }
+                    }
+                    if (!playBase) baseH = null;
+                    if (!playPep) nuggetH = null;
 
                     if (baseH) {
                         let gPla = extractGainFromRapports(raceData.rapportsList, baseH.num, 'PLACE');
@@ -2949,7 +3196,7 @@
 
                     let dl = document.getElementById('scanDetailLine');
                     if (dl) {
-                        dl.textContent = `Chargées: ${coursesValidees}/${pastRacesToday.length} | Jouées Base: ${basePlayedProp} | Jouées Pépite: ${pepPlayedProp}`;
+                        dl.textContent = `Chargées: ${coursesValidees}/${pastRacesToday.length} | Jouées Base: ${basePlayedProp} | Jouées Pépite: ${pepPlayedProp}${VALUE_FILTER_ENABLED ? ` | Passées (value): ${valueSkippedCount}` : ''}`;
                     }
 
                     let stopBanner = document.getElementById('stopReasonBanner');
@@ -3014,7 +3261,7 @@
                 if (currentCalcId !== myCalcId) return;
 
                 let btnLog = document.getElementById('btnToggleAuditLog');
-                if (btnLog) btnLog.textContent = `📋 Journal (${auditRows.length})`;
+                if (btnLog) btnLog.textContent = `Journal (${auditRows.length})`;
                 let logBody = document.getElementById('auditLogBody');
                 if (logBody) {
                     logBody.innerHTML = auditRows.map(row => `
@@ -3057,7 +3304,7 @@
         };
     </script>
     <!-- BOUTON MAISON FLOTTANT BAS-GAUCHE -->
-<a href="index.html" title="Retour à ValueBet Hub" style="position:fixed;bottom:22px;left:22px;z-index:9999;width:48px;height:48px;border-radius:50%;background:#1e222d;border:1px solid #333948;box-shadow:0 6px 16px rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;color:#f8fafc;text-decoration:none;transition:transform 0.15s ease,background 0.15s ease;" onmouseover="this.style.transform='scale(1.08)';this.style.background='#282e3d'" onmouseout="this.style.transform='scale(1)';this.style.background='#1e222d'">
+<a href="index.html" title="Retour à ValueBet Hub" style="position:fixed;bottom:22px;left:22px;z-index:9999;width:48px;height:48px;border-radius:50%;background:#112619;border:1px solid rgba(201,162,39,.5);box-shadow:0 6px 16px rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;color:#f8fafc;text-decoration:none;transition:transform 0.15s ease,background 0.15s ease;" onmouseover="this.style.transform='scale(1.08)';this.style.background='#1c3524'" onmouseout="this.style.transform='scale(1)';this.style.background='#112619'">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
     <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
   </svg>
