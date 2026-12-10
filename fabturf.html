@@ -247,9 +247,9 @@
                     <span class="text-[9px] text-teal-300 uppercase font-bold"><i class="fa-solid fa-gem mr-1"></i>Filtre Value</span>
                     <button type="button" id="btnValueFilter" onclick="toggleValueFilter()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm rounded-lg py-1 mt-0.5 shadow transition cursor-pointer">ACTIF</button>
                 </div>
-                <label class="bg-zinc-950 p-2 rounded-xl border border-teal-500/30 flex flex-col" title="Marge de sécurité du filtre value : la cote PMU doit dépasser la cote juste d'au moins ce pourcentage (10 % par défaut)">
+                <label class="bg-zinc-950 p-2 rounded-xl border border-teal-500/30 flex flex-col" title="Marge de sécurité du filtre value : la cote PMU doit dépasser la cote juste d'au moins ce pourcentage (5 % par défaut)">
                     <span class="text-[9px] text-teal-300 uppercase font-bold">Marge Value (%)</span>
-                    <input type="number" id="inputValueMargin" min="0" max="100" step="1" value="10" onchange="applyStrategySettings()" class="bg-transparent text-teal-300 font-black text-sm focus:outline-none mt-0.5">
+                    <input type="number" id="inputValueMargin" min="0" max="100" step="1" value="5" onchange="applyStrategySettings()" class="bg-transparent text-teal-300 font-black text-sm focus:outline-none mt-0.5">
                 </label>
             </div>
             <p class="text-[10px] text-zinc-400 leading-snug"><strong class="text-teal-300">Filtre Value</strong> : la cote juste de chaque cheval est calculée depuis son Score Pépite (scores de la course normalisés en probabilités). On ne joue le <strong class="text-emerald-300">favori (Base)</strong> que si sa cote PMU dépasse sa cote juste + la marge — sinon la course est <strong class="text-red-300">passée</strong>. La pépite, pari secondaire, n'est jouée que si elle est elle-même en value.</p>
@@ -527,7 +527,7 @@
         let DAILY_STOP_WIN = 50.0;
         let DAILY_STOP_WIN_PEPITE = 0;
         let VALUE_FILTER_ENABLED = true;
-        let VALUE_MARGIN = 10;
+        let VALUE_MARGIN = 5;
 
         const BASE_STAKE = 2.0;
 
@@ -637,7 +637,7 @@
             DAILY_STOP_WIN = 50.0;
             DAILY_STOP_WIN_PEPITE = 0;
             VALUE_FILTER_ENABLED = true;
-            VALUE_MARGIN = 10;
+            VALUE_MARGIN = 5;
 
             try {
                 let scopedKey = `fabturf_${STATS_VERSION}_settings_${getScopeKey()}`;
@@ -712,7 +712,7 @@
             MAX_DAILY_VOLUME = (!isNaN(mvVal) && mvVal >= 0) ? Math.round(mvVal) : 0;
             DAILY_STOP_WIN = (!isNaN(sVal) && sVal >= 0) ? Math.round(sVal) : 50;
             DAILY_STOP_WIN_PEPITE = (!isNaN(spVal) && spVal >= 0) ? Math.round(spVal) : 0;
-            VALUE_MARGIN = (!isNaN(vmVal) && vmVal >= 0 && vmVal <= 100) ? Math.round(vmVal) : 10;
+            VALUE_MARGIN = (!isNaN(vmVal) && vmVal >= 0 && vmVal <= 100) ? Math.round(vmVal) : 5;
             if (vmEl) vmEl.value = VALUE_MARGIN;
 
             safeSetLocal(`fabturf_${STATS_VERSION}_settings_${getScopeKey()}`, {
