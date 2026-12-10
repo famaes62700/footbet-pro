@@ -484,6 +484,100 @@
       </div>
     </div>
 
+    <div class="card" id="tierCard">
+      <div class="card-title">
+        <span>🎚️ Simulation Vente par Paliers — 50 % à +5 %, reste à +10 %</span>
+        <span style="font-size:12px;color:var(--muted);" id="tierHistStatus">Historique : en attente…</span>
+      </div>
+      <div style="font-size:13px;color:#cbd5e1;margin-bottom:12px;">Objectif : encaisser plus souvent qu'avec une vente unique au palier. La position est construite par achats quotidiens, puis vendue en deux fois : une première part dès +5 % de gain sur le prix moyen, le reste à +10 %. Après la vente complète, même règle de rachat que le Cycle : ordre limite sous le prix de vente du 2<sup>e</sup> palier, sinon rachat au marché après le délai.</div>
+      <div class="grid-3">
+        <label class="field">
+          Actif simulé
+          <select id="tierAsset" onchange="onTierAssetChange()">
+            <option value="bitcoin">Bitcoin (BTC)</option>
+            <option value="ethereum">Ethereum (ETH)</option>
+            <option value="solana">Solana (SOL)</option>
+          </select>
+        </label>
+        <label class="field">
+          Capital de départ (€)
+          <input type="number" id="tierCapital" value="1000" min="50" step="50" oninput="runTierSim()" />
+        </label>
+        <label class="field">
+          Achat quotidien (€/jour)
+          <input type="number" id="tierDailyBuy" value="20" min="1" step="1" oninput="runTierSim()" />
+        </label>
+      </div>
+      <div class="grid-3" style="margin-top:12px;">
+        <label class="field">
+          Palier 1 — seuil de gain (%)
+          <input type="number" id="tierTp1Pct" value="5" min="0.5" max="50" step="0.5" oninput="runTierSim()" />
+        </label>
+        <label class="field">
+          Palier 1 — part vendue (% de la position)
+          <input type="number" id="tierTp1Share" value="50" min="5" max="95" step="5" oninput="runTierSim()" />
+        </label>
+        <label class="field">
+          Palier 2 — seuil de gain pour le reste (%)
+          <input type="number" id="tierTp2Pct" value="10" min="1" max="100" step="0.5" oninput="runTierSim()" />
+        </label>
+      </div>
+      <div class="grid-3" style="margin-top:12px;">
+        <label class="field">
+          Ordre limite de rachat (% sous le prix de vente palier 2)
+          <input type="number" id="tierLimitDrop" value="3" min="0.5" max="20" step="0.5" oninput="runTierSim()" />
+        </label>
+        <label class="field">
+          Délai avant rachat au marché (heures)
+          <input type="number" id="tierWaitHours" value="48" min="1" step="1" oninput="runTierSim()" />
+        </label>
+        <label class="field">
+          Période simulée
+          <select id="tierDays" onchange="fetchTierHistory(true)">
+            <option value="90">90 jours</option>
+            <option value="180">180 jours</option>
+            <option value="365" selected>365 jours</option>
+          </select>
+        </label>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+        <button class="btn primary" onclick="runTierSim()">▶ Relancer la simulation paliers</button>
+        <button class="btn" onclick="fetchTierHistory(true)">🔄 Recharger l'historique</button>
+      </div>
+      <div class="grid-4" style="margin-top:14px;">
+        <div class="kpi"><div class="kpi-label">Encaissements (ventes par palier)</div><div class="kpi-val" id="tierKpiEnc">—</div></div>
+        <div class="kpi"><div class="kpi-label">Cycles terminés (palier 2 atteint)</div><div class="kpi-val" id="tierKpiCycles">—</div></div>
+        <div class="kpi"><div class="kpi-label">Gains réalisés (cumul paliers)</div><div class="kpi-val" id="tierKpiGains">—</div></div>
+        <div class="kpi"><div class="kpi-label">Capital final (cash + position)</div><div class="kpi-val" id="tierKpiFinal">—</div></div>
+      </div>
+      <div id="tierVerdict" style="font-size:13.5px;font-weight:700;margin:4px 0 12px;">Simulation paliers en cours de chargement…</div>
+      <canvas id="tierChart" width="1080" height="240" style="width:100%;height:240px;background:#0a0e17;border-radius:10px;border:1px solid var(--border);"></canvas>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px;">
+        <span><span style="color:var(--green);font-weight:800;">—</span> Valeur du portefeuille simulé (paliers)</span>
+        <span><span style="color:var(--muted);font-weight:800;">—</span> Capital de départ</span>
+      </div>
+      <div style="overflow-x:auto;margin-top:6px;">
+        <table class="orders">
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>Début</th>
+              <th>Palier 1</th>
+              <th>Palier 2</th>
+              <th>Durée</th>
+              <th>Investi</th>
+              <th>Gain total</th>
+              <th>Rachat suivant</th>
+            </tr>
+          </thead>
+          <tbody id="tierCyclesBody">
+            <tr><td colspan="8" style="color:var(--muted);text-align:center;">Simulation paliers en cours de chargement…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:10px;">Lecture : chaque palier 1 est déjà un encaissement, même si le palier 2 n'est jamais atteint. Compare le nombre d'encaissements ci-dessus avec les « Cycles terminés » de la simulation Cycle +100 € : c'est là que se voit si les paliers encaissent plus souvent. Frais appliqués : taux du champ « Frais par ordre » des paramètres.</div>
+    </div>
+
     <div class="card">
       <div class="card-title">
         <span>📝 Ticket d'Ordre (Cash Personnalisable &amp; Exécution Limite Auto)</span>
@@ -1013,6 +1107,7 @@
       updateDca();
       updateCycleLive();
       runCycleSim();
+      runTierSim();
 
       const nowStr = new Date().toLocaleTimeString("fr-FR");
       statusEl.textContent = sourceUsed
@@ -1944,6 +2039,263 @@
       ctx.stroke();
     }
 
+    /* ================= SIMULATION VENTE PAR PALIERS ================= */
+    let tierHist = { asset: "", days: 0, points: [], source: "" };
+    let tierHistLoading = false;
+
+    async function fetchTierHistory(manual) {
+      if (tierHistLoading) return;
+      const k = document.getElementById("tierAsset").value;
+      const days = parseInt(document.getElementById("tierDays").value, 10) || 365;
+      // Réutilise l'historique du Cycle si même actif / même période
+      if (simHist.points && simHist.points.length >= 30 && simHist.asset === k && simHist.days === days) {
+        tierHist = { asset: k, days, points: simHist.points, source: simHist.source };
+        document.getElementById("tierHistStatus").textContent = `Historique : ${simHist.source} • ${simHist.points.length} jours (partagé avec le Cycle)`;
+        runTierSim();
+        return;
+      }
+      tierHistLoading = true;
+      const statusEl = document.getElementById("tierHistStatus");
+      statusEl.textContent = "Historique : chargement…";
+      let points = [];
+      let source = "";
+      try {
+        const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${market[k].binance}&interval=1d&limit=${days}`);
+        if (r.ok) {
+          const d = await r.json();
+          if (Array.isArray(d)) {
+            points = d.map(c => ({ t: Number(c[0]), p: parseFloat(c[4]) })).filter(x => x.p > 0);
+            if (points.length >= 30) source = "Binance (clôtures journalières)"; else points = [];
+          }
+        }
+      } catch (e) {}
+      if (points.length < 30) {
+        try {
+          const r = await fetch(`https://api.coingecko.com/api/v3/coins/${k}/market_chart?vs_currency=eur&days=${days}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (Array.isArray(d.prices)) {
+              const byDay = {};
+              d.prices.forEach(pr => { const day = new Date(pr[0]).toISOString().slice(0,10); byDay[day] = { t: pr[0], p: Number(pr[1]) }; });
+              const bp = Object.values(byDay).filter(x => x.p > 0).sort((a,b) => a.t - b.t);
+              if (bp.length >= 30) { points = bp; source = "CoinGecko (clôtures journalières)"; }
+            }
+          }
+        } catch (e) {}
+      }
+      tierHistLoading = false;
+      if (points.length >= 30) {
+        tierHist = { asset: k, days, points, source };
+        statusEl.textContent = `Historique : ${source} • ${points.length} jours • chargé à ${new Date().toLocaleTimeString("fr-FR")}`;
+        runTierSim();
+      } else {
+        statusEl.textContent = "Historique : sources injoignables pour le moment.";
+        const v = document.getElementById("tierVerdict");
+        v.textContent = "⚠️ Simulation paliers indisponible : l'historique journalier n'a pas pu être chargé. Réessaie avec « Recharger l'historique ».";
+        v.style.color = "var(--gold)";
+      }
+    }
+
+    function onTierAssetChange() { fetchTierHistory(false); }
+
+    function simulateTierStrategy(points, opts) {
+      const feeRate = opts.feeRate;
+      let cash = opts.capital, units = 0, costBasis = 0;
+      let phase = "accum";
+      let tier1Done = false;
+      let limitPrice = 0, rebuyFromIdx = 0, deadlineIdx = 0, pendingAmt = 0;
+      let totalFees = 0, totalInvested = 0, dailyBuys = 0;
+      let encaissements = 0, tier1Hits = 0, tier2Hits = 0;
+      const cycles = [];
+      const equity = [];
+      let current = null;
+
+      function ensureCurrent(idx) {
+        if (!current) current = { n: cycles.length + 1, startIdx: idx, startT: points[idx].t, invested: 0, gain: 0, proceeds: 0, tier1: null, tier2: null };
+        return current;
+      }
+      function doBuy(amount, price, idx) {
+        const amt = Math.min(amount, cash);
+        if (amt <= 0 || price <= 0) return;
+        const fee = amt * feeRate;
+        totalFees += fee; totalInvested += amt;
+        units += (amt - fee) / price;
+        costBasis += amt;
+        cash -= amt;
+        ensureCurrent(idx).invested += amt;
+      }
+      function doSellFraction(frac, price, idx) {
+        if (units <= 0) return null;
+        const sellUnits = units * frac;
+        const gross = sellUnits * price;
+        const fee = gross * feeRate;
+        totalFees += fee;
+        const net = gross - fee;
+        const costPortion = costBasis * (sellUnits / units);
+        const gain = net - costPortion;
+        units -= sellUnits;
+        costBasis -= costPortion;
+        if (units < 1e-12) { units = 0; costBasis = 0; }
+        cash += net;
+        const cur = ensureCurrent(idx);
+        cur.gain += gain; cur.proceeds += net;
+        return { gain, net, gross, price, t: points[idx].t };
+      }
+      function finalizeCycle(idx, lastSellPrice) {
+        if (!current) return;
+        cycles.push({ n: current.n, startT: current.startT, sellT: points[idx].t, days: idx - current.startIdx, invested: current.invested, gain: current.gain, tier1: current.tier1, tier2: current.tier2, rebuy: null });
+        pendingAmt = current.proceeds;
+        current = null;
+        tier1Done = false;
+        limitPrice = lastSellPrice * (1 - opts.limitDrop / 100);
+        rebuyFromIdx = idx + 1;
+        deadlineIdx = rebuyFromIdx + Math.max(1, Math.ceil(opts.waitHours / 24));
+        phase = "wait";
+      }
+
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i].p;
+        if (phase === "wait") {
+          if (i >= rebuyFromIdx) {
+            if (p <= limitPrice) {
+              doBuy(pendingAmt, limitPrice, i);
+              if (cycles.length) cycles[cycles.length-1].rebuy = { price: limitPrice, label: `Limite −${opts.limitDrop} %`, t: points[i].t };
+              phase = "accum";
+            } else if (i >= deadlineIdx) {
+              doBuy(pendingAmt, p, i);
+              if (cycles.length) cycles[cycles.length-1].rebuy = { price: p, label: `Marché (délai ${opts.waitHours} h écoulé)`, t: points[i].t };
+              phase = "accum";
+            }
+          }
+        } else {
+          if (cash >= opts.dailyBuy) { doBuy(opts.dailyBuy, p, i); dailyBuys++; }
+          if (units > 0) {
+            let avg = costBasis / units;
+            if (!tier1Done && p >= avg * (1 + opts.tp1Pct / 100)) {
+              const s1 = doSellFraction(opts.tp1Share, p, i);
+              if (s1) { encaissements++; tier1Hits++; ensureCurrent(i).tier1 = s1; tier1Done = true; }
+              if (units > 0) {
+                avg = costBasis / units;
+                if (p >= avg * (1 + opts.tp2Pct / 100)) {
+                  const s2 = doSellFraction(1, p, i);
+                  if (s2) { encaissements++; tier2Hits++; ensureCurrent(i).tier2 = s2; finalizeCycle(i, p); }
+                }
+              } else {
+                // part vendue = 100% (cas limite) : cycle terminé au palier 1
+                finalizeCycle(i, p);
+              }
+            } else if (tier1Done && p >= avg * (1 + opts.tp2Pct / 100)) {
+              const s2 = doSellFraction(1, p, i);
+              if (s2) { encaissements++; tier2Hits++; ensureCurrent(i).tier2 = s2; finalizeCycle(i, p); }
+            }
+          }
+        }
+        equity.push(cash + units * p);
+      }
+
+      const lastP = points[points.length-1].p;
+      const openGainRealized = current ? current.gain : 0;
+      const openTier1 = current ? current.tier1 : null;
+      return {
+        cycles, equity,
+        finalValue: cash + units * lastP,
+        cash, units, costBasis, totalFees, totalInvested, dailyBuys, phase,
+        encaissements, tier1Hits, tier2Hits,
+        openLatent: units > 0 ? units * lastP * (1 - feeRate) - costBasis : 0,
+        openDays: current ? points.length - 1 - current.startIdx : 0,
+        openGainRealized, openTier1, limitPrice,
+        openInvested: current ? current.invested : 0
+      };
+    }
+
+    function runTierSim() {
+      // Si l'historique paliers n'est pas encore là, tente de le récupérer (ou réutiliser celui du Cycle)
+      if (!tierHist.points || tierHist.points.length < 30) { fetchTierHistory(false); return; }
+      const k = document.getElementById("tierAsset").value;
+      const days = parseInt(document.getElementById("tierDays").value, 10) || 365;
+      if (tierHist.asset !== k || tierHist.days !== days) { fetchTierHistory(false); return; }
+      const feeInput = parseFloat(document.getElementById("feePct").value);
+      const tp1 = Math.max(0.5, parseFloat(document.getElementById("tierTp1Pct").value) || 5);
+      let tp2 = Math.max(tp1 + 0.5, parseFloat(document.getElementById("tierTp2Pct").value) || 10);
+      const opts = {
+        capital: Math.max(10, parseFloat(document.getElementById("tierCapital").value) || 1000),
+        dailyBuy: Math.max(1, parseFloat(document.getElementById("tierDailyBuy").value) || 20),
+        tp1Pct: tp1,
+        tp1Share: Math.min(0.95, Math.max(0.05, (parseFloat(document.getElementById("tierTp1Share").value) || 50) / 100)),
+        tp2Pct: tp2,
+        limitDrop: Math.min(20, Math.max(0.1, parseFloat(document.getElementById("tierLimitDrop").value) || 3)),
+        waitHours: Math.max(1, parseFloat(document.getElementById("tierWaitHours").value) || 48),
+        feeRate: (Number.isNaN(feeInput) ? 0.1 : Math.max(0, feeInput)) / 100
+      };
+      const res = simulateTierStrategy(tierHist.points, opts);
+      const sym = market[k].sym;
+      const gainsCycles = res.cycles.reduce((a,c) => a + c.gain, 0);
+      const gainsTotal = gainsCycles + res.openGainRealized;
+      const roi = ((res.finalValue - opts.capital) / opts.capital) * 100;
+
+      document.getElementById("tierKpiEnc").textContent = String(res.encaissements) + ` (${res.tier1Hits}× P1 / ${res.tier2Hits}× P2)`;
+      document.getElementById("tierKpiCycles").textContent = String(res.cycles.length);
+      const gEl = document.getElementById("tierKpiGains");
+      gEl.textContent = fmtSignedEur(gainsTotal);
+      gEl.style.color = gainsTotal > 0 ? "var(--green)" : (gainsTotal < 0 ? "var(--red)" : "var(--text)");
+      const fEl = document.getElementById("tierKpiFinal");
+      fEl.textContent = res.finalValue.toFixed(2) + " € (" + (roi >= 0 ? "+" : "") + roi.toFixed(1) + "%)";
+      fEl.style.color = roi >= 0 ? "var(--green)" : "var(--red)";
+
+      const verdict = document.getElementById("tierVerdict");
+      let txt = `Sur ${tierHist.points.length} jours de ${sym} : ${res.encaissements} encaissement(s) par palier (${res.tier1Hits} au palier 1 à +${opts.tp1Pct} %, ${res.tier2Hits} au palier 2 à +${opts.tp2Pct} %), ${res.cycles.length} cycle(s) complet(s), ${fmtSignedEur(gainsTotal)} de gains réalisés, ${res.totalFees.toFixed(2)} € de frais. `;
+      if (res.encaissements === 0) {
+        txt += `Aucun palier atteint sur la période : même le +${opts.tp1Pct} % n'a pas été touché — le marché n'a pas assez monté par rapport aux prix moyens d'achat.`;
+      } else if (res.tier1Hits > res.cycles.length) {
+        txt += `✅ Les paliers encaissent plus souvent que la vente unique : ${res.tier1Hits} palier(s) 1 ont payé avant même d'attendre le palier 2.`;
+      } else {
+        txt += `Chaque cycle complet a donné 2 encaissements (palier 1 puis palier 2).`;
+      }
+      if (res.phase === "wait") txt += ` Dernier cycle vendu : rachat en attente — limite à ${formatEur(res.limitPrice)}, sinon marché après ${opts.waitHours} h.`;
+      else if (res.units > 0) txt += ` Cycle en cours depuis ${res.openDays} j : ${res.openTier1 ? "palier 1 déjà encaissé (" + fmtSignedEur(res.openTier1.gain) + "), reste en attente du palier 2, " : ""}gain latent net ${fmtSignedEur(res.openLatent)}.`;
+      verdict.textContent = txt;
+      verdict.style.color = "var(--text)";
+
+      const body = document.getElementById("tierCyclesBody");
+      if (!res.cycles.length && !res.openTier1) {
+        body.innerHTML = `<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucun cycle terminé et aucun palier 1 atteint sur la période.</td></tr>`;
+      } else {
+        let rows = res.cycles.slice().reverse().map(c => `
+          <tr>
+            <td><strong>#${c.n}</strong></td>
+            <td>${fmtDateFr(c.startT)}</td>
+            <td>${c.tier1 ? `${fmtDateFr(c.tier1.t)}<br><span style="color:var(--muted);font-size:11.5px;">${formatEur(c.tier1.price)} • ${fmtSignedEur(c.tier1.gain)}</span>` : "—"}</td>
+            <td>${c.tier2 ? `${fmtDateFr(c.tier2.t)}<br><span style="color:var(--muted);font-size:11.5px;">${formatEur(c.tier2.price)} • ${fmtSignedEur(c.tier2.gain)}</span>` : "—"}</td>
+            <td>${c.days} j</td>
+            <td>${c.invested.toFixed(2)} €</td>
+            <td class="${c.gain >= 0 ? "buy-txt" : "sell-txt"}">${fmtSignedEur(c.gain)}</td>
+            <td>${c.rebuy ? `${formatEur(c.rebuy.price)}<br><span style="color:var(--muted);font-size:11.5px;">${c.rebuy.label} • ${fmtDateFr(c.rebuy.t)}</span>` : '<span style="color:var(--muted);">En attente</span>'}</td>
+          </tr>`).join("");
+        if (res.openTier1) {
+          rows = `<tr><td><strong>en cours</strong></td><td>—</td><td>${fmtDateFr(res.openTier1.t)}<br><span style="color:var(--muted);font-size:11.5px;">${formatEur(res.openTier1.price)} • ${fmtSignedEur(res.openTier1.gain)}</span></td><td><span style="color:var(--muted);">En attente</span></td><td>${res.openDays} j</td><td>${res.openInvested.toFixed(2)} €</td><td class="${res.openGainRealized >= 0 ? "buy-txt" : "sell-txt"}">${fmtSignedEur(res.openGainRealized)} (partiel)</td><td>—</td></tr>` + rows;
+        }
+        body.innerHTML = rows;
+      }
+      drawTierChart(res.equity, opts.capital);
+    }
+
+    function drawTierChart(equity, capital) {
+      const cv = document.getElementById("tierChart");
+      if (!cv || equity.length < 2) return;
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const minV = Math.min(...equity, capital) * 0.98;
+      const maxV = Math.max(...equity, capital) * 1.02;
+      const span = Math.max(1, maxV - minV);
+      const X = idx => 18 + (idx / (equity.length - 1)) * (cv.width - 36);
+      const Y = v => cv.height - 18 - ((v - minV) / span) * (cv.height - 36);
+      ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1; ctx.setLineDash([5,5]);
+      ctx.beginPath(); ctx.moveTo(18, Y(capital)); ctx.lineTo(cv.width - 18, Y(capital)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.5; ctx.beginPath();
+      equity.forEach((v, idx) => { if (idx === 0) ctx.moveTo(X(idx), Y(v)); else ctx.lineTo(X(idx), Y(v)); });
+      ctx.stroke();
+    }
+
     function updateCycleLive() {
       const txt = document.getElementById("simLiveText");
       if (!txt) return;
@@ -1984,9 +2336,11 @@
     updateDca();
     fetchDcaHistory(false);
     fetchSimHistory(false);
+    fetchTierHistory(false);
     updateCycleLive();
     fetchCryptoLive(true);
     setInterval(() => fetchCryptoLive(false), REFRESH_MS);
   </script>
 </body>
 </html>
+
