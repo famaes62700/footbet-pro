@@ -65,6 +65,12 @@
     .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
     .kpi-label { font-size: 12px; color: var(--muted); }
     .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .pnl-alert-note { font-size: 11.5px; color: var(--gold); font-weight: 700; margin-top: 5px; line-height: 1.35; }
+    .kpi.alert-hit { border-color: var(--green); animation: pnlAlertPulse 0.9s ease-in-out 6; }
+    @keyframes pnlAlertPulse {
+      0%, 100% { background: var(--panel); box-shadow: none; }
+      50% { background: rgba(16, 185, 129, 0.28); box-shadow: 0 0 18px rgba(16, 185, 129, 0.55); }
+    }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
     .card-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
     label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
@@ -80,6 +86,7 @@
       width: 100%;
       min-height: 38px;
     }
+    input:disabled { opacity: 0.85; color: var(--text); -webkit-text-fill-color: var(--text); cursor: not-allowed; }
     .btn {
       padding: 9px 14px;
       border-radius: 9px;
@@ -259,7 +266,7 @@
       box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    @media (prefers-reduced-motion: reduce) { .mult-fill, .toast, .sim-progress-fill { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .mult-fill, .toast, .sim-progress-fill { transition: none; } .kpi.alert-hit { animation: none; } }
 
     .floating-home {
       position: fixed;
@@ -291,6 +298,7 @@
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
         <button class="btn sm" onclick="playAlgoSound('buy')">Test Achat</button>
         <button class="btn sm" onclick="playAlgoSound('sell')">Test Vente</button>
+        <button class="btn sm" onclick="playPnlAlertBeep(true)">🔔 Test bip 350 €</button>
         <button class="btn" onclick="fetchCryptoLive(true)">🔄 Actualiser Cours</button>
         <button class="btn primary" onclick="runBacktest()">▶ Backtest Optimisé</button>
       </div>
@@ -326,9 +334,10 @@
         <div class="kpi-label">Position Ouverte (<span id="symLbl">BTC</span>)</div>
         <div class="kpi-val" style="color:var(--blue);" id="kpiPos">0.00 €</div>
       </div>
-      <div class="kpi">
+      <div class="kpi" id="kpiPnlCard">
         <div class="kpi-label">PnL Latente (<span id="symLbl2">BTC</span>)</div>
         <div class="kpi-val" id="kpiPnl">0.00 € (0.0%)</div>
+        <div class="pnl-alert-note" id="pnlAlertNote">🔔 Bip fort dès que la PnL latente atteint +350,00 €</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Stop Suiveur / Break-Even</div>
@@ -638,20 +647,21 @@
         </label>
         <label class="field">
           Type d'ordre
-          <select id="orderType" onchange="updateAdvice()">
-            <option value="limit" selected>Limite (entrée/sortie optimisée)</option>
-            <option value="market">Marché (exécution immédiate)</option>
+          <select id="orderType" onchange="onOrderTypeChange()">
+            <option value="market" selected>Marché (achat immédiat au cours en direct)</option>
+            <option value="limit">Limite (seulement si le cours descend à ce prix)</option>
           </select>
         </label>
         <label class="field">
           Prix (€)
-          <input type="number" id="orderPrice" value="84500" min="0.01" step="0.01" oninput="updateAdvice()" />
+          <input type="number" id="orderPrice" value="85200" min="0.01" step="0.01" oninput="onOrderPriceInput()" />
         </label>
         <label class="field">
           Montant (€)
           <input type="number" id="orderAmount" value="150" min="10" step="10" oninput="updateFeePreview()" />
         </label>
       </div>
+      <div id="orderPriceHint" style="font-size:12.5px;color:var(--muted);margin-top:10px;">Prix = cours actuel, mis à jour à chaque rafraîchissement (30 s). L'achat se fait tout de suite à ce cours.</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
         <button class="btn buy" onclick="placeOrder('BUY')">🟢 Passer Ordre d'ACHAT</button>
         <button class="btn sell" onclick="placeOrder('SELL')">🔴 Passer Ordre de VENTE</button>
@@ -772,13 +782,24 @@
     let lastSoundSig = "";
     let lastChartFetchAt = 0;
 
-    function showToast(msg) {
+    /* ===== Alerte sonore PnL latente : bip fort dès +350 € =====
+       Déclenchée une fois par franchissement du seuil (total des positions
+       ouvertes ou une position seule), réarmée si la PnL redescend sous
+       340 € pour éviter les bips en rafale autour du seuil. */
+    const PNL_ALERT_THRESHOLD = 350;
+    const PNL_ALERT_REARM = 340;
+    let pnlAlertArmed = true;
+    let pnlAlertPending = false; // seuil atteint mais son pas encore jouable (page pas touchée / son OFF)
+    let pnlAlertPendingForce = false; // bip de test en attente d'activation audio
+    let lastPnlBeepAt = 0;
+
+    function showToast(msg, durationMs) {
       const t = document.getElementById("toast");
       if (!t) return;
       t.textContent = msg;
       t.classList.add("show");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.remove("show"), 3600);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), durationMs || 3600);
     }
 
     function unlockAudio() {
@@ -787,16 +808,162 @@
         if (Ctx) audioCtx = new Ctx();
       }
       if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
+        audioCtx.resume().then(() => flushPendingPnlBeep()).catch(() => {});
+      } else {
+        flushPendingPnlBeep();
       }
     }
+
+    function flushPendingPnlBeep() {
+      if (!pnlAlertPending || (!soundEnabled && !pnlAlertPendingForce)) return;
+      if (!audioCtx || audioCtx.state !== "running") return;
+      const force = pnlAlertPendingForce;
+      pnlAlertPending = false;
+      pnlAlertPendingForce = false;
+      playPnlAlertBeep(force);
+      checkPnlAlert();
+    }
+
+    // Bip d'alerte bien fort : 6 bips aigus alternés + un dernier plus long,
+    // volume élevé adouci par un compresseur pour ne pas saturer le haut-parleur.
+    function playPnlAlertBeep(force) {
+      if (!force && !soundEnabled) { pnlAlertPending = true; pnlAlertPendingForce = false; return false; }
+      if (!force && Date.now() - lastPnlBeepAt < 2500) return true; // déjà en train de biper
+      pnlAlertPending = false;
+      pnlAlertPendingForce = false;
+      unlockAudio();
+      if (!audioCtx) return false;
+      if (audioCtx.state !== "running") {
+        pnlAlertPending = true;
+        pnlAlertPendingForce = !!force;
+        return false;
+      }
+      lastPnlBeepAt = Date.now();
+
+      const now = audioCtx.currentTime;
+      const master = audioCtx.createGain();
+      master.gain.setValueAtTime(0.95, now);
+      let out = master;
+      if (audioCtx.createDynamicsCompressor) {
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-12, now);
+        comp.ratio.setValueAtTime(12, now);
+        master.connect(comp);
+        out = comp;
+      }
+      out.connect(audioCtx.destination);
+
+      const beeps = [];
+      for (let i = 0; i < 6; i++) {
+        beeps.push({ freq: i % 2 === 0 ? 1567.98 : 2093.00, start: i * 0.34, dur: 0.24 });
+      }
+      beeps.push({ freq: 2093.00, start: 6 * 0.34, dur: 0.55 });
+
+      beeps.forEach(b => {
+        [ { type: "square", gain: 0.55 }, { type: "triangle", gain: 0.45 } ].forEach(voice => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = voice.type;
+          osc.frequency.setValueAtTime(b.freq, now + b.start);
+          gain.gain.setValueAtTime(0.001, now + b.start);
+          gain.gain.exponentialRampToValueAtTime(voice.gain, now + b.start + 0.012);
+          gain.gain.setValueAtTime(voice.gain, now + b.start + Math.max(0.02, b.dur - 0.05));
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + b.start + b.dur);
+          osc.connect(gain);
+          gain.connect(master);
+          osc.start(now + b.start);
+          osc.stop(now + b.start + b.dur + 0.02);
+        });
+      });
+      return true;
+    }
+
+    // PnL latente sur les positions ouvertes, uniquement sur cours en direct
+    // (jamais sur les prix d'attente affichés avant la première connexion).
+    function latentPnlSummary() {
+      let total = 0;
+      let best = null;
+      let hasPosition = false;
+      ["bitcoin", "ethereum", "solana"].forEach(k => {
+        const u = state.units[k] || 0;
+        const avg = state.avgCost[k] || 0;
+        if (u > 0 && avg > 0 && market[k].hasLivePrice) {
+          hasPosition = true;
+          const value = (market[k].price - avg) * u;
+          total += value;
+          if (!best || value > best.value) best = { key: k, sym: market[k].sym, value };
+        }
+      });
+      return { hasPosition, total, best };
+    }
+
+    function checkPnlAlert() {
+      const note = document.getElementById("pnlAlertNote");
+      const card = document.getElementById("kpiPnlCard");
+      const s = latentPnlSummary();
+      const audioReady = !!(audioCtx && audioCtx.state === "running");
+
+      if (!s.hasPosition) {
+        pnlAlertArmed = true;
+        pnlAlertPending = false;
+        pnlAlertPendingForce = false;
+        if (card) card.classList.remove("alert-hit");
+        if (note) note.textContent = "🔔 Bip fort dès que la PnL latente atteint +350,00 €";
+        return;
+      }
+
+      const hitValue = Math.max(s.total, s.best ? s.best.value : -Infinity);
+      const hitLabel = (s.best && s.best.value >= s.total)
+        ? `PnL latente ${s.best.sym}`
+        : "PnL latente totale";
+
+      if (hitValue < PNL_ALERT_REARM) {
+        pnlAlertArmed = true;
+        pnlAlertPending = false;
+        pnlAlertPendingForce = false;
+        if (card) card.classList.remove("alert-hit");
+      }
+
+      if (hitValue >= PNL_ALERT_THRESHOLD && pnlAlertArmed) {
+        pnlAlertArmed = false;
+        if (card) {
+          card.classList.remove("alert-hit");
+          void card.offsetWidth; // relance l'animation de flash
+          card.classList.add("alert-hit");
+        }
+        const sounded = playPnlAlertBeep(false);
+        showToast(`🔔 ${hitLabel} : +${hitValue.toFixed(2)} € — seuil de 350 € atteint !`, 9000);
+        if (note) {
+          note.textContent = sounded
+            ? `✅ Seuil de +350,00 € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — bip émis`
+            : `✅ Seuil de +350,00 € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — touche la page pour entendre le bip`;
+        }
+        return;
+      }
+
+      if (note) {
+        if (hitValue >= PNL_ALERT_THRESHOLD) {
+          note.textContent = pnlAlertPending
+            ? `✅ Seuil de +350,00 € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — touche la page pour entendre le bip`
+            : `✅ Seuil de +350,00 € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — bip émis`;
+        } else {
+          const reste = PNL_ALERT_THRESHOLD - hitValue;
+          note.textContent = `🔔 Bip fort à +350,00 € — reste ${reste.toFixed(2)} €`
+            + (audioReady ? "" : " (touche la page une fois pour activer le son)");
+        }
+      }
+    }
+
+    document.addEventListener("keydown", unlockAudio);
+    document.addEventListener("touchstart", unlockAudio, { passive: true });
 
     function toggleSoundAlert() {
       soundEnabled = !soundEnabled;
       unlockAudio();
       const btn = document.getElementById("soundToggleBtn");
       if (btn) btn.textContent = soundEnabled ? "🔊 Son ON" : "🔇 Son OFF";
-      if (soundEnabled) playAlgoSound("buy");
+      if (soundEnabled && !pnlAlertPending) playAlgoSound("buy");
+      if (soundEnabled) checkPnlAlert();
     }
 
     function playAlgoSound(kind = "buy") {
@@ -868,7 +1035,10 @@
       dayRange: null
     };
 
-    let advice = { type: "limit", price: 84500, amount: 150 };
+    let advice = { type: "market", price: 85200, amount: 150 };
+    // false = le prix du ticket suit le cours en direct (marché) ou le -0,8 % (limite).
+    // true dès que l'utilisateur tape son propre prix limite : on ne l'écrase plus.
+    let orderPriceManual = false;
 
     function saveState() { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {} }
     function loadState() {
@@ -1293,6 +1463,7 @@
 
         ["bitcoin", "ethereum", "solana"].forEach(analyzeAsset);
         checkPendingLimits();
+        syncOrderPrice();
         renderLiveTickers();
         renderPortfolio();
         updateAdvice();
@@ -1368,11 +1539,59 @@
       }
     }
 
+    // Prix du ticket d'ordre : en "Marché", c'est le cours en direct, verrouillé et
+    // resynchronisé à chaque rafraîchissement. En "Limite", il est pré-rempli à -0,8 %
+    // sous le cours (ex. BTC à 85 200 € -> 84 518,40 €) : l'achat attend que le cours
+    // descende jusque-là. Sans cette explication, ce prix décalé ressemble à une erreur.
+    function syncOrderPrice() {
+      const k = document.getElementById("assetSelect").value;
+      const m = market[k];
+      const type = document.getElementById("orderType").value;
+      const input = document.getElementById("orderPrice");
+      input.disabled = type === "market";
+      if (!orderPriceManual) {
+        input.value = (type === "market" ? m.price : m.price * 0.992).toFixed(2);
+      }
+      updateOrderPriceHint();
+    }
+
+    function updateOrderPriceHint() {
+      const hint = document.getElementById("orderPriceHint");
+      if (!hint) return;
+      const k = document.getElementById("assetSelect").value;
+      const m = market[k];
+      const type = document.getElementById("orderType").value;
+      const live = m.hasLivePrice ? "en direct" : "en attente de connexion";
+      if (type === "market") {
+        hint.textContent = `Prix = cours actuel du ${m.sym} (${formatEur(m.price)}, ${live}), mis à jour toutes les 30 s. L'achat se fait tout de suite à ce cours. Pour n'acheter que si le cours baisse, choisis « Limite ».`;
+        return;
+      }
+      const p = parseFloat(document.getElementById("orderPrice").value) || 0;
+      const diffPct = m.price > 0 && p > 0 ? ((p - m.price) / m.price) * 100 : 0;
+      const diffTxt = `${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2).replace(".", ",")} % par rapport au cours actuel (${formatEur(m.price)})`;
+      hint.textContent = orderPriceManual
+        ? `Ton prix limite (${formatEur(p)}, ${diffTxt}) : l'achat ne se fera que si le cours descend à ce prix, sinon l'ordre reste « EN ATTENTE ».`
+        : `Prix limite pré-rempli à −0,8 % sous le cours actuel (${formatEur(m.price)} → ${formatEur(p)}) : l'achat ne se fera que si le cours descend jusque-là, sinon l'ordre reste « EN ATTENTE ». Tu peux modifier ce prix, ou passer en « Marché » pour acheter tout de suite au cours actuel.`;
+    }
+
+    function onOrderTypeChange() {
+      orderPriceManual = false;
+      syncOrderPrice();
+      updateAdvice();
+    }
+
+    function onOrderPriceInput() {
+      orderPriceManual = true;
+      updateOrderPriceHint();
+      updateAdvice();
+    }
+
     function onAssetChange() {
       const k = document.getElementById("assetSelect").value;
       document.getElementById("symLbl").textContent = market[k].sym;
       document.getElementById("symLbl2").textContent = market[k].sym;
-      document.getElementById("orderPrice").value = (market[k].price * 0.992).toFixed(2);
+      orderPriceManual = false;
+      syncOrderPrice();
       updateFeePreview();
       renderLiveTickers();
       renderPortfolio();
@@ -1496,8 +1715,13 @@
 
     function applyAdvice() {
       document.getElementById("orderType").value = advice.type;
+      // Un prix limite conseillé par l'algo ne doit pas être écrasé au prochain
+      // rafraîchissement ; un ordre marché, lui, suit le cours en direct.
+      orderPriceManual = advice.type === "limit";
       document.getElementById("orderPrice").value = advice.price.toFixed(2);
       document.getElementById("orderAmount").value = advice.amount.toFixed(2);
+      if (advice.type === "market") syncOrderPrice();
+      else { document.getElementById("orderPrice").disabled = false; updateOrderPriceHint(); }
       updateFeePreview();
     }
 
@@ -1566,6 +1790,14 @@
         status
       });
 
+      if (status === "EN ATTENTE") {
+        showToast(side === "BUY"
+          ? `⏳ Ordre limite en attente : achat ${m.sym} seulement si le cours descend à ${formatEur(execPrice)} (cours actuel ${formatEur(m.price)}). Pour acheter tout de suite, passe en « Marché ».`
+          : `⏳ Ordre limite en attente : vente ${m.sym} seulement si le cours monte à ${formatEur(execPrice)} (cours actuel ${formatEur(m.price)}).`);
+      } else {
+        showToast(`✅ ${side === "BUY" ? "Achat" : "Vente"} ${m.sym} exécuté à ${formatEur(execPrice)} pour ${amt.toFixed(2)} €.`);
+      }
+
       syncCashInput();
       saveState();
       renderPortfolio();
@@ -1604,6 +1836,7 @@
         pnlEl.style.color = "var(--muted)";
         stopEl.textContent = "Aucun";
       }
+      checkPnlAlert();
     }
 
     function renderOrders() {
@@ -1846,7 +2079,8 @@
       document.getElementById("assetSelect").value = k;
       onAssetChange();
       document.getElementById("orderType").value = "market";
-      document.getElementById("orderPrice").value = market[k].price.toFixed(2);
+      orderPriceManual = false;
+      syncOrderPrice();
       document.getElementById("orderAmount").value = rec.amount.toFixed(2);
       updateFeePreview();
       const amtInput = document.getElementById("orderAmount");
