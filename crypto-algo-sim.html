@@ -66,6 +66,12 @@
     .kpi-label { font-size: 12px; color: var(--muted); }
     .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
     .pnl-alert-note { font-size: 11.5px; color: var(--gold); font-weight: 700; margin-top: 5px; line-height: 1.35; }
+    .pnl-threshold-row { margin-top: 10px; }
+    .pnl-threshold-row label { display: block; font-size: 11.5px; color: var(--muted); font-weight: 700; margin-bottom: 5px; }
+    .pnl-threshold-controls { display: flex; gap: 6px; align-items: stretch; }
+    .pnl-threshold-controls .btn { flex: 0 0 auto; padding: 4px 10px; }
+    .pnl-threshold-controls input { flex: 1 1 auto; min-width: 0; text-align: center; padding: 6px 8px; min-height: 32px; }
+    .pnl-threshold-hint { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
     .kpi.alert-hit { border-color: var(--green); animation: pnlAlertPulse 0.9s ease-in-out 6; }
     @keyframes pnlAlertPulse {
       0%, 100% { background: var(--panel); box-shadow: none; }
@@ -298,7 +304,7 @@
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
         <button class="btn sm" onclick="playAlgoSound('buy')">Test Achat</button>
         <button class="btn sm" onclick="playAlgoSound('sell')">Test Vente</button>
-        <button class="btn sm" onclick="playPnlAlertBeep(true)">🔔 Test bip 350 €</button>
+        <button class="btn sm" id="pnlTestBeepBtn" onclick="playPnlAlertBeep(true)">🔔 Test bip 350 €</button>
         <button class="btn" onclick="fetchCryptoLive(true)">🔄 Actualiser Cours</button>
         <button class="btn primary" onclick="runBacktest()">▶ Backtest Optimisé</button>
       </div>
@@ -338,6 +344,15 @@
         <div class="kpi-label">PnL Latente (<span id="symLbl2">BTC</span>)</div>
         <div class="kpi-val" id="kpiPnl">0.00 € (0.0%)</div>
         <div class="pnl-alert-note" id="pnlAlertNote">🔔 Bip fort dès que la PnL latente atteint +350,00 €</div>
+        <div class="pnl-threshold-row">
+          <label for="pnlAlertThresholdInput">Seuil du bip PnL (€) — augmente-le si tu veux</label>
+          <div class="pnl-threshold-controls">
+            <button type="button" class="btn sm" onclick="stepPnlAlertThreshold(-50)" aria-label="Baisser le seuil du bip de 50 euros">−50</button>
+            <input type="number" id="pnlAlertThresholdInput" value="350" min="10" step="10" inputmode="decimal" onchange="setPnlAlertThreshold(this.value)" onkeydown="if (event.key === 'Enter') this.blur();" />
+            <button type="button" class="btn sm" onclick="stepPnlAlertThreshold(50)" aria-label="Augmenter le seuil du bip de 50 euros">+50</button>
+          </div>
+          <div class="pnl-threshold-hint">Tape le montant que tu veux (ex. 500, 750, 1 000) : il est enregistré automatiquement et gardé à la prochaine ouverture.</div>
+        </div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Stop Suiveur / Break-Even</div>
@@ -782,13 +797,64 @@
     let lastSoundSig = "";
     let lastChartFetchAt = 0;
 
-    /* ===== Alerte sonore PnL latente : bip fort dès +350 € =====
+    /* ===== Alerte sonore PnL latente : bip fort dès le seuil choisi =====
+       Seuil réglable par l'utilisateur (350 € par défaut, augmentable ou
+       baissable dans la carte PnL, enregistré dans l'état sauvegardé).
        Déclenchée une fois par franchissement du seuil (total des positions
-       ouvertes ou une position seule), réarmée si la PnL redescend sous
-       340 € pour éviter les bips en rafale autour du seuil. */
-    const PNL_ALERT_THRESHOLD = 350;
-    const PNL_ALERT_REARM = 340;
+       ouvertes ou une position seule), réarmée si la PnL redescend un peu
+       sous le seuil pour éviter les bips en rafale autour du seuil. */
+    const PNL_ALERT_DEFAULT = 350;
+    let pnlAlertThreshold = PNL_ALERT_DEFAULT;
     let pnlAlertArmed = true;
+
+    function pnlAlertRearmLevel() {
+      return Math.max(0, pnlAlertThreshold - Math.max(10, pnlAlertThreshold * 0.03));
+    }
+
+    function fmtPnlThreshold() {
+      return pnlAlertThreshold.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function syncPnlAlertUi() {
+      const inp = document.getElementById("pnlAlertThresholdInput");
+      if (inp && document.activeElement !== inp) inp.value = pnlAlertThreshold;
+      const btn = document.getElementById("pnlTestBeepBtn");
+      if (btn) btn.textContent = "🔔 Test bip " + fmtPnlThreshold() + " €";
+    }
+
+    // Change le seuil du bip (saisie libre ou boutons −50 / +50), l'enregistre
+    // et réarme l'alerte pour le nouveau montant.
+    function setPnlAlertThreshold(value) {
+      const parsed = parseFloat(String(value).replace(/\s/g, "").replace(",", "."));
+      if (!isFinite(parsed) || parsed <= 0) {
+        syncPnlAlertUi();
+        showToast("⚠️ Seuil invalide : tape un montant en euros supérieur à 0 (ex. 500).", 5000);
+        return;
+      }
+      const previous = pnlAlertThreshold;
+      pnlAlertThreshold = Math.round(parsed * 100) / 100;
+      if (typeof state !== "undefined" && state) {
+        state.pnlAlertThreshold = pnlAlertThreshold;
+        saveState();
+      }
+      pnlAlertPending = false;
+      pnlAlertPendingForce = false;
+      const card = document.getElementById("kpiPnlCard");
+      if (card) card.classList.remove("alert-hit");
+      // Si on augmente le seuil alors que la PnL est déjà au-dessus du nouveau
+      // montant, pas de nouveau bip : il sonnera au prochain franchissement.
+      // Si on le baisse sous la PnL actuelle, le bip part tout de suite.
+      const s = latentPnlSummary();
+      const hitValue = s.hasPosition ? Math.max(s.total, s.best ? s.best.value : -Infinity) : -Infinity;
+      pnlAlertArmed = !(pnlAlertThreshold > previous && hitValue >= pnlAlertThreshold);
+      syncPnlAlertUi();
+      showToast("🔔 Seuil du bip PnL réglé à +" + fmtPnlThreshold() + " €", 5000);
+      checkPnlAlert();
+    }
+
+    function stepPnlAlertThreshold(delta) {
+      setPnlAlertThreshold(Math.max(10, pnlAlertThreshold + delta));
+    }
     let pnlAlertPending = false; // seuil atteint mais son pas encore jouable (page pas touchée / son OFF)
     let pnlAlertPendingForce = false; // bip de test en attente d'activation audio
     let lastPnlBeepAt = 0;
@@ -908,7 +974,7 @@
         pnlAlertPending = false;
         pnlAlertPendingForce = false;
         if (card) card.classList.remove("alert-hit");
-        if (note) note.textContent = "🔔 Bip fort dès que la PnL latente atteint +350,00 €";
+        if (note) note.textContent = "🔔 Bip fort dès que la PnL latente atteint +" + fmtPnlThreshold() + " €";
         return;
       }
 
@@ -917,14 +983,14 @@
         ? `PnL latente ${s.best.sym}`
         : "PnL latente totale";
 
-      if (hitValue < PNL_ALERT_REARM) {
+      if (hitValue < pnlAlertRearmLevel()) {
         pnlAlertArmed = true;
         pnlAlertPending = false;
         pnlAlertPendingForce = false;
         if (card) card.classList.remove("alert-hit");
       }
 
-      if (hitValue >= PNL_ALERT_THRESHOLD && pnlAlertArmed) {
+      if (hitValue >= pnlAlertThreshold && pnlAlertArmed) {
         pnlAlertArmed = false;
         if (card) {
           card.classList.remove("alert-hit");
@@ -932,23 +998,23 @@
           card.classList.add("alert-hit");
         }
         const sounded = playPnlAlertBeep(false);
-        showToast(`🔔 ${hitLabel} : +${hitValue.toFixed(2)} € — seuil de 350 € atteint !`, 9000);
+        showToast(`🔔 ${hitLabel} : +${hitValue.toFixed(2)} € — seuil de ${fmtPnlThreshold()} € atteint !`, 9000);
         if (note) {
           note.textContent = sounded
-            ? `✅ Seuil de +350,00 € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — bip émis`
-            : `✅ Seuil de +350,00 € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — touche la page pour entendre le bip`;
+            ? `✅ Seuil de +${fmtPnlThreshold()} € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — bip émis`
+            : `✅ Seuil de +${fmtPnlThreshold()} € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — touche la page pour entendre le bip`;
         }
         return;
       }
 
       if (note) {
-        if (hitValue >= PNL_ALERT_THRESHOLD) {
+        if (hitValue >= pnlAlertThreshold) {
           note.textContent = pnlAlertPending
-            ? `✅ Seuil de +350,00 € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — touche la page pour entendre le bip`
-            : `✅ Seuil de +350,00 € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — bip émis`;
+            ? `✅ Seuil de +${fmtPnlThreshold()} € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — touche la page pour entendre le bip`
+            : `✅ Seuil de +${fmtPnlThreshold()} € atteint (${hitLabel} : +${hitValue.toFixed(2)} €) — bip émis`;
         } else {
-          const reste = PNL_ALERT_THRESHOLD - hitValue;
-          note.textContent = `🔔 Bip fort à +350,00 € — reste ${reste.toFixed(2)} €`
+          const reste = pnlAlertThreshold - hitValue;
+          note.textContent = `🔔 Bip fort à +${fmtPnlThreshold()} € — reste ${reste.toFixed(2)} €`
             + (audioReady ? "" : " (touche la page une fois pour activer le son)");
         }
       }
@@ -1032,7 +1098,8 @@
       fees: 0,
       orders: [],
       salesHistory: [],
-      dayRange: null
+      dayRange: null,
+      pnlAlertThreshold: PNL_ALERT_DEFAULT
     };
 
     let advice = { type: "market", price: 85200, amount: 150 };
@@ -1048,6 +1115,11 @@
           const parsed = JSON.parse(raw);
           state = Object.assign(state, parsed);
           if (!Array.isArray(state.salesHistory)) state.salesHistory = [];
+          const savedThreshold = parseFloat(state.pnlAlertThreshold);
+          pnlAlertThreshold = (isFinite(savedThreshold) && savedThreshold > 0)
+            ? Math.round(savedThreshold * 100) / 100
+            : PNL_ALERT_DEFAULT;
+          state.pnlAlertThreshold = pnlAlertThreshold;
         }
       } catch (e) {}
     }
@@ -1862,6 +1934,7 @@
     function resetPortfolio() {
       const init = Math.max(0, parseFloat(document.getElementById("customCashInput").value) || parseFloat(document.getElementById("initCap").value) || 1000);
       const keepDayRange = state.dayRange;
+      const keepPnlAlertThreshold = pnlAlertThreshold;
       state = {
         cash: init,
         units: { bitcoin: 0, ethereum: 0, solana: 0 },
@@ -1871,7 +1944,8 @@
         fees: 0,
         orders: [],
         salesHistory: [],
-        dayRange: keepDayRange
+        dayRange: keepDayRange,
+        pnlAlertThreshold: keepPnlAlertThreshold
       };
       syncCashInput();
       saveState();
@@ -2765,6 +2839,7 @@
     }
 
     loadState();
+    syncPnlAlertUi();
     syncCashInput();
     renderLiveTickers();
     onAssetChange();
