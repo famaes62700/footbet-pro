@@ -682,7 +682,7 @@
     <div class="card">
       <div class="card-title">
         <span>⚙️ Paramètres Stratégie &amp; Gestion du Risque</span>
-        <span style="font-size:12px;color:var(--muted);" id="sourceBadge">Source : CoinGecko / Binance EUR</span>
+        <span style="font-size:12px;color:var(--muted);" id="sourceBadge">Source : Binance / Kraken / Coinbase EUR</span>
       </div>
       <div class="grid-3">
         <label class="field">
@@ -1187,79 +1187,134 @@
       }
     }
 
-    async function fetchCryptoLive(forceHistory = false) {
-      ensureDayRange();
-      const statusEl = document.getElementById("liveStatus");
-      statusEl.textContent = "Actualisation des cours...";
-      let sourceUsed = "";
+    let liveFetchBusy = false;
+    let liveRetryTimer = null;
 
+    async function fetchJsonTimeout(url, ms) {
+      const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), ms || 8000) : null;
       try {
-        const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true");
-        if (res.ok) {
-          const d = await res.json();
-          ["bitcoin", "ethereum", "solana"].forEach(k => {
-            if (d[k] && typeof d[k].eur === "number") {
-              applyPriceUpdate(k, d[k].eur, d[k].eur_24h_change);
-              sourceUsed = "CoinGecko EUR";
+        const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (_) {
+        return null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    // Sources cours EUR, dans l'ordre. api.binance.com est bloqué depuis la France
+    // (erreur 451) : on passe par data-api.binance.vision, le miroir public des
+    // données de marché Binance (même API, pas de blocage géographique).
+    // Replis : Kraken, Coinbase, puis CoinGecko (limite de débit stricte, en dernier).
+    async function fetchLivePrices() {
+      // 1) Binance Vision
+      let d = await fetchJsonTimeout('https://data-api.binance.vision/api/v3/ticker/24hr?symbols=["BTCEUR","ETHEUR","SOLEUR"]');
+      if (Array.isArray(d) && d.length) {
+        let ok = 0;
+        d.forEach(item => {
+          const k = item.symbol === "BTCEUR" ? "bitcoin" : (item.symbol === "ETHEUR" ? "ethereum" : (item.symbol === "SOLEUR" ? "solana" : null));
+          if (!k) return;
+          const lp = parseFloat(item.lastPrice);
+          if (lp > 0) { applyPriceUpdate(k, lp, parseFloat(item.priceChangePercent)); ok++; }
+        });
+        if (ok === 3) return "Binance EUR";
+        if (ok > 0) return "Binance EUR (partiel)";
+      }
+      // 2) Kraken
+      d = await fetchJsonTimeout("https://api.kraken.com/0/public/Ticker?pair=XBTEUR,ETHEUR,SOLEUR");
+      if (d && d.result) {
+        const map = { XXBTZEUR: "bitcoin", XETHZEUR: "ethereum", SOLEUR: "solana" };
+        let ok = 0;
+        Object.keys(map).forEach(pair => {
+          const t = d.result[pair];
+          if (!t || !t.c) return;
+          const lp = parseFloat(t.c[0]);
+          const open = parseFloat(t.o);
+          const chg = open > 0 ? ((lp - open) / open) * 100 : NaN;
+          if (lp > 0) { applyPriceUpdate(map[pair], lp, chg); ok++; }
+        });
+        if (ok > 0) return "Kraken EUR";
+      }
+      // 3) Coinbase Exchange
+      const cb = await Promise.all([["bitcoin", "BTC-EUR"], ["ethereum", "ETH-EUR"], ["solana", "SOL-EUR"]].map(async pair => {
+        const st = await fetchJsonTimeout(`https://api.exchange.coinbase.com/products/${pair[1]}/stats`);
+        if (!st) return 0;
+        const lp = parseFloat(st.last);
+        const open = parseFloat(st.open);
+        const chg = open > 0 ? ((lp - open) / open) * 100 : NaN;
+        if (lp > 0) { applyPriceUpdate(pair[0], lp, chg); return 1; }
+        return 0;
+      }));
+      if (cb.reduce((a, b) => a + b, 0) > 0) return "Coinbase EUR";
+      // 4) CoinGecko (dernier recours : quota gratuit vite épuisé)
+      d = await fetchJsonTimeout("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true");
+      if (d) {
+        let ok = 0;
+        ["bitcoin", "ethereum", "solana"].forEach(k => {
+          if (d[k] && typeof d[k].eur === "number") { applyPriceUpdate(k, d[k].eur, d[k].eur_24h_change); ok++; }
+        });
+        if (ok > 0) return "CoinGecko EUR";
+      }
+      return "";
+    }
+
+    async function fetchCryptoLive(forceHistory = false) {
+      if (liveFetchBusy) return;
+      liveFetchBusy = true;
+      try {
+        ensureDayRange();
+        const statusEl = document.getElementById("liveStatus");
+        statusEl.textContent = "Actualisation des cours...";
+
+        const sourceUsed = await fetchLivePrices();
+
+        const sel = document.getElementById("assetSelect").value;
+        const nowMs = Date.now();
+        if (forceHistory || nowMs - lastChartFetchAt > 180000) {
+          // Historique horaire pour EMA/RSI/ATR : Binance Vision d'abord
+          let hist = [];
+          const kl = await fetchJsonTimeout(`https://data-api.binance.vision/api/v3/klines?symbol=${market[sel].binance}&interval=1h&limit=48`);
+          if (Array.isArray(kl)) hist = kl.map(c => parseFloat(c[4])).filter(v => v > 0);
+          if (hist.length <= 25) {
+            const hData = await fetchJsonTimeout(`https://api.coingecko.com/api/v3/coins/${sel}/market_chart?vs_currency=eur&days=2`);
+            if (hData && Array.isArray(hData.prices)) {
+              hist = hData.prices.map(p => Number(p[1])).filter(v => v > 0);
             }
-          });
+          }
+          if (hist.length > 25) {
+            market[sel].history = hist;
+            lastChartFetchAt = nowMs;
+          }
         }
-      } catch (_) {}
 
-      if (!sourceUsed) {
-        try {
-          const bRes = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=["BTCEUR","ETHEUR","SOLEUR"]');
-          if (bRes.ok) {
-            const arr = await bRes.json();
-            if (Array.isArray(arr)) {
-              arr.forEach(item => {
-                const k = item.symbol === "BTCEUR" ? "bitcoin" : (item.symbol === "ETHEUR" ? "ethereum" : "solana");
-                const lp = parseFloat(item.lastPrice);
-                const chg = parseFloat(item.priceChangePercent);
-                if (!Number.isNaN(lp) && lp > 0) {
-                  applyPriceUpdate(k, lp, chg);
-                  sourceUsed = "Binance EUR";
-                }
-              });
-            }
-          }
-        } catch (_) {}
+        await seedDayRangeFromCandles();
+
+        ["bitcoin", "ethereum", "solana"].forEach(analyzeAsset);
+        checkPendingLimits();
+        renderLiveTickers();
+        renderPortfolio();
+        updateAdvice();
+        updateDca();
+        updateCycleLive();
+        runCycleSim();
+        runTierSim();
+
+        const nowStr = new Date().toLocaleTimeString("fr-FR");
+        if (sourceUsed) {
+          statusEl.textContent = `🟢 ${sourceUsed} en direct (${nowStr}) • Cycle 30s`;
+          statusEl.style.color = "var(--green)";
+          if (liveRetryTimer) { clearTimeout(liveRetryTimer); liveRetryTimer = null; }
+        } else {
+          statusEl.textContent = `🔴 Pas de connexion aux cours (${nowStr}) — nouvel essai dans 10 s…`;
+          statusEl.style.color = "var(--red)";
+          if (liveRetryTimer) clearTimeout(liveRetryTimer);
+          liveRetryTimer = setTimeout(() => fetchCryptoLive(false), 10000);
+        }
+      } finally {
+        liveFetchBusy = false;
       }
-
-      const sel = document.getElementById("assetSelect").value;
-      const nowMs = Date.now();
-      if (forceHistory || nowMs - lastChartFetchAt > 180000) {
-        try {
-          const hRes = await fetch(`https://api.coingecko.com/api/v3/coins/${sel}/market_chart?vs_currency=eur&days=2`);
-          if (hRes.ok) {
-            const hData = await hRes.json();
-            if (Array.isArray(hData.prices) && hData.prices.length > 25) {
-              const hist = hData.prices.map(p => Number(p[1])).filter(v => v > 0);
-              if (hist.length > 25) {
-                market[sel].history = hist;
-                lastChartFetchAt = nowMs;
-              }
-            }
-          }
-        } catch (_) {}
-      }
-
-      await seedDayRangeFromCandles();
-
-      ["bitcoin", "ethereum", "solana"].forEach(analyzeAsset);
-      checkPendingLimits();
-      renderLiveTickers();
-      renderPortfolio();
-      updateAdvice();
-      updateDca();
-      updateCycleLive();
-      runCycleSim();
-      runTierSim();
-
-      const nowStr = new Date().toLocaleTimeString("fr-FR");
-      statusEl.textContent = sourceUsed
-        ? `${sourceUsed} en direct (${nowStr}) • Cycle 30s`
-        : `Dernier cours affiché (${nowStr}) • Repli actif • Cycle 30s`;
     }
 
     function checkPendingLimits() {
@@ -1573,4 +1628,335 @@
 
     function resetPortfolio() {
       const init = Math.max(0, parseFloat(document.getElementById("customCashInput").value) || parseFloat(document.getElementById("initCap").value) || 1000);
-      const ke
+      const keepDayRange = state.dayRange;
+      state = {
+        cash: init,
+        units: { bitcoin: 0, ethereum: 0, solana: 0 },
+        avgCost: { bitcoin: 0, ethereum: 0, solana: 0 },
+        highWater: { bitcoin: 0, ethereum: 0, solana: 0 },
+        tp1Done: { bitcoin: false, ethereum: false, solana: false },
+        fees: 0,
+        orders: [],
+        salesHistory: [],
+        dayRange: keepDayRange
+      };
+      syncCashInput();
+      saveState();
+      renderPortfolio();
+      renderOrders();
+      renderSalesGains();
+      updateAdvice();
+    }
+
+    function runBacktest() {
+      const k = document.getElementById("btAsset").value;
+      const cap = Math.max(100, parseFloat(document.getElementById("initCap").value) || 1000);
+      const riskPct = (parseFloat(document.getElementById("riskPct").value) || 1.5) / 100;
+      const tp1Pct = (parseFloat(document.getElementById("tp1Pct").value) || 5.0) / 100;
+      const atrMult = parseFloat(document.getElementById("atrMult").value) || 2.0;
+      const feeRate = (parseFloat(document.getElementById("feePct").value) || 0.1) / 100;
+
+      let prices = market[k].history.slice();
+      if (prices.length < 40) {
+        let p = market[k].price * 0.90;
+        prices = [];
+        for (let i = 0; i < 90; i++) {
+          p *= (1 + Math.sin(i * 0.25) * 0.012 + 0.0012);
+          prices.push(p);
+        }
+      }
+
+      let cash = cap, units = 0, entry = 0, hw = 0, tp1 = false, peak = cap, maxDd = 0, trades = 0, wins = 0;
+      const eq = [];
+
+      for (let i = 22; i < prices.length; i++) {
+        const sub = prices.slice(0, i + 1);
+        const p = prices[i];
+        const e9 = calcEMA(sub.slice(-9), 9);
+        const e21 = calcEMA(sub.slice(-21), 21);
+        const rsi = calcRSI(sub, 14);
+        const stopDist = Math.max(0.018, (calcATRPct(sub, 14) * atrMult) / 100);
+
+        if (units > 0) {
+          hw = Math.max(hw, p);
+          const trail = tp1 ? Math.max(entry, hw * (1 - stopDist)) : Math.max(entry * (1 - stopDist), hw * (1 - stopDist));
+          if (p <= trail) {
+            const val = units * p * (1 - feeRate);
+            if (p > entry) wins++;
+            cash += val;
+            units = 0;
+            trades++;
+          } else if (!tp1 && p >= entry * (1 + tp1Pct)) {
+            const sellU = units * 0.4;
+            cash += sellU * p * (1 - feeRate);
+            units -= sellU;
+            tp1 = true;
+          }
+        } else if (e9 > e21 && rsi >= 45 && rsi <= 65) {
+          const alloc = Math.min(cash, (cash * riskPct) / stopDist);
+          if (alloc > 20) {
+            units = (alloc * (1 - feeRate)) / p;
+            cash -= alloc;
+            entry = p;
+            hw = p;
+            tp1 = false;
+          }
+        }
+        const curEq = cash + units * p;
+        eq.push(curEq);
+        peak = Math.max(peak, curEq);
+        maxDd = Math.max(maxDd, ((peak - curEq) / peak) * 100);
+      }
+
+      const finalEq = eq[eq.length - 1] || cap;
+      const roi = ((finalEq - cap) / cap) * 100;
+      document.getElementById("btFinal").textContent = finalEq.toFixed(2) + " €";
+      document.getElementById("btRoi").textContent = (roi >= 0 ? "+" : "") + roi.toFixed(1) + "%";
+      document.getElementById("btRoi").style.color = roi >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("btDd").textContent = "-" + maxDd.toFixed(1) + "%";
+      document.getElementById("btWin").textContent = `${trades} / ${trades ? Math.round((wins / trades) * 100) : 0}%`;
+
+      const cv = document.getElementById("eqChart");
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (eq.length < 2) return;
+      const minV = Math.min(...eq) * 0.995;
+      const maxV = Math.max(...eq) * 1.005;
+      const span = Math.max(1, maxV - minV);
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      eq.forEach((v, idx) => {
+        const x = 18 + (idx / (eq.length - 1)) * (cv.width - 36);
+        const y = cv.height - 18 - ((v - minV) / span) * (cv.height - 36);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    /* ================= OPTIMISEUR DCA ================= */
+    const DCA_PROFILES = {
+      prudent:   { label: "Prudent",   maxMult: 1.5, obRsi: 68, obMult: 0,    trendBoost: 1.10, trendCut: 0.60,
+                   desc: "Prudent : renfort jusqu'à ×1,5 en survente, achat réduit en tendance baissière, suspendu en surachat (RSI ≥ 68)." },
+      equilibre: { label: "Équilibré", maxMult: 2.0, obRsi: 70, obMult: 0,    trendBoost: 1.20, trendCut: 0.70,
+                   desc: "Équilibré : renfort jusqu'à ×2,0 en survente, achat suspendu en surachat (RSI ≥ 70)." },
+      dynamique: { label: "Dynamique", maxMult: 2.5, obRsi: 72, obMult: 0.25, trendBoost: 1.30, trendCut: 0.80,
+                   desc: "Dynamique : renfort jusqu'à ×2,5 en survente, achat réduit à ×0,25 (au lieu de suspendu) en surachat (RSI ≥ 72)." }
+    };
+    let dcaProfile = "equilibre";
+    let dcaHist = { asset: "", prices: [], source: "", at: 0 };
+    let dcaHistLoading = false;
+
+    function fmtMult(x) { return "×" + x.toFixed(2).replace(".", ","); }
+
+    function computeDcaMultiplier(m, profileKey) {
+      const p = DCA_PROFILES[profileKey];
+      const rsi = m.rsi;
+      let rsiMult, rsiNote;
+      if (rsi >= p.obRsi) {
+        rsiMult = p.obMult;
+        rsiNote = `Surachat : RSI ${rsi.toFixed(0)} ≥ ${p.obRsi}`;
+      } else if (rsi <= 30) {
+        rsiMult = p.maxMult;
+        rsiNote = `Survente forte : RSI ${rsi.toFixed(0)}`;
+      } else if (rsi < 50) {
+        rsiMult = 1 + (p.maxMult - 1) * (50 - rsi) / 20;
+        rsiNote = `RSI bas (${rsi.toFixed(0)}) : achat renforcé`;
+      } else {
+        rsiMult = Math.max(p.obMult, 1 - (1 - p.obMult) * (rsi - 50) / Math.max(1, p.obRsi - 50));
+        rsiNote = rsi >= 60 ? `RSI élevé (${rsi.toFixed(0)}) : achat réduit` : `RSI neutre (${rsi.toFixed(0)})`;
+      }
+      const trendUp = m.ema9 > m.ema21;
+      const trendMult = trendUp ? p.trendBoost : p.trendCut;
+      let mult = rsiMult * trendMult;
+      mult = Math.max(0, Math.min(p.maxMult, mult));
+      return { mult, rsiMult, trendMult, trendUp, rsiNote };
+    }
+
+    function computeDcaRecommendation(k) {
+      const m = market[k];
+      const budget = Math.max(0, parseFloat(document.getElementById("dcaBudget").value) || 0);
+      const r = computeDcaMultiplier(m, dcaProfile);
+      const amount = Number((budget * r.mult).toFixed(2));
+      return { amount, budget, mult: r.mult, rsiMult: r.rsiMult, trendMult: r.trendMult, trendUp: r.trendUp, rsiNote: r.rsiNote, m };
+    }
+
+    function updateDca() {
+      const sel = document.getElementById("dcaAsset");
+      if (!sel) return;
+      const k = sel.value || "bitcoin";
+      const rec = computeDcaRecommendation(k);
+      const m = rec.m;
+
+      document.getElementById("dcaRecSym").textContent = m.sym;
+      const amtEl = document.getElementById("dcaRecAmount");
+      amtEl.textContent = rec.amount.toFixed(2) + " €";
+      amtEl.style.color = rec.amount <= 0 ? "var(--red)" : (rec.mult > 1.05 ? "var(--green)" : (rec.mult < 0.95 ? "var(--gold)" : "var(--text)"));
+
+      const units = m.price > 0 ? rec.amount / m.price : 0;
+      const subEl = document.getElementById("dcaRecSub");
+      if (rec.amount <= 0) {
+        subEl.textContent = `Achat suspendu cette semaine : ${rec.rsiNote}. Le budget de ${rec.budget.toFixed(2)} € reste en réserve pour une semaine plus favorable.`;
+      } else {
+        subEl.textContent = `Budget ${rec.budget.toFixed(2)} € ${fmtMult(rec.mult)} = ${rec.amount.toFixed(2)} €, soit ≈ ${units.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} ${m.sym} au cours actuel (${formatEur(m.price)}).`;
+      }
+
+      document.getElementById("dcaPills").innerHTML = `
+        <span class="ind-pill">${rec.rsiNote} → ${fmtMult(rec.rsiMult)}</span>
+        <span class="ind-pill" style="color:${rec.trendUp ? "var(--green)" : "var(--red)"};">Tendance EMA 9/21 ${rec.trendUp ? "haussière" : "baissière"} → ${fmtMult(rec.trendMult)}</span>
+        <span class="ind-pill">ATR : ${m.atrPct.toFixed(2)}%</span>
+        <span class="ind-pill" style="color:var(--blue);">Profil : ${DCA_PROFILES[dcaProfile].label}</span>
+      `;
+
+      const mv = document.getElementById("dcaMultVal");
+      mv.textContent = fmtMult(rec.mult);
+      mv.style.color = rec.mult <= 0 ? "var(--red)" : (rec.mult > 1.05 ? "var(--green)" : (rec.mult < 0.95 ? "var(--gold)" : "var(--text)"));
+      document.getElementById("dcaMultFill").style.width = Math.min(100, (rec.mult / 2.5) * 100) + "%";
+      document.getElementById("dcaMultFill").style.background = rec.mult <= 0 ? "var(--red)" : (rec.mult < 0.95 ? "var(--gold)" : "var(--green)");
+    }
+
+    function setDcaProfile(key) {
+      if (!DCA_PROFILES[key]) return;
+      dcaProfile = key;
+      document.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-profile") === key));
+      document.getElementById("dcaProfileDesc").textContent = DCA_PROFILES[key].desc;
+      document.getElementById("cmpOptProfile").textContent = DCA_PROFILES[key].label;
+      updateDca();
+      runDcaCompare();
+    }
+
+    function onDcaAssetChange() {
+      updateDca();
+      if (dcaHist.asset !== document.getElementById("dcaAsset").value) fetchDcaHistory(false);
+      else runDcaCompare();
+    }
+
+    function applyDcaToTicket() {
+      const k = document.getElementById("dcaAsset").value;
+      const rec = computeDcaRecommendation(k);
+      if (rec.amount <= 0) {
+        showToast(`DCA ${market[k].sym} : achat suspendu cette semaine (${rec.rsiNote}). Montant conseillé : 0 €.`);
+        return;
+      }
+      if (rec.amount < 10) {
+        showToast(`Montant DCA conseillé (${rec.amount.toFixed(2)} €) inférieur au minimum du ticket (10 €).`);
+        return;
+      }
+      document.getElementById("assetSelect").value = k;
+      onAssetChange();
+      document.getElementById("orderType").value = "market";
+      document.getElementById("orderPrice").value = market[k].price.toFixed(2);
+      document.getElementById("orderAmount").value = rec.amount.toFixed(2);
+      updateFeePreview();
+      const amtInput = document.getElementById("orderAmount");
+      amtInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      showToast(`Ticket d'ordre rempli : ACHAT marché ${market[k].sym} pour ${rec.amount.toFixed(2)} € (DCA ${fmtMult(rec.mult)}). Vérifiez puis cliquez sur « Passer Ordre d'ACHAT ».`);
+    }
+
+    async function fetchDcaHistory(manual) {
+      if (dcaHistLoading) return;
+      dcaHistLoading = true;
+      const k = document.getElementById("dcaAsset").value;
+      const statusEl = document.getElementById("dcaHistStatus");
+      statusEl.textContent = "Historique : chargement des 365 jours…";
+      let prices = [];
+      let source = "";
+
+      try {
+        const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${market[k].binance}&interval=1d&limit=365`);
+        if (r.ok) {
+          const d = await r.json();
+          if (Array.isArray(d)) {
+            prices = d.map(c => parseFloat(c[4])).filter(v => v > 0);
+            if (prices.length >= 60) source = "Binance"; else prices = [];
+          }
+        }
+      } catch (e) {}
+
+      if (prices.length < 60) {
+        try {
+          const r = await fetch(`https://api.coingecko.com/api/v3/coins/${k}/market_chart?vs_currency=eur&days=365`);
+          if (r.ok) {
+            const d = await r.json();
+            if (Array.isArray(d.prices)) {
+              const bp = d.prices.map(p => Number(p[1])).filter(v => v > 0);
+              if (bp.length >= 60) { prices = bp; source = "CoinGecko"; }
+            }
+          }
+        } catch (e) {}
+      }
+
+      dcaHistLoading = false;
+      if (prices.length >= 60) {
+        dcaHist = { asset: k, prices, source, at: Date.now() };
+        statusEl.textContent = `Historique : ${source} • ${prices.length} cours journaliers • chargé à ${new Date().toLocaleTimeString("fr-FR")}`;
+        runDcaCompare();
+      } else {
+        statusEl.textContent = "Historique : sources CoinGecko/Binance injoignables pour le moment.";
+        document.getElementById("dcaVerdict").textContent = "⚠️ Comparatif 365 jours indisponible : l'historique des cours n'a pas pu être chargé. La recommandation DCA en direct, elle, fonctionne. Utilisez le bouton « Relancer le comparatif 365 j ».";
+        document.getElementById("dcaVerdict").style.color = "var(--gold)";
+      }
+    }
+
+    function simulateDca(prices, budget, profileKey) {
+      const start = 21;
+      let unitsC = 0, investedC = 0, buysC = 0;
+      let unitsO = 0, investedO = 0, reserve = 0, buysO = 0, skippedO = 0, weeks = 0;
+      const curveC = [], curveO = [];
+      for (let i = start; i < prices.length; i++) {
+        const p = prices[i];
+        if ((i - start) % 7 === 0) {
+          weeks++;
+          unitsC += budget / p; investedC += budget; buysC++;
+          reserve += budget;
+          const sub = prices.slice(0, i + 1);
+          const tmp = { rsi: calcRSI(sub, 14), ema9: calcEMA(sub.slice(-9), 9), ema21: calcEMA(sub.slice(-21), 21) };
+          const mult = computeDcaMultiplier(tmp, profileKey).mult;
+          const amt = Math.min(reserve, budget * mult);
+          if (amt >= 1) { unitsO += amt / p; investedO += amt; reserve -= amt; buysO++; }
+          else skippedO++;
+        }
+        curveC.push(unitsC * p);
+        curveO.push(unitsO * p + reserve);
+      }
+      const last = prices[prices.length - 1];
+      const envelope = budget * weeks;
+      return {
+        weeks, envelope,
+        classic:   { invested: investedC, value: unitsC * last, avg: unitsC > 0 ? investedC / unitsC : 0, buys: buysC },
+        optimized: { invested: investedO, value: unitsO * last + reserve, reserve, avg: unitsO > 0 ? investedO / unitsO : 0, buys: buysO, skipped: skippedO },
+        curveC, curveO
+      };
+    }
+
+    function fmtSignedEur(v) {
+      return (v >= 0 ? "+" : "−") + Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    }
+
+    function runDcaCompare() {
+      if (!dcaHist.prices || dcaHist.prices.length < 60) return;
+      if (dcaHist.asset !== document.getElementById("dcaAsset").value) return;
+      const budget = Math.max(0, parseFloat(document.getElementById("dcaBudget").value) || 0);
+      if (budget <= 0) return;
+      const res = simulateDca(dcaHist.prices, budget, dcaProfile);
+      const sym = market[dcaHist.asset].sym;
+
+      document.getElementById("cmpClassEnv").textContent = res.envelope.toFixed(2) + " €";
+      document.getElementById("cmpClassInv").textContent = res.classic.invested.toFixed(2) + " €";
+      document.getElementById("cmpClassVal").textContent = res.classic.value.toFixed(2) + " €";
+      const gC = res.classic.value - res.envelope;
+      const gCEl = document.getElementById("cmpClassGain");
+      gCEl.textContent = fmtSignedEur(gC) + (res.envelope > 0 ? ` (${(gC / res.envelope * 100).toFixed(1)}%)` : "");
+      gCEl.style.color = gC >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("cmpClassAvg").textContent = formatEur(res.classic.avg);
+      document.getElementById("cmpClassBuys").textContent = res.classic.buys + " / " + res.weeks + " semaines";
+
+      document.getElementById("cmpOptEnv").textContent = res.envelope.toFixed(2) + " €";
+      document.getElementById("cmpOptInv").textContent = res.optimized.invested.toFixed(2) + " €";
+      document.getElementById("cmpOptVal").textContent = res.optimized.value.toFixed(2) + " €";
+      const gO = res.optimized.value - res.envelope;
+      const gOEl = document.getElementById("cmpOptGain");
+      gOEl.textContent = fmtSignedEur(gO) + (res.envelope > 0 ? ` (${(gO / res.envelope * 100).toFixed(1)}%)` : "");
+      gOEl.style.color = gO >= 0 ? "var(--green)" : "var(--red)";
+      document.g
