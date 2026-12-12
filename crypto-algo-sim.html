@@ -116,11 +116,43 @@
       border-radius: 12px;
       padding: 13px 14px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
       gap: 10px;
     }
     .ticker-card.selected { border-color: var(--blue); box-shadow: 0 0 14px rgba(56, 189, 248, 0.16); }
+    .ticker-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .day-range { border-top: 1px solid rgba(38, 49, 71, 0.7); padding-top: 9px; }
+    .day-range-row { display: flex; justify-content: space-between; gap: 12px; }
+    .day-range-item { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .day-range-item.low { text-align: right; align-items: flex-end; }
+    .day-range-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .day-range-label.high { color: var(--green); }
+    .day-range-label.low { color: var(--red); }
+    .day-range-value { font-size: 14.5px; font-weight: 800; white-space: nowrap; }
+    .range-track {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      margin: 9px 2px 7px;
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.55), rgba(245, 158, 11, 0.55), rgba(16, 185, 129, 0.55));
+    }
+    .range-marker {
+      position: absolute;
+      top: 50%;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #0a0e17;
+      transform: translate(-50%, -50%);
+    }
+    .day-range-meta { font-size: 11.5px; color: var(--muted); }
 
     .advice-banner {
       border-radius: 12px;
@@ -271,6 +303,7 @@
         <span>📡 Cours &amp; Évolution en Direct (EUR)</span>
         <span style="font-size:12px;color:var(--muted);" id="liveStatus">Connexion en cours...</span>
       </div>
+      <div style="font-size:12.5px;color:var(--muted);margin:-6px 0 12px;">Plus haut et plus bas du jour (depuis minuit), remis à zéro chaque jour à minuit. Le point blanc sur la jauge indique où se situe le cours actuel entre les deux.</div>
       <div class="grid-3" id="liveTickersGrid"></div>
     </div>
 
@@ -831,7 +864,8 @@
       tp1Done: { bitcoin: false, ethereum: false, solana: false },
       fees: 0,
       orders: [],
-      salesHistory: []
+      salesHistory: [],
+      dayRange: null
     };
 
     let advice = { type: "limit", price: 84500, amount: 150 };
@@ -846,6 +880,76 @@
           if (!Array.isArray(state.salesHistory)) state.salesHistory = [];
         }
       } catch (e) {}
+    }
+
+    /* ===== Plus haut / plus bas du jour (remis à zéro chaque jour à minuit, heure locale) ===== */
+    let lastDayRangeSeedAt = 0;
+
+    function localDayKey(d) {
+      const x = d || new Date();
+      return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+    }
+
+    function ensureDayRange() {
+      const today = localDayKey();
+      if (!state.dayRange || state.dayRange.date !== today) {
+        state.dayRange = { date: today, bitcoin: null, ethereum: null, solana: null };
+        lastDayRangeSeedAt = 0;
+        saveState();
+      }
+      return state.dayRange;
+    }
+
+    function mergeDayRange(k, high, low) {
+      ensureDayRange();
+      const cur = state.dayRange[k];
+      let h = cur && cur.high > 0 ? cur.high : null;
+      let l = cur && cur.low > 0 ? cur.low : null;
+      let changed = false;
+      if (typeof high === "number" && high > 0 && (h === null || high > h)) { h = high; changed = true; }
+      if (typeof low === "number" && low > 0 && (l === null || low < l)) { l = low; changed = true; }
+      if (changed && h !== null && l !== null) {
+        state.dayRange[k] = { high: h, low: l };
+        saveState();
+      }
+    }
+
+    function updateDayRange(k, price) {
+      mergeDayRange(k, price, price);
+    }
+
+    // Récupère les extrêmes depuis minuit (bougies horaires Binance EUR), pour que le
+    // plus haut / plus bas couvre toute la journée même si la page est ouverte en cours de journée.
+    // Relancé au plus toutes les 5 minutes, et immédiatement après la remise à zéro de minuit.
+    async function seedDayRangeFromCandles() {
+      ensureDayRange();
+      const today = localDayKey();
+      const now = Date.now();
+      if (now - lastDayRangeSeedAt < 300000) return;
+      lastDayRangeSeedAt = now;
+      const midnight = new Date();
+      midnight.setHours(0, 0, 0, 0);
+      const results = await Promise.all(["bitcoin", "ethereum", "solana"].map(async k => {
+        try {
+          const url = `https://data-api.binance.vision/api/v3/klines?symbol=${market[k].binance}&interval=1h&startTime=${midnight.getTime()}&limit=24`;
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          const arr = await res.json();
+          if (!Array.isArray(arr) || !arr.length) return null;
+          let hi = null, lo = null;
+          arr.forEach(c => {
+            const h = parseFloat(c[2]), l = parseFloat(c[3]);
+            if (h > 0) hi = hi === null ? h : Math.max(hi, h);
+            if (l > 0) lo = lo === null ? l : Math.min(lo, l);
+          });
+          return (hi !== null && lo !== null) ? { k, hi, lo } : null;
+        } catch (_) { return null; }
+      }));
+      if (localDayKey() !== today) { ensureDayRange(); return; }
+      results.forEach(r => { if (r) mergeDayRange(r.k, r.hi, r.lo); });
+      ["bitcoin", "ethereum", "solana"].forEach(k => {
+        if (market[k].hasLivePrice) updateDayRange(k, market[k].price);
+      });
     }
 
     function syncCashInput() {
@@ -946,6 +1050,7 @@
     }
 
     function renderLiveTickers() {
+      ensureDayRange();
       const selectedKey = document.getElementById("assetSelect").value || "bitcoin";
       const grid = document.getElementById("liveTickersGrid");
       grid.innerHTML = ["bitcoin", "ethereum", "solana"].map(k => {
@@ -957,16 +1062,53 @@
         const deltaColor = sessionDelta > 0 ? "var(--green)" : (sessionDelta < 0 ? "var(--red)" : "var(--muted)");
         const arrow = m.price > m.prevPrice ? "▲" : (m.price < m.prevPrice ? "▼" : "•");
         const selCls = k === selectedKey ? " selected" : "";
+        const range = state.dayRange[k];
+        const hasRange = !!(range && range.high > 0 && range.low > 0);
+        const spreadPct = hasRange ? ((range.high - range.low) / range.low) * 100 : 0;
+        const posPct = hasRange && range.high > range.low
+          ? Math.max(2, Math.min(98, ((m.price - range.low) / (range.high - range.low)) * 100))
+          : 50;
+        const dayRangeHtml = hasRange ? `
+            <div class="day-range">
+              <div class="day-range-row">
+                <span class="day-range-item">
+                  <span class="day-range-label high">▲ Plus haut du jour</span>
+                  <span class="day-range-value" style="color:var(--green);">${formatEur(range.high)}</span>
+                </span>
+                <span class="day-range-item low">
+                  <span class="day-range-label low">▼ Plus bas du jour</span>
+                  <span class="day-range-value" style="color:var(--red);">${formatEur(range.low)}</span>
+                </span>
+              </div>
+              <div class="range-track" role="img" aria-label="Position du cours actuel entre le plus bas et le plus haut du jour"><span class="range-marker" style="left:${posPct.toFixed(1)}%;"></span></div>
+              <div class="day-range-meta">Écart du jour : ${spreadPct.toFixed(2)} % entre le plus bas et le plus haut</div>
+            </div>` : `
+            <div class="day-range">
+              <div class="day-range-row">
+                <span class="day-range-item">
+                  <span class="day-range-label high">▲ Plus haut du jour</span>
+                  <span class="day-range-value">—</span>
+                </span>
+                <span class="day-range-item low">
+                  <span class="day-range-label low">▼ Plus bas du jour</span>
+                  <span class="day-range-value">—</span>
+                </span>
+              </div>
+              <div class="day-range-meta" style="margin-top:6px;">En attente du cours en direct…</div>
+            </div>`;
         return `
           <div class="ticker-card${selCls}">
-            <div>
-              <div style="font-weight:800;color:var(--blue);font-size:13px;">${m.name} (${m.sym}) <span style="color:${chgColor};font-size:11.5px;">24h ${m.chg >= 0 ? "+" : ""}${m.chg.toFixed(2)}%</span></div>
-              <div style="font-weight:800;font-size:17px;margin-top:2px;">${formatEur(m.price)} <span style="font-size:11px;color:${deltaColor};">${arrow} ${sessionDelta >= 0 ? "+" : ""}${sessionPct.toFixed(2)}%</span></div>
+            <div class="ticker-top">
+              <div>
+                <div style="font-weight:800;color:var(--blue);font-size:13px;">${m.name} (${m.sym}) <span style="color:${chgColor};font-size:11.5px;">24h ${m.chg >= 0 ? "+" : ""}${m.chg.toFixed(2)}%</span></div>
+                <div style="font-weight:800;font-size:17px;margin-top:2px;">${formatEur(m.price)} <span style="font-size:11px;color:${deltaColor};">${arrow} ${sessionDelta >= 0 ? "+" : ""}${sessionPct.toFixed(2)}%</span></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${sparklineSvg(m.history, dirUp)}
+                <button class="btn sm" onclick="selectAsset('${k}')">Cibler</button>
+              </div>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              ${sparklineSvg(m.history, dirUp)}
-              <button class="btn sm" onclick="selectAsset('${k}')">Cibler</button>
-            </div>
+            ${dayRangeHtml}
           </div>
         `;
       }).join("");
@@ -1030,6 +1172,8 @@
       if (typeof newPrice !== "number" || newPrice <= 0) return;
       m.prevPrice = m.price;
       m.price = Number(newPrice);
+      m.hasLivePrice = true;
+      updateDayRange(k, m.price);
       if (typeof newChg === "number" && !Number.isNaN(newChg)) m.chg = Number(newChg);
       if (m.startPrice === 85200 && k === "bitcoin") m.startPrice = m.price;
       if (m.startPrice === 2980 && k === "ethereum") m.startPrice = m.price;
@@ -1044,6 +1188,7 @@
     }
 
     async function fetchCryptoLive(forceHistory = false) {
+      ensureDayRange();
       const statusEl = document.getElementById("liveStatus");
       statusEl.textContent = "Actualisation des cours...";
       let sourceUsed = "";
@@ -1098,6 +1243,8 @@
           }
         } catch (_) {}
       }
+
+      await seedDayRangeFromCandles();
 
       ["bitcoin", "ethereum", "solana"].forEach(analyzeAsset);
       checkPendingLimits();
@@ -1426,921 +1573,4 @@
 
     function resetPortfolio() {
       const init = Math.max(0, parseFloat(document.getElementById("customCashInput").value) || parseFloat(document.getElementById("initCap").value) || 1000);
-      state = {
-        cash: init,
-        units: { bitcoin: 0, ethereum: 0, solana: 0 },
-        avgCost: { bitcoin: 0, ethereum: 0, solana: 0 },
-        highWater: { bitcoin: 0, ethereum: 0, solana: 0 },
-        tp1Done: { bitcoin: false, ethereum: false, solana: false },
-        fees: 0,
-        orders: [],
-        salesHistory: []
-      };
-      syncCashInput();
-      saveState();
-      renderPortfolio();
-      renderOrders();
-      renderSalesGains();
-      updateAdvice();
-    }
-
-    function runBacktest() {
-      const k = document.getElementById("btAsset").value;
-      const cap = Math.max(100, parseFloat(document.getElementById("initCap").value) || 1000);
-      const riskPct = (parseFloat(document.getElementById("riskPct").value) || 1.5) / 100;
-      const tp1Pct = (parseFloat(document.getElementById("tp1Pct").value) || 5.0) / 100;
-      const atrMult = parseFloat(document.getElementById("atrMult").value) || 2.0;
-      const feeRate = (parseFloat(document.getElementById("feePct").value) || 0.1) / 100;
-
-      let prices = market[k].history.slice();
-      if (prices.length < 40) {
-        let p = market[k].price * 0.90;
-        prices = [];
-        for (let i = 0; i < 90; i++) {
-          p *= (1 + Math.sin(i * 0.25) * 0.012 + 0.0012);
-          prices.push(p);
-        }
-      }
-
-      let cash = cap, units = 0, entry = 0, hw = 0, tp1 = false, peak = cap, maxDd = 0, trades = 0, wins = 0;
-      const eq = [];
-
-      for (let i = 22; i < prices.length; i++) {
-        const sub = prices.slice(0, i + 1);
-        const p = prices[i];
-        const e9 = calcEMA(sub.slice(-9), 9);
-        const e21 = calcEMA(sub.slice(-21), 21);
-        const rsi = calcRSI(sub, 14);
-        const stopDist = Math.max(0.018, (calcATRPct(sub, 14) * atrMult) / 100);
-
-        if (units > 0) {
-          hw = Math.max(hw, p);
-          const trail = tp1 ? Math.max(entry, hw * (1 - stopDist)) : Math.max(entry * (1 - stopDist), hw * (1 - stopDist));
-          if (p <= trail) {
-            const val = units * p * (1 - feeRate);
-            if (p > entry) wins++;
-            cash += val;
-            units = 0;
-            trades++;
-          } else if (!tp1 && p >= entry * (1 + tp1Pct)) {
-            const sellU = units * 0.4;
-            cash += sellU * p * (1 - feeRate);
-            units -= sellU;
-            tp1 = true;
-          }
-        } else if (e9 > e21 && rsi >= 45 && rsi <= 65) {
-          const alloc = Math.min(cash, (cash * riskPct) / stopDist);
-          if (alloc > 20) {
-            units = (alloc * (1 - feeRate)) / p;
-            cash -= alloc;
-            entry = p;
-            hw = p;
-            tp1 = false;
-          }
-        }
-        const curEq = cash + units * p;
-        eq.push(curEq);
-        peak = Math.max(peak, curEq);
-        maxDd = Math.max(maxDd, ((peak - curEq) / peak) * 100);
-      }
-
-      const finalEq = eq[eq.length - 1] || cap;
-      const roi = ((finalEq - cap) / cap) * 100;
-      document.getElementById("btFinal").textContent = finalEq.toFixed(2) + " €";
-      document.getElementById("btRoi").textContent = (roi >= 0 ? "+" : "") + roi.toFixed(1) + "%";
-      document.getElementById("btRoi").style.color = roi >= 0 ? "var(--green)" : "var(--red)";
-      document.getElementById("btDd").textContent = "-" + maxDd.toFixed(1) + "%";
-      document.getElementById("btWin").textContent = `${trades} / ${trades ? Math.round((wins / trades) * 100) : 0}%`;
-
-      const cv = document.getElementById("eqChart");
-      const ctx = cv.getContext("2d");
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      if (eq.length < 2) return;
-      const minV = Math.min(...eq) * 0.995;
-      const maxV = Math.max(...eq) * 1.005;
-      const span = Math.max(1, maxV - minV);
-      ctx.strokeStyle = "#10b981";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      eq.forEach((v, idx) => {
-        const x = 18 + (idx / (eq.length - 1)) * (cv.width - 36);
-        const y = cv.height - 18 - ((v - minV) / span) * (cv.height - 36);
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    }
-
-    /* ================= OPTIMISEUR DCA ================= */
-    const DCA_PROFILES = {
-      prudent:   { label: "Prudent",   maxMult: 1.5, obRsi: 68, obMult: 0,    trendBoost: 1.10, trendCut: 0.60,
-                   desc: "Prudent : renfort jusqu'à ×1,5 en survente, achat réduit en tendance baissière, suspendu en surachat (RSI ≥ 68)." },
-      equilibre: { label: "Équilibré", maxMult: 2.0, obRsi: 70, obMult: 0,    trendBoost: 1.20, trendCut: 0.70,
-                   desc: "Équilibré : renfort jusqu'à ×2,0 en survente, achat suspendu en surachat (RSI ≥ 70)." },
-      dynamique: { label: "Dynamique", maxMult: 2.5, obRsi: 72, obMult: 0.25, trendBoost: 1.30, trendCut: 0.80,
-                   desc: "Dynamique : renfort jusqu'à ×2,5 en survente, achat réduit à ×0,25 (au lieu de suspendu) en surachat (RSI ≥ 72)." }
-    };
-    let dcaProfile = "equilibre";
-    let dcaHist = { asset: "", prices: [], source: "", at: 0 };
-    let dcaHistLoading = false;
-
-    function fmtMult(x) { return "×" + x.toFixed(2).replace(".", ","); }
-
-    function computeDcaMultiplier(m, profileKey) {
-      const p = DCA_PROFILES[profileKey];
-      const rsi = m.rsi;
-      let rsiMult, rsiNote;
-      if (rsi >= p.obRsi) {
-        rsiMult = p.obMult;
-        rsiNote = `Surachat : RSI ${rsi.toFixed(0)} ≥ ${p.obRsi}`;
-      } else if (rsi <= 30) {
-        rsiMult = p.maxMult;
-        rsiNote = `Survente forte : RSI ${rsi.toFixed(0)}`;
-      } else if (rsi < 50) {
-        rsiMult = 1 + (p.maxMult - 1) * (50 - rsi) / 20;
-        rsiNote = `RSI bas (${rsi.toFixed(0)}) : achat renforcé`;
-      } else {
-        rsiMult = Math.max(p.obMult, 1 - (1 - p.obMult) * (rsi - 50) / Math.max(1, p.obRsi - 50));
-        rsiNote = rsi >= 60 ? `RSI élevé (${rsi.toFixed(0)}) : achat réduit` : `RSI neutre (${rsi.toFixed(0)})`;
-      }
-      const trendUp = m.ema9 > m.ema21;
-      const trendMult = trendUp ? p.trendBoost : p.trendCut;
-      let mult = rsiMult * trendMult;
-      mult = Math.max(0, Math.min(p.maxMult, mult));
-      return { mult, rsiMult, trendMult, trendUp, rsiNote };
-    }
-
-    function computeDcaRecommendation(k) {
-      const m = market[k];
-      const budget = Math.max(0, parseFloat(document.getElementById("dcaBudget").value) || 0);
-      const r = computeDcaMultiplier(m, dcaProfile);
-      const amount = Number((budget * r.mult).toFixed(2));
-      return { amount, budget, mult: r.mult, rsiMult: r.rsiMult, trendMult: r.trendMult, trendUp: r.trendUp, rsiNote: r.rsiNote, m };
-    }
-
-    function updateDca() {
-      const sel = document.getElementById("dcaAsset");
-      if (!sel) return;
-      const k = sel.value || "bitcoin";
-      const rec = computeDcaRecommendation(k);
-      const m = rec.m;
-
-      document.getElementById("dcaRecSym").textContent = m.sym;
-      const amtEl = document.getElementById("dcaRecAmount");
-      amtEl.textContent = rec.amount.toFixed(2) + " €";
-      amtEl.style.color = rec.amount <= 0 ? "var(--red)" : (rec.mult > 1.05 ? "var(--green)" : (rec.mult < 0.95 ? "var(--gold)" : "var(--text)"));
-
-      const units = m.price > 0 ? rec.amount / m.price : 0;
-      const subEl = document.getElementById("dcaRecSub");
-      if (rec.amount <= 0) {
-        subEl.textContent = `Achat suspendu cette semaine : ${rec.rsiNote}. Le budget de ${rec.budget.toFixed(2)} € reste en réserve pour une semaine plus favorable.`;
-      } else {
-        subEl.textContent = `Budget ${rec.budget.toFixed(2)} € ${fmtMult(rec.mult)} = ${rec.amount.toFixed(2)} €, soit ≈ ${units.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} ${m.sym} au cours actuel (${formatEur(m.price)}).`;
-      }
-
-      document.getElementById("dcaPills").innerHTML = `
-        <span class="ind-pill">${rec.rsiNote} → ${fmtMult(rec.rsiMult)}</span>
-        <span class="ind-pill" style="color:${rec.trendUp ? "var(--green)" : "var(--red)"};">Tendance EMA 9/21 ${rec.trendUp ? "haussière" : "baissière"} → ${fmtMult(rec.trendMult)}</span>
-        <span class="ind-pill">ATR : ${m.atrPct.toFixed(2)}%</span>
-        <span class="ind-pill" style="color:var(--blue);">Profil : ${DCA_PROFILES[dcaProfile].label}</span>
-      `;
-
-      const mv = document.getElementById("dcaMultVal");
-      mv.textContent = fmtMult(rec.mult);
-      mv.style.color = rec.mult <= 0 ? "var(--red)" : (rec.mult > 1.05 ? "var(--green)" : (rec.mult < 0.95 ? "var(--gold)" : "var(--text)"));
-      document.getElementById("dcaMultFill").style.width = Math.min(100, (rec.mult / 2.5) * 100) + "%";
-      document.getElementById("dcaMultFill").style.background = rec.mult <= 0 ? "var(--red)" : (rec.mult < 0.95 ? "var(--gold)" : "var(--green)");
-    }
-
-    function setDcaProfile(key) {
-      if (!DCA_PROFILES[key]) return;
-      dcaProfile = key;
-      document.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-profile") === key));
-      document.getElementById("dcaProfileDesc").textContent = DCA_PROFILES[key].desc;
-      document.getElementById("cmpOptProfile").textContent = DCA_PROFILES[key].label;
-      updateDca();
-      runDcaCompare();
-    }
-
-    function onDcaAssetChange() {
-      updateDca();
-      if (dcaHist.asset !== document.getElementById("dcaAsset").value) fetchDcaHistory(false);
-      else runDcaCompare();
-    }
-
-    function applyDcaToTicket() {
-      const k = document.getElementById("dcaAsset").value;
-      const rec = computeDcaRecommendation(k);
-      if (rec.amount <= 0) {
-        showToast(`DCA ${market[k].sym} : achat suspendu cette semaine (${rec.rsiNote}). Montant conseillé : 0 €.`);
-        return;
-      }
-      if (rec.amount < 10) {
-        showToast(`Montant DCA conseillé (${rec.amount.toFixed(2)} €) inférieur au minimum du ticket (10 €).`);
-        return;
-      }
-      document.getElementById("assetSelect").value = k;
-      onAssetChange();
-      document.getElementById("orderType").value = "market";
-      document.getElementById("orderPrice").value = market[k].price.toFixed(2);
-      document.getElementById("orderAmount").value = rec.amount.toFixed(2);
-      updateFeePreview();
-      const amtInput = document.getElementById("orderAmount");
-      amtInput.scrollIntoView({ behavior: "smooth", block: "center" });
-      showToast(`Ticket d'ordre rempli : ACHAT marché ${market[k].sym} pour ${rec.amount.toFixed(2)} € (DCA ${fmtMult(rec.mult)}). Vérifiez puis cliquez sur « Passer Ordre d'ACHAT ».`);
-    }
-
-    async function fetchDcaHistory(manual) {
-      if (dcaHistLoading) return;
-      dcaHistLoading = true;
-      const k = document.getElementById("dcaAsset").value;
-      const statusEl = document.getElementById("dcaHistStatus");
-      statusEl.textContent = "Historique : chargement des 365 jours…";
-      let prices = [];
-      let source = "";
-
-      try {
-        const r = await fetch(`https://api.coingecko.com/api/v3/coins/${k}/market_chart?vs_currency=eur&days=365`);
-        if (r.ok) {
-          const d = await r.json();
-          if (Array.isArray(d.prices)) {
-            prices = d.prices.map(p => Number(p[1])).filter(v => v > 0);
-            if (prices.length >= 60) source = "CoinGecko";
-          }
-        }
-      } catch (e) {}
-
-      if (prices.length < 60) {
-        try {
-          const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${market[k].binance}&interval=1d&limit=365`);
-          if (r.ok) {
-            const d = await r.json();
-            if (Array.isArray(d)) {
-              const bp = d.map(c => parseFloat(c[4])).filter(v => v > 0);
-              if (bp.length >= 60) { prices = bp; source = "Binance"; }
-            }
-          }
-        } catch (e) {}
-      }
-
-      dcaHistLoading = false;
-      if (prices.length >= 60) {
-        dcaHist = { asset: k, prices, source, at: Date.now() };
-        statusEl.textContent = `Historique : ${source} • ${prices.length} cours journaliers • chargé à ${new Date().toLocaleTimeString("fr-FR")}`;
-        runDcaCompare();
-      } else {
-        statusEl.textContent = "Historique : sources CoinGecko/Binance injoignables pour le moment.";
-        document.getElementById("dcaVerdict").textContent = "⚠️ Comparatif 365 jours indisponible : l'historique des cours n'a pas pu être chargé. La recommandation DCA en direct, elle, fonctionne. Utilisez le bouton « Relancer le comparatif 365 j ».";
-        document.getElementById("dcaVerdict").style.color = "var(--gold)";
-      }
-    }
-
-    function simulateDca(prices, budget, profileKey) {
-      const start = 21;
-      let unitsC = 0, investedC = 0, buysC = 0;
-      let unitsO = 0, investedO = 0, reserve = 0, buysO = 0, skippedO = 0, weeks = 0;
-      const curveC = [], curveO = [];
-      for (let i = start; i < prices.length; i++) {
-        const p = prices[i];
-        if ((i - start) % 7 === 0) {
-          weeks++;
-          unitsC += budget / p; investedC += budget; buysC++;
-          reserve += budget;
-          const sub = prices.slice(0, i + 1);
-          const tmp = { rsi: calcRSI(sub, 14), ema9: calcEMA(sub.slice(-9), 9), ema21: calcEMA(sub.slice(-21), 21) };
-          const mult = computeDcaMultiplier(tmp, profileKey).mult;
-          const amt = Math.min(reserve, budget * mult);
-          if (amt >= 1) { unitsO += amt / p; investedO += amt; reserve -= amt; buysO++; }
-          else skippedO++;
-        }
-        curveC.push(unitsC * p);
-        curveO.push(unitsO * p + reserve);
-      }
-      const last = prices[prices.length - 1];
-      const envelope = budget * weeks;
-      return {
-        weeks, envelope,
-        classic:   { invested: investedC, value: unitsC * last, avg: unitsC > 0 ? investedC / unitsC : 0, buys: buysC },
-        optimized: { invested: investedO, value: unitsO * last + reserve, reserve, avg: unitsO > 0 ? investedO / unitsO : 0, buys: buysO, skipped: skippedO },
-        curveC, curveO
-      };
-    }
-
-    function fmtSignedEur(v) {
-      return (v >= 0 ? "+" : "−") + Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
-    }
-
-    function runDcaCompare() {
-      if (!dcaHist.prices || dcaHist.prices.length < 60) return;
-      if (dcaHist.asset !== document.getElementById("dcaAsset").value) return;
-      const budget = Math.max(0, parseFloat(document.getElementById("dcaBudget").value) || 0);
-      if (budget <= 0) return;
-      const res = simulateDca(dcaHist.prices, budget, dcaProfile);
-      const sym = market[dcaHist.asset].sym;
-
-      document.getElementById("cmpClassEnv").textContent = res.envelope.toFixed(2) + " €";
-      document.getElementById("cmpClassInv").textContent = res.classic.invested.toFixed(2) + " €";
-      document.getElementById("cmpClassVal").textContent = res.classic.value.toFixed(2) + " €";
-      const gC = res.classic.value - res.envelope;
-      const gCEl = document.getElementById("cmpClassGain");
-      gCEl.textContent = fmtSignedEur(gC) + (res.envelope > 0 ? ` (${(gC / res.envelope * 100).toFixed(1)}%)` : "");
-      gCEl.style.color = gC >= 0 ? "var(--green)" : "var(--red)";
-      document.getElementById("cmpClassAvg").textContent = formatEur(res.classic.avg);
-      document.getElementById("cmpClassBuys").textContent = res.classic.buys + " / " + res.weeks + " semaines";
-
-      document.getElementById("cmpOptEnv").textContent = res.envelope.toFixed(2) + " €";
-      document.getElementById("cmpOptInv").textContent = res.optimized.invested.toFixed(2) + " €";
-      document.getElementById("cmpOptVal").textContent = res.optimized.value.toFixed(2) + " €";
-      const gO = res.optimized.value - res.envelope;
-      const gOEl = document.getElementById("cmpOptGain");
-      gOEl.textContent = fmtSignedEur(gO) + (res.envelope > 0 ? ` (${(gO / res.envelope * 100).toFixed(1)}%)` : "");
-      gOEl.style.color = gO >= 0 ? "var(--green)" : "var(--red)";
-      document.getElementById("cmpOptAvg").textContent = formatEur(res.optimized.avg);
-      document.getElementById("cmpOptBuys").textContent = res.optimized.buys + " / " + res.optimized.skipped + " suspendue(s)";
-
-      const diff = res.optimized.value - res.classic.value;
-      const verdict = document.getElementById("dcaVerdict");
-      if (Math.abs(diff) < 0.01) {
-        verdict.textContent = `Sur 365 jours de ${sym}, les deux stratégies arrivent à égalité (${res.classic.value.toFixed(2)} €).`;
-        verdict.style.color = "var(--muted)";
-      } else if (diff > 0) {
-        verdict.textContent = `✅ Sur 365 jours de ${sym}, le DCA optimisé (${DCA_PROFILES[dcaProfile].label}) termine devant : ${res.optimized.value.toFixed(2)} € contre ${res.classic.value.toFixed(2)} €, soit ${fmtSignedEur(diff)} — avec un prix moyen d'achat de ${formatEur(res.optimized.avg)} contre ${formatEur(res.classic.avg)}.`;
-        verdict.style.color = "var(--green)";
-      } else {
-        verdict.textContent = `Sur 365 jours de ${sym}, le DCA classique termine devant : ${res.classic.value.toFixed(2)} € contre ${res.optimized.value.toFixed(2)} € pour l'optimisé (${fmtSignedEur(diff)}). La modulation n'a pas payé sur cette période — elle protège surtout en phase de surachat.`;
-        verdict.style.color = "var(--gold)";
-      }
-
-      drawDcaChart(res.curveC, res.curveO);
-    }
-
-    function drawDcaChart(curveC, curveO) {
-      const cv = document.getElementById("dcaChart");
-      if (!cv || curveC.length < 2) return;
-      const ctx = cv.getContext("2d");
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      const all = curveC.concat(curveO);
-      const minV = Math.min(...all) * 0.98;
-      const maxV = Math.max(...all) * 1.02;
-      const span = Math.max(1, maxV - minV);
-      const n = curveC.length;
-      const plot = (series, color) => {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        series.forEach((v, idx) => {
-          const x = 18 + (idx / (n - 1)) * (cv.width - 36);
-          const y = cv.height - 18 - ((v - minV) / span) * (cv.height - 36);
-          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-      };
-      plot(curveC, "#38bdf8");
-      plot(curveO, "#10b981");
-    }
-
-    /* ================= SIMULATION STRATÉGIE CYCLE +100 € ================= */
-    let simHist = { asset: "", days: 0, points: [], source: "" };
-    let simHistLoading = false;
-
-    function fmtDateFr(t) {
-      return new Date(t).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
-    }
-
-    async function fetchSimHistory(manual) {
-      if (simHistLoading) return;
-      simHistLoading = true;
-      const k = document.getElementById("simAsset").value;
-      const days = parseInt(document.getElementById("simDays").value, 10) || 365;
-      const statusEl = document.getElementById("simHistStatus");
-      statusEl.textContent = "Historique : chargement…";
-      let points = [];
-      let source = "";
-
-      try {
-        const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${market[k].binance}&interval=1d&limit=${days}`);
-        if (r.ok) {
-          const d = await r.json();
-          if (Array.isArray(d)) {
-            points = d.map(c => ({ t: Number(c[0]), p: parseFloat(c[4]) })).filter(x => x.p > 0);
-            if (points.length >= 30) source = "Binance (clôtures journalières)";
-            else points = [];
-          }
-        }
-      } catch (e) {}
-
-      if (points.length < 30) {
-        try {
-          const r = await fetch(`https://api.coingecko.com/api/v3/coins/${k}/market_chart?vs_currency=eur&days=${days}`);
-          if (r.ok) {
-            const d = await r.json();
-            if (Array.isArray(d.prices)) {
-              const byDay = {};
-              d.prices.forEach(pr => {
-                const day = new Date(pr[0]).toISOString().slice(0, 10);
-                byDay[day] = { t: pr[0], p: Number(pr[1]) };
-              });
-              const bp = Object.values(byDay).filter(x => x.p > 0).sort((a, b) => a.t - b.t);
-              if (bp.length >= 30) { points = bp; source = "CoinGecko (clôtures journalières)"; }
-            }
-          }
-        } catch (e) {}
-      }
-
-      simHistLoading = false;
-      if (points.length >= 30) {
-        simHist = { asset: k, days, points, source };
-        statusEl.textContent = `Historique : ${source} • ${points.length} jours • chargé à ${new Date().toLocaleTimeString("fr-FR")}`;
-        runCycleSim();
-      } else {
-        statusEl.textContent = "Historique : sources injoignables pour le moment.";
-        const v = document.getElementById("simVerdict");
-        v.textContent = "⚠️ Simulation indisponible : l'historique journalier n'a pas pu être chargé (Binance/CoinGecko). Réessaie avec le bouton « Recharger l'historique ».";
-        v.style.color = "var(--gold)";
-      }
-    }
-
-    function onSimAssetChange() {
-      updateCycleLive();
-      fetchSimHistory(false);
-    }
-
-    function simulateCycleStrategy(points, opts) {
-      const feeRate = opts.feeRate;
-      let cash = opts.capital, units = 0, costBasis = 0;
-      let phase = "accum";
-      let cycleStartIdx = -1, cycleStartT = 0;
-      let limitPrice = 0, rebuyFromIdx = 0, deadlineIdx = 0, pendingAmt = 0;
-      let totalFees = 0, totalInvested = 0, dailyBuys = 0;
-      const cycles = [];
-      const equity = [];
-
-      function doBuy(amount, price, idx) {
-        const amt = Math.min(amount, cash);
-        if (amt <= 0 || price <= 0) return;
-        const fee = amt * feeRate;
-        totalFees += fee;
-        totalInvested += amt;
-        units += (amt - fee) / price;
-        costBasis += amt;
-        cash -= amt;
-        if (cycleStartIdx < 0) { cycleStartIdx = idx; cycleStartT = points[idx].t; }
-      }
-
-      function doSellAll(price, idx) {
-        const gross = units * price;
-        const fee = gross * feeRate;
-        totalFees += fee;
-        const net = gross - fee;
-        cycles.push({
-          n: cycles.length + 1,
-          startT: cycleStartT,
-          sellT: points[idx].t,
-          days: idx - cycleStartIdx,
-          invested: costBasis,
-          gain: net - costBasis,
-          sellPrice: price,
-          rebuy: null
-        });
-        cash += net;
-        pendingAmt = net;
-        units = 0; costBasis = 0; cycleStartIdx = -1;
-        limitPrice = price * (1 - opts.limitDrop / 100);
-        rebuyFromIdx = idx + 1;
-        deadlineIdx = rebuyFromIdx + Math.max(1, Math.ceil(opts.waitHours / 24));
-        phase = "wait";
-      }
-
-      for (let i = 0; i < points.length; i++) {
-        const p = points[i].p;
-        if (phase === "wait") {
-          if (i >= rebuyFromIdx) {
-            if (p <= limitPrice) {
-              doBuy(pendingAmt, limitPrice, i);
-              cycles[cycles.length - 1].rebuy = { price: limitPrice, label: `Limite −${opts.limitDrop} %`, t: points[i].t };
-              phase = "accum";
-            } else if (i >= deadlineIdx) {
-              doBuy(pendingAmt, p, i);
-              cycles[cycles.length - 1].rebuy = { price: p, label: `Marché (délai ${opts.waitHours} h écoulé)`, t: points[i].t };
-              phase = "accum";
-            }
-          }
-        } else {
-          if (cash >= opts.dailyBuy) { doBuy(opts.dailyBuy, p, i); dailyBuys++; }
-          if (units > 0) {
-            const latentNet = units * p * (1 - feeRate) - costBasis;
-            if (latentNet >= opts.targetGain) doSellAll(p, i);
-          }
-        }
-        equity.push(cash + units * p);
-      }
-
-      const lastP = points[points.length - 1].p;
-      return {
-        cycles, equity,
-        finalValue: cash + units * lastP,
-        cash, units, costBasis,
-        totalFees, totalInvested, dailyBuys,
-        phase,
-        openLatent: units > 0 ? units * lastP * (1 - feeRate) - costBasis : 0,
-        openDays: cycleStartIdx >= 0 ? points.length - 1 - cycleStartIdx : 0,
-        limitPrice
-      };
-    }
-
-    function runCycleSim() {
-      if (!simHist.points || simHist.points.length < 30) return;
-      const k = document.getElementById("simAsset").value;
-      const days = parseInt(document.getElementById("simDays").value, 10) || 365;
-      if (simHist.asset !== k || simHist.days !== days) { fetchSimHistory(false); return; }
-
-      const feeInput = parseFloat(document.getElementById("feePct").value);
-      const opts = {
-        capital: Math.max(10, parseFloat(document.getElementById("simCapital").value) || 1000),
-        dailyBuy: Math.max(1, parseFloat(document.getElementById("simDailyBuy").value) || 20),
-        targetGain: Math.max(1, parseFloat(document.getElementById("simTargetGain").value) || 100),
-        limitDrop: Math.min(20, Math.max(0.1, parseFloat(document.getElementById("simLimitDrop").value) || 3)),
-        waitHours: Math.max(1, parseFloat(document.getElementById("simWaitHours").value) || 48),
-        feeRate: (Number.isNaN(feeInput) ? 0.1 : Math.max(0, feeInput)) / 100
-      };
-
-      const res = simulateCycleStrategy(simHist.points, opts);
-      const sym = market[k].sym;
-      const gainsSum = res.cycles.reduce((a, c) => a + c.gain, 0);
-      const roi = ((res.finalValue - opts.capital) / opts.capital) * 100;
-
-      document.getElementById("simKpiCycles").textContent = String(res.cycles.length);
-      const gEl = document.getElementById("simKpiGains");
-      gEl.textContent = fmtSignedEur(gainsSum);
-      gEl.style.color = gainsSum > 0 ? "var(--green)" : (gainsSum < 0 ? "var(--red)" : "var(--text)");
-      const fEl = document.getElementById("simKpiFinal");
-      fEl.textContent = res.finalValue.toFixed(2) + " € (" + (roi >= 0 ? "+" : "") + roi.toFixed(1) + "%)";
-      fEl.style.color = roi >= 0 ? "var(--green)" : "var(--red)";
-      document.getElementById("simKpiDur").textContent = res.cycles.length
-        ? Math.round(res.cycles.reduce((a, c) => a + c.days, 0) / res.cycles.length) + " jours"
-        : "—";
-
-      const verdict = document.getElementById("simVerdict");
-      let txt = `Sur ${simHist.points.length} jours de ${sym} : ${res.cycles.length} cycle(s) terminé(s), ${fmtSignedEur(gainsSum)} de gains réalisés, ${res.totalInvested.toFixed(2)} € d'achats au total (${res.dailyBuys} achats quotidiens), ${res.totalFees.toFixed(2)} € de frais. `;
-      if (res.phase === "wait") {
-        txt += `Dernier cycle vendu : la simulation attend le rachat — ordre limite en cours à ${formatEur(res.limitPrice)}, sinon rachat au marché après ${opts.waitHours} h.`;
-      } else if (res.units > 0) {
-        txt += `Cycle en cours depuis ${res.openDays} jour(s) : gain latent net ${fmtSignedEur(res.openLatent)} sur un palier de ${opts.targetGain.toFixed(0)} €.`;
-      } else {
-        txt += `Aucune position ouverte en fin de période (cash restant : ${res.cash.toFixed(2)} € — capital épuisé ou cycle en attente).`;
-      }
-      verdict.textContent = txt;
-      verdict.style.color = "var(--text)";
-
-      const body = document.getElementById("simCyclesBody");
-      if (!res.cycles.length) {
-        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucun cycle terminé sur la période : le palier de +${opts.targetGain.toFixed(0)} € n'a jamais été atteint.</td></tr>`;
-      } else {
-        body.innerHTML = res.cycles.slice().reverse().map(c => `
-          <tr>
-            <td><strong>#${c.n}</strong></td>
-            <td>${fmtDateFr(c.startT)}</td>
-            <td>${fmtDateFr(c.sellT)}</td>
-            <td>${c.days} j</td>
-            <td>${c.invested.toFixed(2)} €</td>
-            <td class="${c.gain >= 0 ? "buy-txt" : "sell-txt"}">${fmtSignedEur(c.gain)}</td>
-            <td>${c.rebuy ? `${formatEur(c.rebuy.price)}<br><span style="color:var(--muted);font-size:11.5px;">${c.rebuy.label} • ${fmtDateFr(c.rebuy.t)}</span>` : '<span style="color:var(--muted);">En attente</span>'}</td>
-          </tr>
-        `).join("");
-      }
-
-      drawSimChart(res.equity, opts.capital);
-    }
-
-    function drawSimChart(equity, capital) {
-      const cv = document.getElementById("simChart");
-      if (!cv || equity.length < 2) return;
-      const ctx = cv.getContext("2d");
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      const minV = Math.min(...equity, capital) * 0.98;
-      const maxV = Math.max(...equity, capital) * 1.02;
-      const span = Math.max(1, maxV - minV);
-      const X = idx => 18 + (idx / (equity.length - 1)) * (cv.width - 36);
-      const Y = v => cv.height - 18 - ((v - minV) / span) * (cv.height - 36);
-      ctx.strokeStyle = "#94a3b8";
-      ctx.lineWidth = 1;
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.moveTo(18, Y(capital));
-      ctx.lineTo(cv.width - 18, Y(capital));
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.strokeStyle = "#10b981";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      equity.forEach((v, idx) => {
-        if (idx === 0) ctx.moveTo(X(idx), Y(v)); else ctx.lineTo(X(idx), Y(v));
-      });
-      ctx.stroke();
-    }
-
-    /* ================= SIMULATION VENTE PAR PALIERS ================= */
-    let tierHist = { asset: "", days: 0, points: [], source: "" };
-    let tierHistLoading = false;
-
-    async function fetchTierHistory(manual) {
-      if (tierHistLoading) return;
-      const k = document.getElementById("tierAsset").value;
-      const days = parseInt(document.getElementById("tierDays").value, 10) || 365;
-      // Réutilise l'historique du Cycle si même actif / même période
-      if (simHist.points && simHist.points.length >= 30 && simHist.asset === k && simHist.days === days) {
-        tierHist = { asset: k, days, points: simHist.points, source: simHist.source };
-        document.getElementById("tierHistStatus").textContent = `Historique : ${simHist.source} • ${simHist.points.length} jours (partagé avec le Cycle)`;
-        runTierSim();
-        return;
-      }
-      tierHistLoading = true;
-      const statusEl = document.getElementById("tierHistStatus");
-      statusEl.textContent = "Historique : chargement…";
-      let points = [];
-      let source = "";
-      try {
-        const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${market[k].binance}&interval=1d&limit=${days}`);
-        if (r.ok) {
-          const d = await r.json();
-          if (Array.isArray(d)) {
-            points = d.map(c => ({ t: Number(c[0]), p: parseFloat(c[4]) })).filter(x => x.p > 0);
-            if (points.length >= 30) source = "Binance (clôtures journalières)"; else points = [];
-          }
-        }
-      } catch (e) {}
-      if (points.length < 30) {
-        try {
-          const r = await fetch(`https://api.coingecko.com/api/v3/coins/${k}/market_chart?vs_currency=eur&days=${days}`);
-          if (r.ok) {
-            const d = await r.json();
-            if (Array.isArray(d.prices)) {
-              const byDay = {};
-              d.prices.forEach(pr => { const day = new Date(pr[0]).toISOString().slice(0,10); byDay[day] = { t: pr[0], p: Number(pr[1]) }; });
-              const bp = Object.values(byDay).filter(x => x.p > 0).sort((a,b) => a.t - b.t);
-              if (bp.length >= 30) { points = bp; source = "CoinGecko (clôtures journalières)"; }
-            }
-          }
-        } catch (e) {}
-      }
-      tierHistLoading = false;
-      if (points.length >= 30) {
-        tierHist = { asset: k, days, points, source };
-        statusEl.textContent = `Historique : ${source} • ${points.length} jours • chargé à ${new Date().toLocaleTimeString("fr-FR")}`;
-        runTierSim();
-      } else {
-        statusEl.textContent = "Historique : sources injoignables pour le moment.";
-        const v = document.getElementById("tierVerdict");
-        v.textContent = "⚠️ Simulation paliers indisponible : l'historique journalier n'a pas pu être chargé. Réessaie avec « Recharger l'historique ».";
-        v.style.color = "var(--gold)";
-      }
-    }
-
-    function onTierAssetChange() { fetchTierHistory(false); }
-
-    function simulateTierStrategy(points, opts) {
-      const feeRate = opts.feeRate;
-      let cash = opts.capital, units = 0, costBasis = 0;
-      let phase = "accum";
-      let tier1Done = false;
-      let limitPrice = 0, rebuyFromIdx = 0, deadlineIdx = 0, pendingAmt = 0;
-      let totalFees = 0, totalInvested = 0, dailyBuys = 0;
-      let encaissements = 0, tier1Hits = 0, tier2Hits = 0;
-      const cycles = [];
-      const equity = [];
-      let current = null;
-
-      function ensureCurrent(idx) {
-        if (!current) current = { n: cycles.length + 1, startIdx: idx, startT: points[idx].t, invested: 0, gain: 0, proceeds: 0, tier1: null, tier2: null };
-        return current;
-      }
-      function doBuy(amount, price, idx) {
-        const amt = Math.min(amount, cash);
-        if (amt <= 0 || price <= 0) return;
-        const fee = amt * feeRate;
-        totalFees += fee; totalInvested += amt;
-        units += (amt - fee) / price;
-        costBasis += amt;
-        cash -= amt;
-        ensureCurrent(idx).invested += amt;
-      }
-      function doSellFraction(frac, price, idx) {
-        if (units <= 0) return null;
-        const sellUnits = units * frac;
-        const gross = sellUnits * price;
-        const fee = gross * feeRate;
-        totalFees += fee;
-        const net = gross - fee;
-        const costPortion = costBasis * (sellUnits / units);
-        const gain = net - costPortion;
-        units -= sellUnits;
-        costBasis -= costPortion;
-        if (units < 1e-12) { units = 0; costBasis = 0; }
-        cash += net;
-        const cur = ensureCurrent(idx);
-        cur.gain += gain; cur.proceeds += net;
-        return { gain, net, gross, price, t: points[idx].t };
-      }
-      function finalizeCycle(idx, lastSellPrice) {
-        if (!current) return;
-        cycles.push({ n: current.n, startT: current.startT, sellT: points[idx].t, days: idx - current.startIdx, invested: current.invested, gain: current.gain, tier1: current.tier1, tier2: current.tier2, rebuy: null });
-        pendingAmt = current.proceeds;
-        current = null;
-        tier1Done = false;
-        limitPrice = lastSellPrice * (1 - opts.limitDrop / 100);
-        rebuyFromIdx = idx + 1;
-        deadlineIdx = rebuyFromIdx + Math.max(1, Math.ceil(opts.waitHours / 24));
-        phase = "wait";
-      }
-
-      for (let i = 0; i < points.length; i++) {
-        const p = points[i].p;
-        if (phase === "wait") {
-          if (i >= rebuyFromIdx) {
-            if (p <= limitPrice) {
-              doBuy(pendingAmt, limitPrice, i);
-              if (cycles.length) cycles[cycles.length-1].rebuy = { price: limitPrice, label: `Limite −${opts.limitDrop} %`, t: points[i].t };
-              phase = "accum";
-            } else if (i >= deadlineIdx) {
-              doBuy(pendingAmt, p, i);
-              if (cycles.length) cycles[cycles.length-1].rebuy = { price: p, label: `Marché (délai ${opts.waitHours} h écoulé)`, t: points[i].t };
-              phase = "accum";
-            }
-          }
-        } else {
-          if (cash >= opts.dailyBuy) { doBuy(opts.dailyBuy, p, i); dailyBuys++; }
-          if (units > 0) {
-            let avg = costBasis / units;
-            if (!tier1Done && p >= avg * (1 + opts.tp1Pct / 100)) {
-              const s1 = doSellFraction(opts.tp1Share, p, i);
-              if (s1) { encaissements++; tier1Hits++; ensureCurrent(i).tier1 = s1; tier1Done = true; }
-              if (units > 0) {
-                avg = costBasis / units;
-                if (p >= avg * (1 + opts.tp2Pct / 100)) {
-                  const s2 = doSellFraction(1, p, i);
-                  if (s2) { encaissements++; tier2Hits++; ensureCurrent(i).tier2 = s2; finalizeCycle(i, p); }
-                }
-              } else {
-                // part vendue = 100% (cas limite) : cycle terminé au palier 1
-                finalizeCycle(i, p);
-              }
-            } else if (tier1Done && p >= avg * (1 + opts.tp2Pct / 100)) {
-              const s2 = doSellFraction(1, p, i);
-              if (s2) { encaissements++; tier2Hits++; ensureCurrent(i).tier2 = s2; finalizeCycle(i, p); }
-            }
-          }
-        }
-        equity.push(cash + units * p);
-      }
-
-      const lastP = points[points.length-1].p;
-      const openGainRealized = current ? current.gain : 0;
-      const openTier1 = current ? current.tier1 : null;
-      return {
-        cycles, equity,
-        finalValue: cash + units * lastP,
-        cash, units, costBasis, totalFees, totalInvested, dailyBuys, phase,
-        encaissements, tier1Hits, tier2Hits,
-        openLatent: units > 0 ? units * lastP * (1 - feeRate) - costBasis : 0,
-        openDays: current ? points.length - 1 - current.startIdx : 0,
-        openGainRealized, openTier1, limitPrice,
-        openInvested: current ? current.invested : 0
-      };
-    }
-
-    function runTierSim() {
-      // Si l'historique paliers n'est pas encore là, tente de le récupérer (ou réutiliser celui du Cycle)
-      if (!tierHist.points || tierHist.points.length < 30) { fetchTierHistory(false); return; }
-      const k = document.getElementById("tierAsset").value;
-      const days = parseInt(document.getElementById("tierDays").value, 10) || 365;
-      if (tierHist.asset !== k || tierHist.days !== days) { fetchTierHistory(false); return; }
-      const feeInput = parseFloat(document.getElementById("feePct").value);
-      const tp1 = Math.max(0.5, parseFloat(document.getElementById("tierTp1Pct").value) || 5);
-      let tp2 = Math.max(tp1 + 0.5, parseFloat(document.getElementById("tierTp2Pct").value) || 10);
-      const opts = {
-        capital: Math.max(10, parseFloat(document.getElementById("tierCapital").value) || 1000),
-        dailyBuy: Math.max(1, parseFloat(document.getElementById("tierDailyBuy").value) || 20),
-        tp1Pct: tp1,
-        tp1Share: Math.min(0.95, Math.max(0.05, (parseFloat(document.getElementById("tierTp1Share").value) || 50) / 100)),
-        tp2Pct: tp2,
-        limitDrop: Math.min(20, Math.max(0.1, parseFloat(document.getElementById("tierLimitDrop").value) || 3)),
-        waitHours: Math.max(1, parseFloat(document.getElementById("tierWaitHours").value) || 48),
-        feeRate: (Number.isNaN(feeInput) ? 0.1 : Math.max(0, feeInput)) / 100
-      };
-      const res = simulateTierStrategy(tierHist.points, opts);
-      const sym = market[k].sym;
-      const gainsCycles = res.cycles.reduce((a,c) => a + c.gain, 0);
-      const gainsTotal = gainsCycles + res.openGainRealized;
-      const roi = ((res.finalValue - opts.capital) / opts.capital) * 100;
-
-      document.getElementById("tierKpiEnc").textContent = String(res.encaissements) + ` (${res.tier1Hits}× P1 / ${res.tier2Hits}× P2)`;
-      document.getElementById("tierKpiCycles").textContent = String(res.cycles.length);
-      const gEl = document.getElementById("tierKpiGains");
-      gEl.textContent = fmtSignedEur(gainsTotal);
-      gEl.style.color = gainsTotal > 0 ? "var(--green)" : (gainsTotal < 0 ? "var(--red)" : "var(--text)");
-      const fEl = document.getElementById("tierKpiFinal");
-      fEl.textContent = res.finalValue.toFixed(2) + " € (" + (roi >= 0 ? "+" : "") + roi.toFixed(1) + "%)";
-      fEl.style.color = roi >= 0 ? "var(--green)" : "var(--red)";
-
-      const verdict = document.getElementById("tierVerdict");
-      let txt = `Sur ${tierHist.points.length} jours de ${sym} : ${res.encaissements} encaissement(s) par palier (${res.tier1Hits} au palier 1 à +${opts.tp1Pct} %, ${res.tier2Hits} au palier 2 à +${opts.tp2Pct} %), ${res.cycles.length} cycle(s) complet(s), ${fmtSignedEur(gainsTotal)} de gains réalisés, ${res.totalFees.toFixed(2)} € de frais. `;
-      if (res.encaissements === 0) {
-        txt += `Aucun palier atteint sur la période : même le +${opts.tp1Pct} % n'a pas été touché — le marché n'a pas assez monté par rapport aux prix moyens d'achat.`;
-      } else if (res.tier1Hits > res.cycles.length) {
-        txt += `✅ Les paliers encaissent plus souvent que la vente unique : ${res.tier1Hits} palier(s) 1 ont payé avant même d'attendre le palier 2.`;
-      } else {
-        txt += `Chaque cycle complet a donné 2 encaissements (palier 1 puis palier 2).`;
-      }
-      if (res.phase === "wait") txt += ` Dernier cycle vendu : rachat en attente — limite à ${formatEur(res.limitPrice)}, sinon marché après ${opts.waitHours} h.`;
-      else if (res.units > 0) txt += ` Cycle en cours depuis ${res.openDays} j : ${res.openTier1 ? "palier 1 déjà encaissé (" + fmtSignedEur(res.openTier1.gain) + "), reste en attente du palier 2, " : ""}gain latent net ${fmtSignedEur(res.openLatent)}.`;
-      verdict.textContent = txt;
-      verdict.style.color = "var(--text)";
-
-      const body = document.getElementById("tierCyclesBody");
-      if (!res.cycles.length && !res.openTier1) {
-        body.innerHTML = `<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucun cycle terminé et aucun palier 1 atteint sur la période.</td></tr>`;
-      } else {
-        let rows = res.cycles.slice().reverse().map(c => `
-          <tr>
-            <td><strong>#${c.n}</strong></td>
-            <td>${fmtDateFr(c.startT)}</td>
-            <td>${c.tier1 ? `${fmtDateFr(c.tier1.t)}<br><span style="color:var(--muted);font-size:11.5px;">${formatEur(c.tier1.price)} • ${fmtSignedEur(c.tier1.gain)}</span>` : "—"}</td>
-            <td>${c.tier2 ? `${fmtDateFr(c.tier2.t)}<br><span style="color:var(--muted);font-size:11.5px;">${formatEur(c.tier2.price)} • ${fmtSignedEur(c.tier2.gain)}</span>` : "—"}</td>
-            <td>${c.days} j</td>
-            <td>${c.invested.toFixed(2)} €</td>
-            <td class="${c.gain >= 0 ? "buy-txt" : "sell-txt"}">${fmtSignedEur(c.gain)}</td>
-            <td>${c.rebuy ? `${formatEur(c.rebuy.price)}<br><span style="color:var(--muted);font-size:11.5px;">${c.rebuy.label} • ${fmtDateFr(c.rebuy.t)}</span>` : '<span style="color:var(--muted);">En attente</span>'}</td>
-          </tr>`).join("");
-        if (res.openTier1) {
-          rows = `<tr><td><strong>en cours</strong></td><td>—</td><td>${fmtDateFr(res.openTier1.t)}<br><span style="color:var(--muted);font-size:11.5px;">${formatEur(res.openTier1.price)} • ${fmtSignedEur(res.openTier1.gain)}</span></td><td><span style="color:var(--muted);">En attente</span></td><td>${res.openDays} j</td><td>${res.openInvested.toFixed(2)} €</td><td class="${res.openGainRealized >= 0 ? "buy-txt" : "sell-txt"}">${fmtSignedEur(res.openGainRealized)} (partiel)</td><td>—</td></tr>` + rows;
-        }
-        body.innerHTML = rows;
-      }
-      drawTierChart(res.equity, opts.capital);
-    }
-
-    function drawTierChart(equity, capital) {
-      const cv = document.getElementById("tierChart");
-      if (!cv || equity.length < 2) return;
-      const ctx = cv.getContext("2d");
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      const minV = Math.min(...equity, capital) * 0.98;
-      const maxV = Math.max(...equity, capital) * 1.02;
-      const span = Math.max(1, maxV - minV);
-      const X = idx => 18 + (idx / (equity.length - 1)) * (cv.width - 36);
-      const Y = v => cv.height - 18 - ((v - minV) / span) * (cv.height - 36);
-      ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1; ctx.setLineDash([5,5]);
-      ctx.beginPath(); ctx.moveTo(18, Y(capital)); ctx.lineTo(cv.width - 18, Y(capital)); ctx.stroke(); ctx.setLineDash([]);
-      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.5; ctx.beginPath();
-      equity.forEach((v, idx) => { if (idx === 0) ctx.moveTo(X(idx), Y(v)); else ctx.lineTo(X(idx), Y(v)); });
-      ctx.stroke();
-    }
-
-    function updateCycleLive() {
-      const txt = document.getElementById("simLiveText");
-      if (!txt) return;
-      const k = document.getElementById("simAsset").value;
-      const m = market[k];
-      const target = Math.max(1, parseFloat(document.getElementById("simTargetGain").value) || 100);
-      const daily = Math.max(0, parseFloat(document.getElementById("simDailyBuy").value) || 20);
-      const u = state.units[k] || 0;
-      const avg = state.avgCost[k] || 0;
-      const fill = document.getElementById("simLiveFill");
-      const pctEl = document.getElementById("simLivePct");
-      if (u > 0 && avg > 0) {
-        const latent = u * (m.price - avg);
-        const pct = Math.max(0, Math.min(100, (latent / target) * 100));
-        const targetPrice = avg + target / u;
-        fill.style.width = pct + "%";
-        fill.style.background = latent >= target ? "var(--green)" : "var(--blue)";
-        pctEl.textContent = pct.toFixed(0) + " %";
-        pctEl.style.color = latent >= target ? "var(--green)" : "var(--blue)";
-        txt.innerHTML = latent >= target
-          ? `✅ Palier atteint sur ${m.sym} : gain latent <strong>${latent.toFixed(2)} €</strong> ≥ ${target.toFixed(0)} € — la stratégie vendrait toute la position (${(u * m.price).toFixed(2)} €) maintenant.`
-          : `Position ${m.sym} ouverte : gain latent <strong>${latent.toFixed(2)} €</strong> sur un palier de ${target.toFixed(0)} €. Prix de déclenchement de la vente : <strong>${formatEur(targetPrice)}</strong> (cours actuel ${formatEur(m.price)}). La stratégie continue ses achats de ${daily.toFixed(0)} €/jour.`;
-      } else {
-        fill.style.width = "0%";
-        pctEl.textContent = "0 %";
-        pctEl.style.color = "var(--blue)";
-        txt.innerHTML = `Aucune position ${m.sym} ouverte dans ton portefeuille simulé : la stratégie démarrerait un cycle par un achat de <strong>${daily.toFixed(0)} €</strong> aujourd'hui, puis ${daily.toFixed(0)} € chaque jour jusqu'à +${target.toFixed(0)} € de gain.`;
-      }
-    }
-
-    loadState();
-    syncCashInput();
-    renderLiveTickers();
-    onAssetChange();
-    renderOrders();
-    renderSalesGains();
-    runBacktest();
-    updateDca();
-    fetchDcaHistory(false);
-    fetchSimHistory(false);
-    fetchTierHistory(false);
-    updateCycleLive();
-    fetchCryptoLive(true);
-    setInterval(() => fetchCryptoLive(false), REFRESH_MS);
-  </script>
-</body>
-</html>
-
+      const ke
