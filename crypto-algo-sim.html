@@ -1222,9 +1222,9 @@
       return Number(val || 0).toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + " €";
     }
 
-    function recordSaleGain(assetKey, sellUnits, sellPrice, fee) {
+    function recordSaleGain(assetKey, sellUnits, sellPrice, fee, costOverride) {
       const m = market[assetKey];
-      const avg = state.avgCost[assetKey] || sellPrice;
+      const avg = costOverride || state.avgCost[assetKey] || sellPrice;
       const gross = sellUnits * sellPrice;
       const costBasis = sellUnits * avg;
       const netGain = Number((gross - costBasis - fee).toFixed(2));
@@ -1578,6 +1578,7 @@
             const prevAvg = state.avgCost[o.asset] || 0;
             state.avgCost[o.asset] = (prevU + bought) > 0 ? ((prevU * prevAvg) + (bought * o.rawPrice)) / (prevU + bought) : o.rawPrice;
             state.units[o.asset] = prevU + bought;
+            o.units = bought; o.remaining = bought;
             state.highWater[o.asset] = Math.max(state.highWater[o.asset] || 0, cur);
             state.tp1Done[o.asset] = false;
             o.status = "EXÉCUTÉ (LIMITE)";
@@ -1588,6 +1589,7 @@
             const gross = sellU * o.rawPrice;
             const fee = Number((gross * feeRate).toFixed(2));
             recordSaleGain(o.asset, sellU, o.rawPrice, fee);
+            consumeLots(o.asset, sellU);
             state.units[o.asset] = Math.max(0, state.units[o.asset] - sellU);
             if (state.units[o.asset] < 1e-8) {
               state.units[o.asset] = 0;
@@ -1797,6 +1799,68 @@
       updateFeePreview();
     }
 
+
+    // --- Lots d'achat : chaque achat exécuté est un lot vendable séparément ---
+    function lotRemaining(o) {
+      if (o.side !== "BUY" || !String(o.status||"").startsWith("EXÉCUTÉ")) return 0;
+      if (typeof o.remaining === "number") return Math.max(0, o.remaining);
+      // Anciens achats (avant les lots) : quantité déduite du montant et du prix.
+      const fee = parseFloat(String(o.fee || "0").replace(",", ".")) || 0;
+      const u = Math.max(0, ((o.rawAmt || 0) - fee)) / (o.rawPrice || 1);
+      o.units = u; o.remaining = u;
+      return u;
+    }
+    function consumeLots(assetKey, sellUnits) {
+      // Vente générique : on consomme les lots les plus anciens d'abord.
+      let left = sellUnits;
+      [...state.orders].reverse().forEach(o => {
+        if (left <= 1e-12 || o.asset !== assetKey) return;
+        const rem = lotRemaining(o);
+        if (rem <= 0) return;
+        const take = Math.min(rem, left);
+        o.remaining = rem - take; left -= take;
+      });
+    }
+    function recomputeAvgCost(assetKey) {
+      let u = 0, cost = 0;
+      state.orders.forEach(o => {
+        if (o.asset !== assetKey) return;
+        const rem = lotRemaining(o);
+        if (rem > 0) { u += rem; cost += rem * (o.rawPrice || 0); }
+      });
+      if (u > 1e-10 && Math.abs(u - (state.units[assetKey] || 0)) < 1e-6) {
+        state.avgCost[assetKey] = cost / u;
+      }
+    }
+    function sellBuyLot(id) {
+      const o = state.orders.find(x => x.id === id);
+      if (!o) return;
+      const k = o.asset, m = market[k];
+      const rem = Math.min(lotRemaining(o), state.units[k] || 0);
+      if (rem <= 1e-12) { showToast("Cet achat a déjà été vendu."); renderOrders(); return; }
+      if (!m.hasLivePrice) { showToast("Cours en direct indisponible, vente impossible pour le moment."); return; }
+      const feeRate = Math.max(0, parseFloat(document.getElementById("feePct").value) || 0) / 100;
+      const gross = rem * m.price;
+      const fee = Number((gross * feeRate).toFixed(2));
+      recordSaleGain(k, rem, m.price, fee, o.rawPrice);
+      o.remaining = Math.max(0, lotRemaining(o) - rem);
+      state.units[k] = Math.max(0, (state.units[k] || 0) - rem);
+      if (state.units[k] < 1e-8) { state.units[k] = 0; state.avgCost[k] = 0; state.highWater[k] = 0; state.tp1Done[k] = false; }
+      else recomputeAvgCost(k);
+      state.fees = Number((state.fees + fee).toFixed(2));
+      state.cash = Number((state.cash + Math.max(0, gross - fee)).toFixed(2));
+      state.orders.unshift({
+        id: Date.now(), asset: k, side: "SELL", sym: m.sym, type: "MARCHÉ",
+        rawPrice: m.price, rawAmt: Number(gross.toFixed(2)),
+        price: m.price.toFixed(2) + " €", amount: gross.toFixed(2) + " €",
+        fee: fee.toFixed(2) + " €", status: "EXÉCUTÉ", lotId: id
+      });
+      playAlgoSound("sell");
+      const gain = gross - rem * o.rawPrice - fee;
+      showToast(`✅ Achat ${m.sym} du ${formatEur(o.rawPrice)} vendu à ${formatEur(m.price)} : ${gross.toFixed(2)} € (gain ${gain >= 0 ? "+" : ""}${gain.toFixed(2)} €).`);
+      syncCashInput(); saveState(); renderPortfolio(); renderOrders(); renderSalesGains(); updateAdvice();
+    }
+
     function placeOrder(side) {
       const k = document.getElementById("assetSelect").value;
       const m = market[k];
@@ -1810,6 +1874,7 @@
       const execNow = type === "market" || (side === "BUY" && m.price <= pInput) || (side === "SELL" && m.price >= pInput);
       const execPrice = type === "market" ? m.price : pInput;
       let status = "EN ATTENTE";
+      let boughtUnits = 0;
 
       if (execNow) {
         if (side === "BUY") {
@@ -1817,6 +1882,7 @@
           state.cash = Number((state.cash - amt).toFixed(2));
           state.fees = Number((state.fees + fee).toFixed(2));
           const bought = Math.max(0, amt - fee) / execPrice;
+          boughtUnits = bought;
           const prevU = state.units[k] || 0;
           const prevAvg = state.avgCost[k] || 0;
           state.avgCost[k] = (prevU + bought) > 0 ? ((prevU * prevAvg) + (bought * execPrice)) / (prevU + bought) : execPrice;
@@ -1834,6 +1900,7 @@
           const sellU = Math.min(state.units[k], amt / execPrice);
           const gross = sellU * execPrice;
           recordSaleGain(k, sellU, execPrice, fee);
+          consumeLots(k, sellU);
           state.units[k] = Math.max(0, state.units[k] - sellU);
           if (state.units[k] < 1e-8) {
             state.units[k] = 0;
@@ -1859,7 +1926,9 @@
         price: execPrice.toFixed(2) + " €",
         amount: amt.toFixed(2) + " €",
         fee: fee.toFixed(2) + " €",
-        status
+        status,
+        units: side === "BUY" && status === "EXÉCUTÉ" ? boughtUnits : 0,
+        remaining: side === "BUY" && status === "EXÉCUTÉ" ? boughtUnits : 0
       });
 
       if (status === "EN ATTENTE") {
@@ -1926,7 +1995,7 @@
           <td>${o.amount}</td>
           <td>${o.fee}</td>
           <td>${o.status}</td>
-          <td>${o.status === "EN ATTENTE" ? `<button class="btn sm sell" onclick="cancelOrder(${o.id})">Annuler</button>` : "—"}</td>
+          <td>${o.status === "EN ATTENTE" ? `<button class="btn sm sell" onclick="cancelOrder(${o.id})">Annuler</button>` : (o.side === "BUY" ? (lotRemaining(o) > 1e-10 && (state.units[o.asset] || 0) > 1e-10 ? `<button class="btn sm sell" onclick="sellBuyLot(${o.id})">🔴 Vendre cet achat</button>` : `<span style="color:var(--muted);">Vendu</span>`) : "—")}</td>
         </tr>
       `).join("");
     }
