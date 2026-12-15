@@ -60,9 +60,8 @@
     .container { max-width: 1080px; margin: 18px auto 0; padding: 0 16px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     @media (max-width: 900px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 600px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .grid-4, .grid-3 { grid-template-columns: 1fr; } }
 
     .card {
       background: var(--panel);
@@ -125,6 +124,18 @@
     .btn.short { background: var(--red); color: #fff; border-color: var(--red); }
     .btn.primary { background: var(--blue); color: #04151f; border-color: var(--blue); }
     .btn.sm { padding: 4px 10px; font-size: 11.5px; min-height: 30px; }
+
+    .cash-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 12px;
+    }
 
     .ticker-card {
       background: var(--panel-2);
@@ -288,7 +299,7 @@
       <button class="btn primary" onclick="applyAdvice()">⚡ Pré-remplir le ticket</button>
     </div>
 
-    <!-- 3. INDICATEURS CLÉS -->
+    <!-- 3. INDICATEURS CLÉS (GAINS SÉPARÉS) -->
     <div class="grid-4">
       <div class="kpi">
         <div class="kpi-label">Cash Disponible</div>
@@ -301,10 +312,10 @@
       <div class="kpi" id="kpiPnlCard">
         <div class="kpi-label">Gains Potentiels Latents (<span id="symLbl2">BTC</span>)</div>
         <div class="kpi-val" id="kpiPnl">0,00 € (0,0 %)</div>
-        <div style="font-size:11px;color:var(--gold);margin-top:4px;" id="pnlNote">Bip dès +350,00 €</div>
+        <div style="font-size:11px;color:var(--gold);margin-top:4px;" id="pnlNote">Hausse : 0,00 € • Baisse : 0,00 €</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Objectif / Seuil Alerte (€)</div>
+        <div class="kpi-label">Seuil Bip par Position (€)</div>
         <div style="display:flex;gap:6px;margin-top:4px;">
           <button class="btn sm" onclick="stepThreshold(-50)">−50</button>
           <input type="number" id="pnlThresholdInput" value="350" min="10" step="10" style="min-height:30px;padding:4px 6px;text-align:center;" onchange="setThreshold(this.value)" />
@@ -317,10 +328,9 @@
     <div class="card">
       <div class="card-title">
         <span>📝 Ouvrir une Position (Hausse ou Baisse)</span>
-        <span style="font-size:12px;color:var(--muted);" id="feePreview">Frais estimés : 0,15 €</span>
+        <span style="font-size:12px;color:var(--muted);" id="feePreview">Frais ouverture : 0,15 €</span>
       </div>
 
-      <!-- Sélecteur Hausse / Baisse -->
       <div class="dir-switch">
         <button type="button" id="btnDirLong" class="dir-btn active-long" onclick="setDirection('LONG')">
           📈 MISER À LA HAUSSE (Long)
@@ -358,24 +368,33 @@
         </label>
       </div>
 
-      <!-- Simulation immédiate des gains potentiels (symétrique Hausse / Baisse) -->
       <div id="potentialPreviewBox" style="margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--panel-2);border:1px solid var(--border);font-size:13px;">
         Calcul des gains potentiels...
       </div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;">
         <button class="btn long" id="submitOrderBtn" onclick="openPosition()">🟢 Ouvrir la position HAUSSE</button>
-        <button class="btn" onclick="addCash(500)">+ 500 € Cash</button>
         <button class="btn" onclick="resetAll()">↺ Reset (1 000 €)</button>
         <span style="font-size:12px;color:var(--muted);margin-left:auto;">Frais : 0,10 % par ordre</span>
+      </div>
+
+      <!-- Gestion du Cash : +500 € rapide ou somme libre -->
+      <div class="cash-row">
+        <button type="button" class="btn sm primary" onclick="addCash(500)">+ 500 € Cash</button>
+        <label class="field" style="flex:1;min-width:170px;gap:2px;">
+          <span>Somme voulue (€)</span>
+          <input type="number" id="customCashAmount" value="250" min="1" step="10" style="min-height:32px;padding:4px 8px;" />
+        </label>
+        <button type="button" class="btn sm" onclick="addCustomCash()">➕ Ajouter cette somme</button>
+        <button type="button" class="btn sm" onclick="setExactCash()">✅ Définir comme cash total</button>
       </div>
     </div>
 
     <!-- 5. POSITIONS OUVERTES EN DIRECT -->
     <div class="card">
       <div class="card-title">
-        <span>📊 Positions Ouvertes &amp; Gains Potentiels en Temps Réel</span>
-        <span style="font-size:12px;color:var(--muted);">Clique sur « Encaisser / Clôturer » pour valider le gain</span>
+        <span>📊 Positions Ouvertes &amp; Gains Potentiels Séparés</span>
+        <span style="font-size:12px;color:var(--muted);">Chaque position affiche son propre gain potentiel</span>
       </div>
       <div id="openPositionsList" style="display:flex;flex-direction:column;gap:10px;">
         <div style="color:var(--muted);font-size:13px;">Aucune position ouverte pour le moment.</div>
@@ -425,10 +444,9 @@
       solana:   { sym: "SOL", name: "Solana",   binance: "SOLEUR", price: 184,   prevPrice: 184,   chg: -1.5, high: 190,  low: 181,   history: [184],   ema9: 185,   ema21: 188,   rsi: 42, hasLive: false }
     };
 
-    // Même structure unifiée pour les positions Hausse (LONG) et Baisse (SHORT)
     let state = {
       cash: 1000,
-      positions: [], // { id, asset, sym, dir: "LONG"|"SHORT", margin, leverage, entryPrice, units, liqPrice, feeOpen }
+      positions: [],
       history: [],
       pnlThreshold: 350
     };
@@ -517,7 +535,6 @@
       setThreshold(next);
     }
 
-    /* ===== DIRECTION & PRÉVISUALISATION SYMÉTRIQUE DES GAINS ===== */
     function setDirection(dir) {
       selectedDirection = dir === "SHORT" ? "SHORT" : "LONG";
       const btnL = document.getElementById("btnDirLong");
@@ -587,7 +604,6 @@
       `;
     }
 
-    /* ===== OUVERTURE / CLÔTURE UNIFIÉE ===== */
     function calcPositionPnl(pos) {
       const curPrice = market[pos.asset].price;
       const diff = pos.dir === "LONG"
@@ -690,10 +706,33 @@
     }
 
     function addCash(delta) {
-      state.cash = Number((state.cash + delta).toFixed(2));
+      const n = parseFloat(delta);
+      if (!isFinite(n) || n <= 0) return;
+      state.cash = Number((state.cash + n).toFixed(2));
       saveState();
       renderAll();
-      showToast(`✅ +${delta} € ajoutés au cash disponible.`);
+      showToast(`✅ ${fmtSigned(n)} ajoutés au cash disponible.`);
+    }
+
+    function addCustomCash() {
+      const val = parseFloat(document.getElementById("customCashAmount").value);
+      if (!isFinite(val) || val <= 0) {
+        showToast("⚠️ Entre une somme supérieure à 0 €.");
+        return;
+      }
+      addCash(val);
+    }
+
+    function setExactCash() {
+      const val = parseFloat(document.getElementById("customCashAmount").value);
+      if (!isFinite(val) || val < 0) {
+        showToast("⚠️ Entre une somme valide (0 € ou plus).");
+        return;
+      }
+      state.cash = Number(val.toFixed(2));
+      saveState();
+      renderAll();
+      showToast(`✅ Cash disponible défini à ${fmtEur(state.cash)}.`);
     }
 
     function resetAll() {
@@ -704,7 +743,6 @@
       showToast("↺ Portefeuille réinitialisé à 1 000,00 €.");
     }
 
-    /* ===== INDICATEURS & CONSEIL ALGO ===== */
     function calcEMA(series, period) {
       if (!series.length) return 0;
       const k = 2 / (period + 1);
@@ -775,7 +813,6 @@
       showToast(`⚡ Ticket pré-rempli : ${advice.dir === "LONG" ? "HAUSSE" : "BAISSE"} sur ${market[advice.asset].sym} (${fmtEur(advice.amount)}).`);
     }
 
-    /* ===== RENDUS UI ===== */
     function renderTickers() {
       const sel = document.getElementById("assetSelect").value;
       const grid = document.getElementById("liveTickersGrid");
@@ -817,19 +854,25 @@
       document.getElementById("kpiCash").textContent = fmtEur(state.cash);
       document.getElementById("pnlThresholdInput").value = state.pnlThreshold;
 
-      // Calcul sur l'actif sélectionné + total global pour l'alerte sonore
-      let assetMargin = 0, assetPnl = 0;
-      let totalPnl = 0;
+      // Gains latents séparés par sens (Hausse vs Baisse) sur l'actif sélectionné
+      let assetMargin = 0;
+      let longPnl = 0;
+      let shortPnl = 0;
+      let triggeredPos = null;
 
       state.positions.forEach(pos => {
         const { netPnl } = calcPositionPnl(pos);
-        totalPnl += netPnl;
         if (pos.asset === k) {
           assetMargin += pos.margin;
-          assetPnl += netPnl;
+          if (pos.dir === "LONG") longPnl += netPnl;
+          else shortPnl += netPnl;
+        }
+        if (!triggeredPos && netPnl >= state.pnlThreshold) {
+          triggeredPos = { pos, netPnl };
         }
       });
 
+      const assetPnl = longPnl + shortPnl;
       document.getElementById("kpiEngaged").textContent = fmtEur(assetMargin);
       const pnlEl = document.getElementById("kpiPnl");
       const assetPct = assetMargin > 0 ? (assetPnl / assetMargin) * 100 : 0;
@@ -838,21 +881,21 @@
 
       const noteEl = document.getElementById("pnlNote");
       const cardEl = document.getElementById("kpiPnlCard");
-      if (totalPnl >= state.pnlThreshold && state.positions.length > 0) {
-        noteEl.textContent = `✅ Objectif +${state.pnlThreshold} € atteint !`;
+      noteEl.textContent = `Hausse : ${fmtSigned(longPnl)} • Baisse : ${fmtSigned(shortPnl)}`;
+
+      if (triggeredPos) {
         if (pnlAlertArmed) {
           pnlAlertArmed = false;
           cardEl.classList.add("alert-hit");
           playBip(false);
-          showToast(`🔔 Gains latents : ${fmtSigned(totalPnl)} — objectif de +${state.pnlThreshold} € atteint !`);
+          const sensTxt = triggeredPos.pos.dir === "LONG" ? "Hausse" : "Baisse";
+          showToast(`🔔 ${triggeredPos.pos.sym} (${sensTxt}) : ${fmtSigned(triggeredPos.netPnl)} — seuil +${state.pnlThreshold} € atteint !`);
         }
       } else {
         pnlAlertArmed = true;
         cardEl.classList.remove("alert-hit");
-        noteEl.textContent = `Bip dès +${state.pnlThreshold} € (global : ${fmtSigned(totalPnl)})`;
       }
 
-      // Liste des positions ouvertes
       const listEl = document.getElementById("openPositionsList");
       if (!state.positions.length) {
         listEl.innerHTML = `<div style="color:var(--muted);font-size:13px;">Aucune position ouverte pour le moment.</div>`;
@@ -924,7 +967,6 @@
       renderHistory();
     }
 
-    /* ===== FLUX COURS EN DIRECT ===== */
     async function fetchCryptoLive(forceHist = false) {
       const statusEl = document.getElementById("liveStatus");
       try {
