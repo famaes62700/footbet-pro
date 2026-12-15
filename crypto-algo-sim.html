@@ -299,7 +299,7 @@
       <button class="btn primary" onclick="applyAdvice()">⚡ Pré-remplir le ticket</button>
     </div>
 
-    <!-- 3. INDICATEURS CLÉS (GAINS SÉPARÉS) -->
+    <!-- 3. INDICATEURS CLÉS (GAINS HAUSSE & BAISSE SÉPARÉS) -->
     <div class="grid-4">
       <div class="kpi">
         <div class="kpi-label">Cash Disponible</div>
@@ -311,8 +311,17 @@
       </div>
       <div class="kpi" id="kpiPnlCard">
         <div class="kpi-label">Gains Potentiels Latents (<span id="symLbl2">BTC</span>)</div>
-        <div class="kpi-val" id="kpiPnl">0,00 € (0,0 %)</div>
-        <div style="font-size:11px;color:var(--gold);margin-top:4px;" id="pnlNote">Hausse : 0,00 € • Baisse : 0,00 €</div>
+        <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:800;">
+            <span style="color:var(--muted);font-size:12px;">📈 Hausse</span>
+            <span id="kpiPnlLong">0,00 € (0,0 %)</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:800;">
+            <span style="color:var(--muted);font-size:12px;">📉 Baisse</span>
+            <span id="kpiPnlShort">0,00 € (0,0 %)</span>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--gold);margin-top:6px;" id="pnlNote">Bip dès +350 € sur une position</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Seuil Bip par Position (€)</div>
@@ -854,34 +863,45 @@
       document.getElementById("kpiCash").textContent = fmtEur(state.cash);
       document.getElementById("pnlThresholdInput").value = state.pnlThreshold;
 
-      // Gains latents séparés par sens (Hausse vs Baisse) sur l'actif sélectionné
       let assetMargin = 0;
-      let longPnl = 0;
-      let shortPnl = 0;
+      let longMargin = 0, shortMargin = 0;
+      let longPnl = 0, shortPnl = 0;
       let triggeredPos = null;
 
       state.positions.forEach(pos => {
         const { netPnl } = calcPositionPnl(pos);
         if (pos.asset === k) {
           assetMargin += pos.margin;
-          if (pos.dir === "LONG") longPnl += netPnl;
-          else shortPnl += netPnl;
+          if (pos.dir === "LONG") {
+            longMargin += pos.margin;
+            longPnl += netPnl;
+          } else {
+            shortMargin += pos.margin;
+            shortPnl += netPnl;
+          }
         }
         if (!triggeredPos && netPnl >= state.pnlThreshold) {
           triggeredPos = { pos, netPnl };
         }
       });
 
-      const assetPnl = longPnl + shortPnl;
       document.getElementById("kpiEngaged").textContent = fmtEur(assetMargin);
-      const pnlEl = document.getElementById("kpiPnl");
-      const assetPct = assetMargin > 0 ? (assetPnl / assetMargin) * 100 : 0;
-      pnlEl.textContent = `${fmtSigned(assetPnl)} (${assetPct >= 0 ? "+" : ""}${assetPct.toFixed(1)} %)`;
-      pnlEl.style.color = assetPnl > 0 ? "var(--green)" : (assetPnl < 0 ? "var(--red)" : "var(--muted)");
+
+      const longPct = longMargin > 0 ? (longPnl / longMargin) * 100 : 0;
+      const shortPct = shortMargin > 0 ? (shortPnl / shortMargin) * 100 : 0;
+
+      const longEl = document.getElementById("kpiPnlLong");
+      const shortEl = document.getElementById("kpiPnlShort");
+
+      longEl.textContent = `${fmtSigned(longPnl)} (${longPct >= 0 ? "+" : ""}${longPct.toFixed(1)} %)`;
+      longEl.style.color = longMargin === 0 ? "var(--muted)" : (longPnl >= 0 ? "var(--green)" : "var(--red)");
+
+      shortEl.textContent = `${fmtSigned(shortPnl)} (${shortPct >= 0 ? "+" : ""}${shortPct.toFixed(1)} %)`;
+      shortEl.style.color = shortMargin === 0 ? "var(--muted)" : (shortPnl >= 0 ? "var(--green)" : "var(--red)");
 
       const noteEl = document.getElementById("pnlNote");
       const cardEl = document.getElementById("kpiPnlCard");
-      noteEl.textContent = `Hausse : ${fmtSigned(longPnl)} • Baisse : ${fmtSigned(shortPnl)}`;
+      noteEl.textContent = `Bip dès +${state.pnlThreshold} € sur une position`;
 
       if (triggeredPos) {
         if (pnlAlertArmed) {
