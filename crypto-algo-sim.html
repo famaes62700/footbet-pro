@@ -107,6 +107,7 @@
     .btn:hover { background: #222c42; }
     .btn.buy { background: var(--green); color: #042117; border-color: var(--green); }
     .btn.sell { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: var(--red); }
+    .btn.short-btn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: var(--gold); }
     .btn.primary { background: var(--blue); color: #04151f; border-color: var(--blue); }
     .btn.sm { padding: 4px 9px; font-size: 11.5px; min-height: 32px; }
 
@@ -200,6 +201,17 @@
     table.orders th { color: var(--muted); font-size: 12px; }
     .buy-txt { color: var(--green); font-weight: 700; }
     .sell-txt { color: var(--red); font-weight: 700; }
+    .short-txt { color: var(--gold); font-weight: 700; }
+
+    .short-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      font-size: 13px;
+    }
 
     /* ===== Optimiseur DCA ===== */
     .seg-group { display: flex; gap: 6px; }
@@ -298,7 +310,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>⚡ CRYPTO ALGO PRO</span>
-        <span class="badge">Cash Libre • Gains Vente • EMA 9/21 • RSI 14 • DCA • Son</span>
+        <span class="badge">Cash Libre • Gains Vente • Short • EMA 9/21 • RSI 14 • DCA • Son</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="soundToggleBtn" onclick="toggleSoundAlert()">🔊 Son ON</button>
@@ -637,13 +649,13 @@
 
     <div class="card">
       <div class="card-title">
-        <span>📝 Ticket d'Ordre (Cash Personnalisable &amp; Exécution Limite Auto)</span>
+        <span>📝 Ticket d'Ordre (Cash Personnalisable, Short &amp; Exécution Limite Auto)</span>
         <span style="font-size:12px;color:var(--muted);" id="feePreview">Frais estimés : 0.15 €</span>
       </div>
 
       <div class="cash-bar">
         <label class="field">
-          Choisir mon Cash Disponible pour l'achat (€)
+          Choisir mon Cash Disponible pour l'achat / marge (€)
           <input type="number" id="customCashInput" value="1000" min="0" step="50" />
         </label>
         <button class="btn primary" onclick="setCustomCash()">✅ Appliquer ce Cash</button>
@@ -663,7 +675,7 @@
         <label class="field">
           Type d'ordre
           <select id="orderType" onchange="onOrderTypeChange()">
-            <option value="market" selected>Marché (achat immédiat au cours en direct)</option>
+            <option value="market" selected>Marché (exécution immédiate au cours en direct)</option>
             <option value="limit">Limite (seulement si le cours descend à ce prix)</option>
           </select>
         </label>
@@ -672,16 +684,42 @@
           <input type="number" id="orderPrice" value="85200" min="0.01" step="0.01" oninput="onOrderPriceInput()" />
         </label>
         <label class="field">
-          Montant (€)
+          Montant / Marge (€)
           <input type="number" id="orderAmount" value="150" min="10" step="10" oninput="updateFeePreview()" />
         </label>
       </div>
+
+      <div class="grid-3" style="margin-top:12px;">
+        <label class="field">
+          Effet de levier (Position Short)
+          <select id="shortLeverage">
+            <option value="1" selected>×1 (sans levier — plus prudent)</option>
+            <option value="2">×2</option>
+            <option value="3">×3</option>
+            <option value="5">×5</option>
+          </select>
+        </label>
+        <div class="field">
+          <span>Logique Short</span>
+          <div style="font-size:12px;color:var(--muted);padding-top:6px;">Gain si le cours baisse sous le prix d'entrée ; perte si le cours monte.</div>
+        </div>
+        <div class="field">
+          <span>Liquidation (si levier &gt; 1)</span>
+          <div style="font-size:12px;color:var(--muted);padding-top:6px;">Fermeture auto si la perte latente atteint ~85 % de la marge.</div>
+        </div>
+      </div>
+
       <div id="orderPriceHint" style="font-size:12.5px;color:var(--muted);margin-top:10px;">Prix = cours actuel, mis à jour à chaque rafraîchissement (30 s). L'achat se fait tout de suite à ce cours.</div>
+
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-        <button class="btn buy" onclick="placeOrder('BUY')">🟢 Passer Ordre d'ACHAT</button>
+        <button class="btn buy" onclick="placeOrder('BUY')">🟢 Passer Ordre d'ACHAT (Long)</button>
         <button class="btn sell" onclick="placeOrder('SELL')">🔴 Passer Ordre de VENTE</button>
+        <button class="btn short-btn" onclick="placeShortOrder()">📉 Ouvrir SHORT (Baisse)</button>
+        <button class="btn buy" id="closeShortBtn" style="display:none;" onclick="closeShortPosition()">✅ Clôturer SHORT (Racheter)</button>
         <button class="btn" onclick="resetPortfolio()">↺ Reset Portefeuille (1 000 €)</button>
       </div>
+
+      <div class="short-box" id="shortPositionBox"></div>
 
       <div style="overflow-x:auto;margin-top:14px;">
         <table class="orders">
@@ -756,7 +794,7 @@
 
     <div class="card" id="realizedSalesCard">
       <div class="card-title">
-        <span>💰 Gains / Pertes Réalisés après Chaque Vente</span>
+        <span>💰 Gains / Pertes Réalisés après Chaque Vente ou Clôture Short</span>
         <span style="font-size:13px;font-weight:800;" id="realizedTotalBadge">Cumul : 0.00 €</span>
       </div>
       <div style="overflow-x:auto;">
@@ -765,15 +803,15 @@
             <tr>
               <th>Heure</th>
               <th>Actif</th>
-              <th>Prix Achat Moy.</th>
-              <th>Prix Vente</th>
-              <th>Montant Vendu</th>
+              <th>Prix Entrée / Achat</th>
+              <th>Prix Sortie / Vente</th>
+              <th>Montant / Marge</th>
               <th>Gain / Perte Net</th>
               <th>Perf. (%)</th>
             </tr>
           </thead>
           <tbody id="salesGainsBody">
-            <tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucune vente exécutée pour le moment.</td></tr>
+            <tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucune vente ou clôture exécutée pour le moment.</td></tr>
           </tbody>
         </table>
       </div>
@@ -797,12 +835,6 @@
     let lastSoundSig = "";
     let lastChartFetchAt = 0;
 
-    /* ===== Alerte sonore PnL latente : bip fort dès le seuil choisi =====
-       Seuil réglable par l'utilisateur (350 € par défaut, augmentable ou
-       baissable dans la carte PnL, enregistré dans l'état sauvegardé).
-       Déclenchée une fois par franchissement du seuil (total des positions
-       ouvertes ou une position seule), réarmée si la PnL redescend un peu
-       sous le seuil pour éviter les bips en rafale autour du seuil. */
     const PNL_ALERT_DEFAULT = 350;
     let pnlAlertThreshold = PNL_ALERT_DEFAULT;
     let pnlAlertArmed = true;
@@ -822,8 +854,6 @@
       if (btn) btn.textContent = "🔔 Test bip " + fmtPnlThreshold() + " €";
     }
 
-    // Change le seuil du bip (saisie libre ou boutons −50 / +50), l'enregistre
-    // et réarme l'alerte pour le nouveau montant.
     function setPnlAlertThreshold(value) {
       const parsed = parseFloat(String(value).replace(/\s/g, "").replace(",", "."));
       if (!isFinite(parsed) || parsed <= 0) {
@@ -841,9 +871,6 @@
       pnlAlertPendingForce = false;
       const card = document.getElementById("kpiPnlCard");
       if (card) card.classList.remove("alert-hit");
-      // Si on augmente le seuil alors que la PnL est déjà au-dessus du nouveau
-      // montant, pas de nouveau bip : il sonnera au prochain franchissement.
-      // Si on le baisse sous la PnL actuelle, le bip part tout de suite.
       const s = latentPnlSummary();
       const hitValue = s.hasPosition ? Math.max(s.total, s.best ? s.best.value : -Infinity) : -Infinity;
       pnlAlertArmed = !(pnlAlertThreshold > previous && hitValue >= pnlAlertThreshold);
@@ -855,8 +882,8 @@
     function stepPnlAlertThreshold(delta) {
       setPnlAlertThreshold(Math.max(10, pnlAlertThreshold + delta));
     }
-    let pnlAlertPending = false; // seuil atteint mais son pas encore jouable (page pas touchée / son OFF)
-    let pnlAlertPendingForce = false; // bip de test en attente d'activation audio
+    let pnlAlertPending = false;
+    let pnlAlertPendingForce = false;
     let lastPnlBeepAt = 0;
 
     function showToast(msg, durationMs) {
@@ -890,11 +917,9 @@
       checkPnlAlert();
     }
 
-    // Bip d'alerte bien fort : 6 bips aigus alternés + un dernier plus long,
-    // volume élevé adouci par un compresseur pour ne pas saturer le haut-parleur.
     function playPnlAlertBeep(force) {
       if (!force && !soundEnabled) { pnlAlertPending = true; pnlAlertPendingForce = false; return false; }
-      if (!force && Date.now() - lastPnlBeepAt < 2500) return true; // déjà en train de biper
+      if (!force && Date.now() - lastPnlBeepAt < 2500) return true;
       pnlAlertPending = false;
       pnlAlertPendingForce = false;
       unlockAudio();
@@ -944,8 +969,6 @@
       return true;
     }
 
-    // PnL latente sur les positions ouvertes, uniquement sur cours en direct
-    // (jamais sur les prix d'attente affichés avant la première connexion).
     function latentPnlSummary() {
       let total = 0;
       let best = null;
@@ -958,6 +981,13 @@
           const value = (market[k].price - avg) * u;
           total += value;
           if (!best || value > best.value) best = { key: k, sym: market[k].sym, value };
+        }
+        const sp = state.shortPos && state.shortPos[k];
+        if (sp && market[k].hasLivePrice) {
+          hasPosition = true;
+          const sValue = (sp.entryPrice - market[k].price) * sp.units;
+          total += sValue;
+          if (!best || sValue > best.value) best = { key: k, sym: `${market[k].sym} SHORT`, value: sValue };
         }
       });
       return { hasPosition, total, best };
@@ -994,7 +1024,7 @@
         pnlAlertArmed = false;
         if (card) {
           card.classList.remove("alert-hit");
-          void card.offsetWidth; // relance l'animation de flash
+          void card.offsetWidth;
           card.classList.add("alert-hit");
         }
         const sounded = playPnlAlertBeep(false);
@@ -1095,6 +1125,7 @@
       avgCost: { bitcoin: 0, ethereum: 0, solana: 0 },
       highWater: { bitcoin: 0, ethereum: 0, solana: 0 },
       tp1Done: { bitcoin: false, ethereum: false, solana: false },
+      shortPos: { bitcoin: null, ethereum: null, solana: null },
       fees: 0,
       orders: [],
       salesHistory: [],
@@ -1103,8 +1134,6 @@
     };
 
     let advice = { type: "market", price: 85200, amount: 150 };
-    // false = le prix du ticket suit le cours en direct (marché) ou le -0,8 % (limite).
-    // true dès que l'utilisateur tape son propre prix limite : on ne l'écrase plus.
     let orderPriceManual = false;
 
     function saveState() { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {} }
@@ -1115,6 +1144,9 @@
           const parsed = JSON.parse(raw);
           state = Object.assign(state, parsed);
           if (!Array.isArray(state.salesHistory)) state.salesHistory = [];
+          if (!state.shortPos || typeof state.shortPos !== "object") {
+            state.shortPos = { bitcoin: null, ethereum: null, solana: null };
+          }
           const savedThreshold = parseFloat(state.pnlAlertThreshold);
           pnlAlertThreshold = (isFinite(savedThreshold) && savedThreshold > 0)
             ? Math.round(savedThreshold * 100) / 100
@@ -1124,7 +1156,6 @@
       } catch (e) {}
     }
 
-    /* ===== Plus haut / plus bas du jour (remis à zéro chaque jour à minuit, heure locale) ===== */
     let lastDayRangeSeedAt = 0;
 
     function localDayKey(d) {
@@ -1160,9 +1191,6 @@
       mergeDayRange(k, price, price);
     }
 
-    // Récupère les extrêmes depuis minuit (bougies horaires Binance EUR), pour que le
-    // plus haut / plus bas couvre toute la journée même si la page est ouverte en cours de journée.
-    // Relancé au plus toutes les 5 minutes, et immédiatement après la remise à zéro de minuit.
     async function seedDayRangeFromCandles() {
       ensureDayRange();
       const today = localDayKey();
@@ -1255,7 +1283,7 @@
 
       if (!body) return;
       if (!list.length) {
-        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucune vente exécutée pour le moment.</td></tr>`;
+        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Aucune vente ou clôture exécutée pour le moment.</td></tr>`;
         return;
       }
 
@@ -1274,6 +1302,180 @@
           </tr>
         `;
       }).join("");
+    }
+
+    /* ===== Module Position Short (Baisse) ===== */
+    function calcLiqPrice(entryPrice, leverage) {
+      if (!leverage || leverage <= 1) return null;
+      return Number((entryPrice * (1 + 0.85 / leverage)).toFixed(2));
+    }
+
+    function placeShortOrder() {
+      const k = document.getElementById("assetSelect").value;
+      const m = market[k];
+      const margin = Math.max(10, parseFloat(document.getElementById("orderAmount").value) || 0);
+      const leverage = Math.max(1, parseFloat(document.getElementById("shortLeverage").value) || 1);
+      const feeRate = Math.max(0, parseFloat(document.getElementById("feePct").value) || 0) / 100;
+
+      if (!m.hasLivePrice || m.price <= 0) {
+        showToast("⚠️ Cours en direct indisponible pour ouvrir un short.");
+        return;
+      }
+      if (state.shortPos && state.shortPos[k]) {
+        showToast(`⚠️ Une position short ${m.sym} est déjà ouverte. Clôturez-la d'abord.`);
+        return;
+      }
+      const notional = margin * leverage;
+      const fee = Number((notional * feeRate).toFixed(2));
+      if (state.cash < margin + fee) {
+        showToast("⚠️ Cash disponible insuffisant pour bloquer cette marge et les frais.");
+        return;
+      }
+
+      const units = notional / m.price;
+      const liqPrice = calcLiqPrice(m.price, leverage);
+
+      state.cash = Number((state.cash - margin - fee).toFixed(2));
+      state.fees = Number((state.fees + fee).toFixed(2));
+      state.shortPos = state.shortPos || { bitcoin: null, ethereum: null, solana: null };
+      state.shortPos[k] = {
+        margin: Number(margin.toFixed(2)),
+        units,
+        entryPrice: m.price,
+        leverage,
+        liqPrice,
+        feePaid: fee
+      };
+
+      state.orders.unshift({
+        id: Date.now(),
+        asset: k,
+        side: "SHORT",
+        sym: m.sym,
+        type: `SHORT ×${leverage}`,
+        rawPrice: m.price,
+        rawAmt: margin,
+        price: m.price.toFixed(2) + " €",
+        amount: margin.toFixed(2) + " €",
+        fee: fee.toFixed(2) + " €",
+        status: "OUVERT"
+      });
+
+      playAlgoSound("sell");
+      showToast(
+        `📉 Short ${m.sym} ouvert à ${formatEur(m.price)} (marge ${margin.toFixed(2)} €, levier ×${leverage}` +
+        (liqPrice ? `, liquidation ≈ ${formatEur(liqPrice)}` : "") + `).`
+      );
+      syncCashInput();
+      saveState();
+      renderShortUi();
+      renderPortfolio();
+      renderOrders();
+    }
+
+    function closeShortPosition(isLiquidation = false) {
+      const k = document.getElementById("assetSelect").value;
+      const m = market[k];
+      const sp = state.shortPos && state.shortPos[k];
+      if (!sp) {
+        showToast("Aucune position short ouverte sur cet actif.");
+        return;
+      }
+
+      const feeRate = Math.max(0, parseFloat(document.getElementById("feePct").value) || 0) / 100;
+      const exitPrice = isLiquidation && sp.liqPrice ? sp.liqPrice : m.price;
+      const closeFee = Number((sp.units * exitPrice * feeRate).toFixed(2));
+      const rawPnl = (sp.entryPrice - exitPrice) * sp.units;
+      const netPnl = isLiquidation
+        ? -sp.margin
+        : Number((rawPnl - sp.feePaid - closeFee).toFixed(2));
+      const returnedCash = isLiquidation
+        ? 0
+        : Math.max(0, Number((sp.margin + rawPnl - closeFee).toFixed(2)));
+
+      state.cash = Number((state.cash + returnedCash).toFixed(2));
+      state.fees = Number((state.fees + closeFee).toFixed(2));
+
+      const perfPct = sp.margin > 0 ? Number(((netPnl / sp.margin) * 100).toFixed(2)) : 0;
+      state.salesHistory.unshift({
+        id: Date.now() + Math.random(),
+        time: new Date().toLocaleTimeString("fr-FR"),
+        sym: `${m.sym} (SHORT ×${sp.leverage})`,
+        avgCost: sp.entryPrice,
+        sellPrice: exitPrice,
+        soldAmount: Number(sp.margin.toFixed(2)),
+        netGain: netPnl,
+        perfPct
+      });
+
+      state.orders.unshift({
+        id: Date.now() + 1,
+        asset: k,
+        side: "COVER",
+        sym: m.sym,
+        type: `CLÔTURE ×${sp.leverage}`,
+        rawPrice: exitPrice,
+        rawAmt: Number(sp.margin.toFixed(2)),
+        price: exitPrice.toFixed(2) + " €",
+        amount: Number(sp.margin.toFixed(2)).toFixed(2) + " €",
+        fee: closeFee.toFixed(2) + " €",
+        status: isLiquidation ? "LIQUIDÉ" : "CLÔTURÉ"
+      });
+
+      state.shortPos[k] = null;
+      playAlgoSound(netPnl >= 0 ? "buy" : "sell");
+      showToast(
+        isLiquidation
+          ? `💥 Short ${m.sym} liquidé à ${formatEur(exitPrice)} (perte : ${netPnl.toFixed(2)} €).`
+          : `✅ Short ${m.sym} clôturé à ${formatEur(exitPrice)} (résultat net : ${netPnl >= 0 ? "+" : ""}${netPnl.toFixed(2)} €).`
+      );
+
+      syncCashInput();
+      saveState();
+      renderShortUi();
+      renderPortfolio();
+      renderOrders();
+      renderSalesGains();
+    }
+
+    function checkShortLiquidations() {
+      if (!state.shortPos) return;
+      ["bitcoin", "ethereum", "solana"].forEach(k => {
+        const sp = state.shortPos[k];
+        const m = market[k];
+        if (sp && sp.liqPrice && m.hasLivePrice && m.price >= sp.liqPrice) {
+          const prevAsset = document.getElementById("assetSelect").value;
+          document.getElementById("assetSelect").value = k;
+          closeShortPosition(true);
+          document.getElementById("assetSelect").value = prevAsset;
+        }
+      });
+    }
+
+    function renderShortUi() {
+      const k = document.getElementById("assetSelect").value;
+      const m = market[k];
+      const sp = state.shortPos && state.shortPos[k];
+      const box = document.getElementById("shortPositionBox");
+      const btn = document.getElementById("closeShortBtn");
+
+      if (!sp) {
+        if (box) box.style.display = "none";
+        if (btn) btn.style.display = "none";
+        return;
+      }
+
+      const pnl = (sp.entryPrice - m.price) * sp.units;
+      const pnlPct = sp.margin > 0 ? (pnl / sp.margin) * 100 : 0;
+      if (btn) btn.style.display = "inline-block";
+      if (box) {
+        box.style.display = "block";
+        box.innerHTML =
+          `<strong>📉 Short ${m.sym} actif (levier ×${sp.leverage})</strong> — Entrée : <strong>${formatEur(sp.entryPrice)}</strong> • ` +
+          `Marge : <strong>${sp.margin.toFixed(2)} €</strong>` +
+          (sp.liqPrice ? ` • Liquidation : <strong style="color:var(--red);">${formatEur(sp.liqPrice)}</strong>` : "") +
+          ` • PnL latente : <strong style="color:${pnl >= 0 ? "var(--green)" : "var(--red)"};">${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)} € (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)</strong>`;
+      }
     }
 
     function sparklineSvg(series, isUp) {
@@ -1446,12 +1648,7 @@
       }
     }
 
-    // Sources cours EUR, dans l'ordre. api.binance.com est bloqué depuis la France
-    // (erreur 451) : on passe par data-api.binance.vision, le miroir public des
-    // données de marché Binance (même API, pas de blocage géographique).
-    // Replis : Kraken, Coinbase, puis CoinGecko (limite de débit stricte, en dernier).
     async function fetchLivePrices() {
-      // 1) Binance Vision
       let d = await fetchJsonTimeout('https://data-api.binance.vision/api/v3/ticker/24hr?symbols=["BTCEUR","ETHEUR","SOLEUR"]');
       if (Array.isArray(d) && d.length) {
         let ok = 0;
@@ -1464,7 +1661,6 @@
         if (ok === 3) return "Binance EUR";
         if (ok > 0) return "Binance EUR (partiel)";
       }
-      // 2) Kraken
       d = await fetchJsonTimeout("https://api.kraken.com/0/public/Ticker?pair=XBTEUR,ETHEUR,SOLEUR");
       if (d && d.result) {
         const map = { XXBTZEUR: "bitcoin", XETHZEUR: "ethereum", SOLEUR: "solana" };
@@ -1479,7 +1675,6 @@
         });
         if (ok > 0) return "Kraken EUR";
       }
-      // 3) Coinbase Exchange
       const cb = await Promise.all([["bitcoin", "BTC-EUR"], ["ethereum", "ETH-EUR"], ["solana", "SOL-EUR"]].map(async pair => {
         const st = await fetchJsonTimeout(`https://api.exchange.coinbase.com/products/${pair[1]}/stats`);
         if (!st) return 0;
@@ -1490,7 +1685,6 @@
         return 0;
       }));
       if (cb.reduce((a, b) => a + b, 0) > 0) return "Coinbase EUR";
-      // 4) CoinGecko (dernier recours : quota gratuit vite épuisé)
       d = await fetchJsonTimeout("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=eur&include_24hr_change=true");
       if (d) {
         let ok = 0;
@@ -1515,7 +1709,6 @@
         const sel = document.getElementById("assetSelect").value;
         const nowMs = Date.now();
         if (forceHistory || nowMs - lastChartFetchAt > 180000) {
-          // Historique horaire pour EMA/RSI/ATR : Binance Vision d'abord
           let hist = [];
           const kl = await fetchJsonTimeout(`https://data-api.binance.vision/api/v3/klines?symbol=${market[sel].binance}&interval=1h&limit=48`);
           if (Array.isArray(kl)) hist = kl.map(c => parseFloat(c[4])).filter(v => v > 0);
@@ -1535,8 +1728,10 @@
 
         ["bitcoin", "ethereum", "solana"].forEach(analyzeAsset);
         checkPendingLimits();
+        checkShortLiquidations();
         syncOrderPrice();
         renderLiveTickers();
+        renderShortUi();
         renderPortfolio();
         updateAdvice();
         updateDca();
@@ -1613,10 +1808,6 @@
       }
     }
 
-    // Prix du ticket d'ordre : en "Marché", c'est le cours en direct, verrouillé et
-    // resynchronisé à chaque rafraîchissement. En "Limite", il est pré-rempli à -0,8 %
-    // sous le cours (ex. BTC à 85 200 € -> 84 518,40 €) : l'achat attend que le cours
-    // descende jusque-là. Sans cette explication, ce prix décalé ressemble à une erreur.
     function syncOrderPrice() {
       const k = document.getElementById("assetSelect").value;
       const m = market[k];
@@ -1637,15 +1828,15 @@
       const type = document.getElementById("orderType").value;
       const live = m.hasLivePrice ? "en direct" : "en attente de connexion";
       if (type === "market") {
-        hint.textContent = `Prix = cours actuel du ${m.sym} (${formatEur(m.price)}, ${live}), mis à jour toutes les 30 s. L'achat se fait tout de suite à ce cours. Pour n'acheter que si le cours baisse, choisis « Limite ».`;
+        hint.textContent = `Prix = cours actuel du ${m.sym} (${formatEur(m.price)}, ${live}), mis à jour toutes les 30 s. L'achat ou le short s'exécute au cours actuel.`;
         return;
       }
       const p = parseFloat(document.getElementById("orderPrice").value) || 0;
       const diffPct = m.price > 0 && p > 0 ? ((p - m.price) / m.price) * 100 : 0;
       const diffTxt = `${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2).replace(".", ",")} % par rapport au cours actuel (${formatEur(m.price)})`;
       hint.textContent = orderPriceManual
-        ? `Ton prix limite (${formatEur(p)}, ${diffTxt}) : l'achat ne se fera que si le cours descend à ce prix, sinon l'ordre reste « EN ATTENTE ».`
-        : `Prix limite pré-rempli à −0,8 % sous le cours actuel (${formatEur(m.price)} → ${formatEur(p)}) : l'achat ne se fera que si le cours descend jusque-là, sinon l'ordre reste « EN ATTENTE ». Tu peux modifier ce prix, ou passer en « Marché » pour acheter tout de suite au cours actuel.`;
+        ? `Ton prix limite (${formatEur(p)}, ${diffTxt}) : l'ordre ne s'exécutera que si le cours atteint ce niveau.`
+        : `Prix limite pré-rempli à −0,8 % sous le cours actuel (${formatEur(m.price)} → ${formatEur(p)}).`;
     }
 
     function onOrderTypeChange() {
@@ -1668,6 +1859,7 @@
       syncOrderPrice();
       updateFeePreview();
       renderLiveTickers();
+      renderShortUi();
       renderPortfolio();
       updateAdvice();
       fetchCryptoLive(false);
@@ -1789,8 +1981,6 @@
 
     function applyAdvice() {
       document.getElementById("orderType").value = advice.type;
-      // Un prix limite conseillé par l'algo ne doit pas être écrasé au prochain
-      // rafraîchissement ; un ordre marché, lui, suit le cours en direct.
       orderPriceManual = advice.type === "limit";
       document.getElementById("orderPrice").value = advice.price.toFixed(2);
       document.getElementById("orderAmount").value = advice.amount.toFixed(2);
@@ -1799,23 +1989,16 @@
       updateFeePreview();
     }
 
-
-    // --- Lots d'achat : chaque achat exécuté est un lot vendable séparément ---
     function lotRemaining(o) {
       if (o.side !== "BUY" || !String(o.status||"").startsWith("EXÉCUTÉ")) return 0;
       if (typeof o.remaining === "number") return Math.max(0, o.remaining);
-      // Anciens achats (avant les lots) : quantité déduite du montant et du prix.
       const fee = parseFloat(String(o.fee || "0").replace(",", ".")) || 0;
       const u = Math.max(0, ((o.rawAmt || 0) - fee)) / (o.rawPrice || 1);
       o.units = u; o.remaining = u;
       return u;
     }
+
     function ensureLotsReconciled() {
-      // Anciens achats (avant les lots) : leur quantité restante est déduite du
-      // montant, mais certains ont pu être déjà vendus par une vente générique.
-      // On plafonne donc le total des lots à la position réelle, en considérant
-      // les achats les plus anciens comme vendus d'abord (FIFO), pour qu'un
-      // achat déjà vendu ne réapparaisse pas comme vendable après un nouvel achat.
       const legacy = state.orders.some(o => o.side === "BUY"
         && String(o.status || "").startsWith("EXÉCUTÉ")
         && typeof o.remaining !== "number");
@@ -1835,9 +2018,9 @@
       });
       saveState();
     }
+
     function consumeLots(assetKey, sellUnits) {
       ensureLotsReconciled();
-      // Vente générique : on consomme les lots les plus anciens d'abord.
       let left = sellUnits;
       [...state.orders].reverse().forEach(o => {
         if (left <= 1e-12 || o.asset !== assetKey) return;
@@ -1847,6 +2030,7 @@
         o.remaining = rem - take; left -= take;
       });
     }
+
     function recomputeAvgCost(assetKey) {
       let u = 0, cost = 0;
       state.orders.forEach(o => {
@@ -1858,6 +2042,7 @@
         state.avgCost[assetKey] = cost / u;
       }
     }
+
     function sellBuyLot(id) {
       ensureLotsReconciled();
       const o = state.orders.find(x => x.id === id);
@@ -1928,7 +2113,7 @@
           playAlgoSound("buy");
         } else {
           const maxEur = (state.units[k] || 0) * execPrice;
-          if (maxEur <= 0) { showToast("Aucune position à vendre sur cet actif."); return; }
+          if (maxEur <= 0) { showToast("Aucune position long à vendre sur cet actif."); return; }
           const pnlPct = ((execPrice - state.avgCost[k]) / state.avgCost[k]) * 100;
           if (pnlPct >= tp1Pct * 0.9) state.tp1Done[k] = true;
 
@@ -1968,8 +2153,8 @@
 
       if (status === "EN ATTENTE") {
         showToast(side === "BUY"
-          ? `⏳ Ordre limite en attente : achat ${m.sym} seulement si le cours descend à ${formatEur(execPrice)} (cours actuel ${formatEur(m.price)}). Pour acheter tout de suite, passe en « Marché ».`
-          : `⏳ Ordre limite en attente : vente ${m.sym} seulement si le cours monte à ${formatEur(execPrice)} (cours actuel ${formatEur(m.price)}).`);
+          ? `⏳ Ordre limite en attente : achat ${m.sym} seulement si le cours descend à ${formatEur(execPrice)}.`
+          : `⏳ Ordre limite en attente : vente ${m.sym} seulement si le cours monte à ${formatEur(execPrice)}.`);
       } else {
         showToast(`✅ ${side === "BUY" ? "Achat" : "Vente"} ${m.sym} exécuté à ${formatEur(execPrice)} pour ${amt.toFixed(2)} €.`);
       }
@@ -1994,9 +2179,14 @@
       const u = state.units[k] || 0;
       const avg = state.avgCost[k] || 0;
       const posVal = u * m.price;
+      const sp = state.shortPos && state.shortPos[k];
 
       document.getElementById("kpiCash").textContent = state.cash.toFixed(2) + " €";
-      document.getElementById("kpiPos").textContent = posVal.toFixed(2) + " €";
+      if (sp) {
+        document.getElementById("kpiPos").textContent = `${posVal.toFixed(2)} € + Short ${sp.margin.toFixed(2)} €`;
+      } else {
+        document.getElementById("kpiPos").textContent = posVal.toFixed(2) + " €";
+      }
 
       const pnlEl = document.getElementById("kpiPnl");
       const stopEl = document.getElementById("kpiStop");
@@ -2007,6 +2197,12 @@
         pnlEl.style.color = diff >= 0 ? "var(--green)" : "var(--red)";
         const ts = getTrailingStopPrice(k);
         stopEl.textContent = ts.toFixed(2) + (state.tp1Done[k] ? " € (BE)" : " €");
+      } else if (sp) {
+        const sDiff = (sp.entryPrice - m.price) * sp.units;
+        const sPct = sp.margin > 0 ? (sDiff / sp.margin) * 100 : 0;
+        pnlEl.textContent = `${sDiff >= 0 ? "+" : ""}${sDiff.toFixed(2)} € (${sPct >= 0 ? "+" : ""}${sPct.toFixed(1)}%)`;
+        pnlEl.style.color = sDiff >= 0 ? "var(--green)" : "var(--red)";
+        stopEl.textContent = sp.liqPrice ? `Liq. ${sp.liqPrice.toFixed(2)} €` : "Short ×1";
       } else {
         pnlEl.textContent = "0.00 € (0.0%)";
         pnlEl.style.color = "var(--muted)";
@@ -2022,18 +2218,30 @@
         body.innerHTML = `<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucun ordre enregistré.</td></tr>`;
         return;
       }
-      body.innerHTML = state.orders.map(o => `
-        <tr>
-          <td class="${o.side === "BUY" ? "buy-txt" : "sell-txt"}">${o.side === "BUY" ? "ACHAT" : "VENTE"}</td>
-          <td><strong>${o.sym}</strong></td>
-          <td>${o.type}</td>
-          <td>${o.price}</td>
-          <td>${o.amount}</td>
-          <td>${o.fee}</td>
-          <td>${o.status}</td>
-          <td>${o.status === "EN ATTENTE" ? `<button class="btn sm sell" onclick="cancelOrder(${o.id})">Annuler</button>` : (o.side === "BUY" ? (lotRemaining(o) > 1e-10 && (state.units[o.asset] || 0) > 1e-10 ? `<button class="btn sm sell" onclick="sellBuyLot(${o.id})">🔴 Vendre cet achat</button>` : `<span style="color:var(--muted);">Vendu</span>`) : "—")}</td>
-        </tr>
-      `).join("");
+      body.innerHTML = state.orders.map(o => {
+        const sideCls = o.side === "BUY" || o.side === "COVER" ? "buy-txt" : (o.side === "SHORT" ? "short-txt" : "sell-txt");
+        const sideLbl = o.side === "BUY" ? "ACHAT" : (o.side === "SELL" ? "VENTE" : (o.side === "SHORT" ? "SHORT" : "CLÔTURE"));
+        let actionHtml = "—";
+        if (o.status === "EN ATTENTE") {
+          actionHtml = `<button class="btn sm sell" onclick="cancelOrder(${o.id})">Annuler</button>`;
+        } else if (o.side === "BUY") {
+          actionHtml = (lotRemaining(o) > 1e-10 && (state.units[o.asset] || 0) > 1e-10)
+            ? `<button class="btn sm sell" onclick="sellBuyLot(${o.id})">🔴 Vendre cet achat</button>`
+            : `<span style="color:var(--muted);">Vendu</span>`;
+        }
+        return `
+          <tr>
+            <td class="${sideCls}">${sideLbl}</td>
+            <td><strong>${o.sym}</strong></td>
+            <td>${o.type}</td>
+            <td>${o.price}</td>
+            <td>${o.amount}</td>
+            <td>${o.fee}</td>
+            <td>${o.status}</td>
+            <td>${actionHtml}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function resetPortfolio() {
@@ -2046,6 +2254,7 @@
         avgCost: { bitcoin: 0, ethereum: 0, solana: 0 },
         highWater: { bitcoin: 0, ethereum: 0, solana: 0 },
         tp1Done: { bitcoin: false, ethereum: false, solana: false },
+        shortPos: { bitcoin: null, ethereum: null, solana: null },
         fees: 0,
         orders: [],
         salesHistory: [],
@@ -2054,6 +2263,7 @@
       };
       syncCashInput();
       saveState();
+      renderShortUi();
       renderPortfolio();
       renderOrders();
       renderSalesGains();
@@ -2264,7 +2474,7 @@
       updateFeePreview();
       const amtInput = document.getElementById("orderAmount");
       amtInput.scrollIntoView({ behavior: "smooth", block: "center" });
-      showToast(`Ticket d'ordre rempli : ACHAT marché ${market[k].sym} pour ${rec.amount.toFixed(2)} € (DCA ${fmtMult(rec.mult)}). Vérifiez puis cliquez sur « Passer Ordre d'ACHAT ».`);
+      showToast(`Ticket d'ordre rempli : ACHAT marché ${market[k].sym} pour ${rec.amount.toFixed(2)} € (DCA ${fmtMult(rec.mult)}).`);
     }
 
     async function fetchDcaHistory(manual) {
@@ -2307,7 +2517,7 @@
         runDcaCompare();
       } else {
         statusEl.textContent = "Historique : sources CoinGecko/Binance injoignables pour le moment.";
-        document.getElementById("dcaVerdict").textContent = "⚠️ Comparatif 365 jours indisponible : l'historique des cours n'a pas pu être chargé. La recommandation DCA en direct, elle, fonctionne. Utilisez le bouton « Relancer le comparatif 365 j ».";
+        document.getElementById("dcaVerdict").textContent = "⚠️ Comparatif 365 jours indisponible : l'historique des cours n'a pas pu être chargé.";
         document.getElementById("dcaVerdict").style.color = "var(--gold)";
       }
     }
@@ -2381,10 +2591,10 @@
         verdict.textContent = `Sur 365 jours de ${sym}, les deux stratégies arrivent à égalité (${res.classic.value.toFixed(2)} €).`;
         verdict.style.color = "var(--muted)";
       } else if (diff > 0) {
-        verdict.textContent = `✅ Sur 365 jours de ${sym}, le DCA optimisé (${DCA_PROFILES[dcaProfile].label}) termine devant : ${res.optimized.value.toFixed(2)} € contre ${res.classic.value.toFixed(2)} €, soit ${fmtSignedEur(diff)} — avec un prix moyen d'achat de ${formatEur(res.optimized.avg)} contre ${formatEur(res.classic.avg)}.`;
+        verdict.textContent = `✅ Sur 365 jours de ${sym}, le DCA optimisé (${DCA_PROFILES[dcaProfile].label}) termine devant : ${res.optimized.value.toFixed(2)} € contre ${res.classic.value.toFixed(2)} €, soit ${fmtSignedEur(diff)}.`;
         verdict.style.color = "var(--green)";
       } else {
-        verdict.textContent = `Sur 365 jours de ${sym}, le DCA classique termine devant : ${res.classic.value.toFixed(2)} € contre ${res.optimized.value.toFixed(2)} € pour l'optimisé (${fmtSignedEur(diff)}). La modulation n'a pas payé sur cette période — elle protège surtout en phase de surachat.`;
+        verdict.textContent = `Sur 365 jours de ${sym}, le DCA classique termine devant : ${res.classic.value.toFixed(2)} € contre ${res.optimized.value.toFixed(2)} € pour l'optimisé (${fmtSignedEur(diff)}).`;
         verdict.style.color = "var(--gold)";
       }
 
@@ -2472,7 +2682,7 @@
       } else {
         statusEl.textContent = "Historique : sources injoignables pour le moment.";
         const v = document.getElementById("simVerdict");
-        v.textContent = "⚠️ Simulation indisponible : l'historique journalier n'a pas pu être chargé (Binance/CoinGecko). Réessaie avec le bouton « Recharger l'historique ».";
+        v.textContent = "⚠️ Simulation indisponible : l'historique journalier n'a pas pu être chargé.";
         v.style.color = "var(--gold)";
       }
     }
@@ -2604,7 +2814,7 @@
       } else if (res.units > 0) {
         txt += `Cycle en cours depuis ${res.openDays} jour(s) : gain latent net ${fmtSignedEur(res.openLatent)} sur un palier de ${opts.targetGain.toFixed(0)} €.`;
       } else {
-        txt += `Aucune position ouverte en fin de période (cash restant : ${res.cash.toFixed(2)} € — capital épuisé ou cycle en attente).`;
+        txt += `Aucune position ouverte en fin de période (cash restant : ${res.cash.toFixed(2)} €).`;
       }
       verdict.textContent = txt;
       verdict.style.color = "var(--text)";
@@ -2664,7 +2874,6 @@
       if (tierHistLoading) return;
       const k = document.getElementById("tierAsset").value;
       const days = parseInt(document.getElementById("tierDays").value, 10) || 365;
-      // Réutilise l'historique du Cycle si même actif / même période
       if (simHist.points && simHist.points.length >= 30 && simHist.asset === k && simHist.days === days) {
         tierHist = { asset: k, days, points: simHist.points, source: simHist.source };
         document.getElementById("tierHistStatus").textContent = `Historique : ${simHist.source} • ${simHist.points.length} jours (partagé avec le Cycle)`;
@@ -2708,7 +2917,7 @@
       } else {
         statusEl.textContent = "Historique : sources injoignables pour le moment.";
         const v = document.getElementById("tierVerdict");
-        v.textContent = "⚠️ Simulation paliers indisponible : l'historique journalier n'a pas pu être chargé. Réessaie avec « Recharger l'historique ».";
+        v.textContent = "⚠️ Simulation paliers indisponible : l'historique journalier n'a pas pu être chargé.";
         v.style.color = "var(--gold)";
       }
     }
@@ -2798,7 +3007,6 @@
                   if (s2) { encaissements++; tier2Hits++; ensureCurrent(i).tier2 = s2; finalizeCycle(i, p); }
                 }
               } else {
-                // part vendue = 100% (cas limite) : cycle terminé au palier 1
                 finalizeCycle(i, p);
               }
             } else if (tier1Done && p >= avg * (1 + opts.tp2Pct / 100)) {
@@ -2826,7 +3034,6 @@
     }
 
     function runTierSim() {
-      // Si l'historique paliers n'est pas encore là, tente de le récupérer (ou réutiliser celui du Cycle)
       if (!tierHist.points || tierHist.points.length < 30) { fetchTierHistory(false); return; }
       const k = document.getElementById("tierAsset").value;
       const days = parseInt(document.getElementById("tierDays").value, 10) || 365;
@@ -2862,14 +3069,14 @@
       const verdict = document.getElementById("tierVerdict");
       let txt = `Sur ${tierHist.points.length} jours de ${sym} : ${res.encaissements} encaissement(s) par palier (${res.tier1Hits} au palier 1 à +${opts.tp1Pct} %, ${res.tier2Hits} au palier 2 à +${opts.tp2Pct} %), ${res.cycles.length} cycle(s) complet(s), ${fmtSignedEur(gainsTotal)} de gains réalisés, ${res.totalFees.toFixed(2)} € de frais. `;
       if (res.encaissements === 0) {
-        txt += `Aucun palier atteint sur la période : même le +${opts.tp1Pct} % n'a pas été touché — le marché n'a pas assez monté par rapport aux prix moyens d'achat.`;
+        txt += `Aucun palier atteint sur la période.`;
       } else if (res.tier1Hits > res.cycles.length) {
         txt += `✅ Les paliers encaissent plus souvent que la vente unique : ${res.tier1Hits} palier(s) 1 ont payé avant même d'attendre le palier 2.`;
       } else {
         txt += `Chaque cycle complet a donné 2 encaissements (palier 1 puis palier 2).`;
       }
       if (res.phase === "wait") txt += ` Dernier cycle vendu : rachat en attente — limite à ${formatEur(res.limitPrice)}, sinon marché après ${opts.waitHours} h.`;
-      else if (res.units > 0) txt += ` Cycle en cours depuis ${res.openDays} j : ${res.openTier1 ? "palier 1 déjà encaissé (" + fmtSignedEur(res.openTier1.gain) + "), reste en attente du palier 2, " : ""}gain latent net ${fmtSignedEur(res.openLatent)}.`;
+      else if (res.units > 0) txt += ` Cycle en cours depuis ${res.openDays} j : ${res.openTier1 ? "palier 1 déjà encaissé (" + fmtSignedEur(res.openTier1.gain) + "), " : ""}gain latent net ${fmtSignedEur(res.openLatent)}.`;
       verdict.textContent = txt;
       verdict.style.color = "var(--text)";
 
@@ -2934,12 +3141,12 @@
         pctEl.style.color = latent >= target ? "var(--green)" : "var(--blue)";
         txt.innerHTML = latent >= target
           ? `✅ Palier atteint sur ${m.sym} : gain latent <strong>${latent.toFixed(2)} €</strong> ≥ ${target.toFixed(0)} € — la stratégie vendrait toute la position (${(u * m.price).toFixed(2)} €) maintenant.`
-          : `Position ${m.sym} ouverte : gain latent <strong>${latent.toFixed(2)} €</strong> sur un palier de ${target.toFixed(0)} €. Prix de déclenchement de la vente : <strong>${formatEur(targetPrice)}</strong> (cours actuel ${formatEur(m.price)}). La stratégie continue ses achats de ${daily.toFixed(0)} €/jour.`;
+          : `Position ${m.sym} ouverte : gain latent <strong>${latent.toFixed(2)} €</strong> sur un palier de ${target.toFixed(0)} €. Prix de déclenchement de la vente : <strong>${formatEur(targetPrice)}</strong> (cours actuel ${formatEur(m.price)}).`;
       } else {
         fill.style.width = "0%";
         pctEl.textContent = "0 %";
         pctEl.style.color = "var(--blue)";
-        txt.innerHTML = `Aucune position ${m.sym} ouverte dans ton portefeuille simulé : la stratégie démarrerait un cycle par un achat de <strong>${daily.toFixed(0)} €</strong> aujourd'hui, puis ${daily.toFixed(0)} € chaque jour jusqu'à +${target.toFixed(0)} € de gain.`;
+        txt.innerHTML = `Aucune position ${m.sym} long ouverte : la stratégie démarrerait un cycle par un achat de <strong>${daily.toFixed(0)} €</strong> aujourd'hui, puis ${daily.toFixed(0)} € chaque jour jusqu'à +${target.toFixed(0)} € de gain.`;
       }
     }
 
