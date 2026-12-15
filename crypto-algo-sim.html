@@ -268,7 +268,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>⚡ CRYPTO ALGO PRO</span>
-        <span class="badge">Hausse &amp; Baisse • Cours Direct EUR</span>
+        <span class="badge">Hausse &amp; Baisse • Auto 10s EUR</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn sm" id="soundToggleBtn" onclick="toggleSound()">🔊 Son ON</button>
@@ -282,7 +282,7 @@
     <!-- 1. COURS EN DIRECT -->
     <div class="card">
       <div class="card-title">
-        <span>📡 Cours en Direct (clique sur une crypto pour la sélectionner)</span>
+        <span>📡 Cours en Direct — Auto toutes les 10s (clique sur une crypto)</span>
         <span style="font-size:12px;color:var(--muted);" id="liveStatus">Connexion...</span>
       </div>
       <div class="grid-3" id="liveTickersGrid"></div>
@@ -387,7 +387,6 @@
         <span style="font-size:12px;color:var(--muted);margin-left:auto;">Frais : 0,10 % par ordre</span>
       </div>
 
-      <!-- Gestion du Cash : +500 € rapide ou somme libre -->
       <div class="cash-row">
         <button type="button" class="btn sm primary" onclick="addCash(500)">+ 500 € Cash</button>
         <label class="field" style="flex:1;min-width:170px;gap:2px;">
@@ -441,6 +440,7 @@
 
   <script>
     const STATE_KEY = "crypto_algo_simple_v1";
+    const REFRESH_MS = 10000; // Actualisation automatique toutes les 10 secondes
     const FEE_RATE = 0.001; // 0.10 %
     let soundEnabled = true;
     let audioCtx = null;
@@ -1008,7 +1008,7 @@
               if (market[k].history.length > 60) market[k].history.shift();
             }
           });
-          statusEl.textContent = `🟢 Direct Binance EUR (${new Date().toLocaleTimeString("fr-FR")})`;
+          statusEl.textContent = `🟢 Direct Binance EUR • Auto 10s (${new Date().toLocaleTimeString("fr-FR")})`;
           statusEl.style.color = "var(--green)";
         }
       } catch (e) {
@@ -1035,7 +1035,7 @@
     loadState();
     renderAll();
     fetchCryptoLive(true);
-    setInterval(() => fetchCryptoLive(false), 15000);
+    setInterval(() => fetchCryptoLive(false), REFRESH_MS);
   </script>
 </body>
 </html>
