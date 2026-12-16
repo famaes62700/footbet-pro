@@ -434,6 +434,38 @@
         </table>
       </div>
     </div>
+
+    <!-- 7. STRATEGIE EMA 9/21 LONG/SHORT - SIMULATION TEMPS REEL -->
+    <div class="card" style="border-color:var(--gold);">
+      <div class="card-title">
+        <span>🧪 Stratégie EMA 9/21 Long/Short — Simulation temps réel (argent fictif)</span>
+        <span style="font-size:12px;color:var(--gold);">Test 1 mois • Sans levier • Aucun ordre réel</span>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">
+        Règles : EMA 9 au-dessus de l'EMA 21 (bougies 1 h) = position HAUSSE ; en dessous = position BAISSE.
+        Retournement uniquement à la clôture d'une bougie horaire. Frais simulés à chaque retournement.
+        Arrêt journalier automatique si la perte du jour atteint la limite.
+      </div>
+      <div class="grid-4" style="margin-bottom:12px;">
+        <label class="field">Capital fictif (€)<input type="number" id="lsCapital" value="50000" min="100" step="100" /></label>
+        <label class="field">Frais par trade (%)<input type="number" id="lsFee" value="0.26" min="0" step="0.01" /></label>
+        <label class="field">Perte max / jour (%)<input type="number" id="lsDailyLoss" value="2" min="0.1" step="0.1" /></label>
+        <label class="field">Contrôles
+          <span style="display:flex;gap:6px;">
+            <button class="btn primary" id="lsStart" style="flex:1;">▶ Démarrer</button>
+            <button class="btn" id="lsStop">⏸</button>
+            <button class="btn" id="lsReset">↺</button>
+          </span>
+        </label>
+      </div>
+      <div id="lsStatus" style="font-size:14px;line-height:1.8;">Chargement du cours BTC…</div>
+      <div style="overflow-x:auto;margin-top:10px;">
+        <table class="orders">
+          <thead><tr><th>Date</th><th>Action</th><th>Prix BTC</th><th>Capital après</th></tr></thead>
+          <tbody id="lsJournal"><tr><td colspan="4" style="color:var(--muted);text-align:center;">Aucun trade pour le moment.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
   </main>
 
   <div class="toast" id="toast" role="status"></div>
@@ -1093,6 +1125,81 @@
     renderAll();
     fetchCryptoLive(true);
     setInterval(() => fetchCryptoLive(false), REFRESH_MS);
+  </script>
+
+  <script>
+  (function(){
+    const KEY='emaLongShortPaperV1';
+    const $=id=>document.getElementById(id);
+    let S;
+    try{ S=JSON.parse(localStorage.getItem(KEY))||null; }catch(e){ S=null; }
+    if(!S) S={running:false,capital:50000,startCapital:50000,pos:0,entryPrice:null,lastCandle:null,day:null,dayStartCapital:50000,peak:50000,journal:[],haltedDay:null,lastPrice:null};
+    function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+    function fmt(n){ return Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'; }
+    function ema(vals,n){ const k=2/(n+1); let e=vals[0]; for(let i=1;i<vals.length;i++) e=vals[i]*k+e*(1-k); return e; }
+    function render(price,ema9,ema21,signal){
+      const posTxt=S.pos===1?'<span style="color:var(--green);font-weight:800;">📈 HAUSSE (long)</span>':(S.pos===-1?'<span style="color:var(--red);font-weight:800;">📉 BAISSE (short)</span>':'<span style="color:var(--muted);font-weight:800;">Aucune position</span>');
+      const pnl=S.capital-S.startCapital, pnlPct=S.startCapital?pnl/S.startCapital*100:0;
+      const dd=S.peak?(S.capital/S.peak-1)*100:0;
+      const pnlColor=pnl>=0?'var(--green)':'var(--red)';
+      $('lsStatus').innerHTML=
+        '<b>État :</b> '+(S.running?'🟢 en cours':'⏸ en pause')+' &nbsp; <b>Position :</b> '+posTxt+'<br>'+
+        '<b>Capital fictif :</b> '+fmt(S.capital)+' &nbsp; <b>Résultat :</b> <span style="color:'+pnlColor+';font-weight:800;">'+(pnl>=0?'+':'−')+fmt(Math.abs(pnl))+' ('+(pnlPct>=0?'+':'')+pnlPct.toFixed(2)+' %)</span><br>'+
+        '<b>Cours BTC :</b> '+(price?fmt(price):'—')+' &nbsp; <b>EMA 9 :</b> '+(ema9?fmt(ema9):'—')+' &nbsp; <b>EMA 21 :</b> '+(ema21?fmt(ema21):'—')+' &nbsp; <b>Signal :</b> '+(signal===1?'<span style="color:var(--green);font-weight:800;">haussier</span>':signal===-1?'<span style="color:var(--red);font-weight:800;">baissier</span>':'—')+'<br>'+
+        '<b>Plus haut capital :</b> '+fmt(S.peak)+' &nbsp; <b>Recul depuis le plus haut :</b> '+dd.toFixed(2)+' % &nbsp; <b>Trades :</b> '+S.journal.length;
+      const tb=$('lsJournal');
+      if(!S.journal.length){ tb.innerHTML='<tr><td colspan="4" style="color:var(--muted);text-align:center;">Aucun trade pour le moment.</td></tr>'; return; }
+      tb.innerHTML=S.journal.slice().reverse().slice(0,50).map(j=>'<tr><td>'+j.date+'</td><td><strong>'+j.action+'</strong></td><td>'+fmt(j.price)+'</td><td>'+fmt(j.capital)+'</td></tr>').join('');
+    }
+    async function tick(){
+      try{
+        const r=await fetch('https://api.kraken.com/0/public/OHLC?pair=XBTEUR&interval=60');
+        const d=await r.json(); const key=Object.keys(d.result).find(k=>k!=='last');
+        const rows=d.result[key]; const closes=rows.map(x=>parseFloat(x[4]));
+        const price=closes[closes.length-1];
+        const closed=closes.slice(0,-1);
+        const ema9=ema(closed.slice(-100),9), ema21=ema(closed.slice(-100),21);
+        const signal=ema9>ema21?1:-1;
+        const candleTime=rows[rows.length-2][0];
+        const today=new Date().toISOString().slice(0,10);
+        if(S.day!==today){ S.day=today; S.dayStartCapital=S.capital; }
+        if(S.running && S.pos!==0 && S.entryPrice){
+          const ref=S.lastPrice||S.entryPrice;
+          S.capital*=(1+S.pos*(price/ref-1));
+        }
+        S.lastPrice=price;
+        S.peak=Math.max(S.peak,S.capital);
+        const fee=parseFloat($('lsFee').value||'0.26')/100;
+        const maxLoss=parseFloat($('lsDailyLoss').value||'2')/100;
+        if(S.running && S.haltedDay!==today && S.pos!==0 && S.capital<=S.dayStartCapital*(1-maxLoss)){
+          S.capital*=(1-fee);
+          S.journal.push({date:new Date().toLocaleString('fr-FR'),action:'⛔ Arrêt perte journalière, position fermée',price:price,capital:S.capital});
+          S.pos=0; S.entryPrice=null; S.haltedDay=today;
+        }
+        if(S.running && S.haltedDay!==today && S.lastCandle!==candleTime){
+          S.lastCandle=candleTime;
+          if(signal!==S.pos){
+            if(S.pos!==0) S.capital*=(1-fee);
+            S.pos=signal; S.entryPrice=price; S.capital*=(1-fee);
+            S.journal.push({date:new Date().toLocaleString('fr-FR'),action:signal===1?'📈 Achat HAUSSE (long)':'📉 Vente BAISSE (short)',price:price,capital:S.capital});
+          }
+        }
+        save(); render(price,ema9,ema21,signal);
+      }catch(e){ $('lsStatus').textContent='Cours BTC momentanément indisponible, nouvel essai dans 1 minute.'; }
+    }
+    $('lsStart').onclick=function(){
+      if(!S.journal.length && S.pos===0){ const c=parseFloat($('lsCapital').value||'50000'); S.capital=c; S.startCapital=c; S.peak=c; S.dayStartCapital=c; }
+      S.running=true; S.lastCandle=null; save(); tick();
+    };
+    $('lsStop').onclick=function(){ S.running=false; save(); tick(); };
+    $('lsReset').onclick=function(){
+      if(!confirm('Réinitialiser la simulation EMA Long/Short ? Le journal sera effacé.')) return;
+      const c=parseFloat($('lsCapital').value||'50000');
+      S={running:false,capital:c,startCapital:c,pos:0,entryPrice:null,lastCandle:null,day:null,dayStartCapital:c,peak:c,journal:[],haltedDay:null,lastPrice:null};
+      save(); tick();
+    };
+    tick(); setInterval(tick,60000);
+  })();
   </script>
 </body>
 </html>
