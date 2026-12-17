@@ -1,0 +1,1760 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Traducteur Vocal</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #e9eef5;
+        --surface: #ffffff;
+        --surface-2: #f2f5fa;
+        --ink: #10233b;
+        --muted: #5a6b80;
+        --line: #d3dce8;
+        --navy: #0f2a44;
+        --navy-ink: #ffffff;
+        --accent: #d93a2b;
+        --accent-dark: #b92c1f;
+        --teal: #0e7c7b;
+        --teal-dark: #0a5f5e;
+        --warn-bg: #fff3e0;
+        --warn-ink: #7a4a00;
+        --warn-line: #f0c98a;
+        --err-bg: #fdecea;
+        --err-ink: #8f1d12;
+        --err-line: #f3b3ab;
+        --ok-bg: #e6f4f1;
+        --shadow: 0 10px 30px rgba(15, 42, 68, .12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1622;
+          --surface: #132335;
+          --surface-2: #0f1e30;
+          --ink: #eef4fb;
+          --muted: #a7b8cb;
+          --line: #2a4059;
+          --navy: #dcebfb;
+          --navy-ink: #0f2a44;
+          --accent: #e84a38;
+          --accent-dark: #c93a2b;
+          --teal: #159a98;
+          --teal-dark: #0e7c7b;
+          --warn-bg: #3a2c10;
+          --warn-ink: #ffd9a0;
+          --warn-line: #6b531f;
+          --err-bg: #3d1712;
+          --err-ink: #ffb9ae;
+          --err-line: #6e2a20;
+          --ok-bg: #12322e;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+        line-height: 1.45;
+      }
+      main {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 18px 16px 40px;
+      }
+      h1 {
+        font-size: 1.55rem;
+        line-height: 1.15;
+        margin: 4px 0 6px;
+        letter-spacing: -.01em;
+      }
+      .intro { color: var(--muted); margin: 0 0 18px; font-size: 1rem; }
+
+      /* Direction */
+      .direction {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: stretch;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .lang {
+        background: var(--surface);
+        border: 1.5px solid var(--line);
+        border-radius: 16px;
+        padding: 12px 10px;
+        text-align: center;
+      }
+      .lang .code {
+        display: inline-block;
+        font-weight: 800;
+        font-size: .8rem;
+        letter-spacing: .08em;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 2px 10px;
+        margin-bottom: 4px;
+      }
+      .lang .name { font-size: 1.15rem; font-weight: 700; }
+      .lang .role { color: var(--muted); font-size: .85rem; }
+      #swapBtn {
+        align-self: center;
+        width: 56px; height: 56px;
+        border-radius: 50%;
+        border: none;
+        background: var(--navy);
+        color: var(--navy-ink);
+        font-size: 1.5rem;
+        cursor: pointer;
+        display: grid; place-items: center;
+        box-shadow: var(--shadow);
+      }
+      #swapBtn:active { transform: scale(.94); }
+
+      /* Cards */
+      .card {
+        background: var(--surface);
+        border: 1.5px solid var(--line);
+        border-radius: 20px;
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: var(--shadow);
+      }
+      .card h2 {
+        font-size: .95rem;
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-weight: 700;
+      }
+      #sourceText {
+        font-size: 1.35rem;
+        font-weight: 600;
+        min-height: 3.4em;
+        margin: 0;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      #sourceText.placeholder { color: var(--muted); font-weight: 500; font-size: 1.1rem; }
+      #sourceText .interim { color: var(--muted); font-style: italic; }
+
+      /* Mic */
+      .mic-zone { text-align: center; padding: 6px 0 2px; }
+      #micBtn {
+        width: 100%;
+        max-width: 420px;
+        min-height: 84px;
+        border: none;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 1.6rem;
+        font-weight: 800;
+        letter-spacing: .04em;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        box-shadow: 0 12px 28px rgba(217, 58, 43, .35);
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      #micBtn:active { background: var(--accent-dark); transform: scale(.985); }
+      #micBtn svg { width: 34px; height: 34px; flex: none; }
+      #micBtn.listening { background: var(--accent-dark); animation: pulse 1.2s ease-in-out infinite; }
+      #micBtn.unsupported { background: var(--muted); box-shadow: none; }
+      #micBtn:disabled { opacity: .45; box-shadow: none; cursor: default; }
+      @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(217, 58, 43, .45); }
+        50% { box-shadow: 0 0 0 18px rgba(217, 58, 43, 0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #micBtn.listening, #continuousBtn.active, #micActivity .dot { animation: none; }
+        #subtitlesList { scroll-behavior: auto; }
+      }
+      #status {
+        margin: 12px 0 0;
+        font-size: 1.05rem;
+        font-weight: 600;
+        min-height: 1.5em;
+      }
+      #status.listening { color: var(--accent); }
+      #micActivity {
+        display: flex; align-items: center; justify-content: center; gap: 9px;
+        margin: 12px auto 0; font-weight: 700; color: var(--muted); font-size: .98rem;
+      }
+      #micActivity[hidden] { display: none; }
+      #micActivity .dot {
+        width: 13px; height: 13px; border-radius: 50%; flex: none;
+        background: var(--muted);
+      }
+      #micActivity .dot.waiting { background: var(--accent); animation: dotPulse 1s ease-in-out infinite; }
+      #micActivity .dot.hearing { background: var(--teal); box-shadow: 0 0 0 6px var(--ok-bg); }
+      #micActivity .dot.silent { background: var(--warn-line); }
+      @keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+      /* Écoute en continu */
+      .continuous-zone { margin-top: 14px; text-align: center; }
+      #continuousBtn {
+        width: 100%;
+        max-width: 420px;
+        min-height: 66px;
+        border-radius: 999px;
+        border: 2.5px solid var(--teal);
+        background: var(--surface);
+        color: var(--teal);
+        font-size: 1.3rem;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      #continuousBtn:active { transform: scale(.985); }
+      #continuousBtn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      #continuousBtn.unsupported { border-color: var(--muted); color: var(--muted); }
+      .continuous-hint { color: var(--muted); font-size: .92rem; margin: 8px auto 0; max-width: 420px; }
+
+      /* Message banner */
+      #message {
+        display: none;
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin-bottom: 14px;
+        font-size: 1rem;
+        border: 1.5px solid;
+      }
+      #message.show { display: block; }
+      #message.error { background: var(--err-bg); color: var(--err-ink); border-color: var(--err-line); }
+      #message.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+      #message.info { background: var(--ok-bg); color: var(--ink); border-color: var(--line); }
+
+      /* Translation */
+      .card.translation {
+        background: var(--navy);
+        border-color: var(--navy);
+        color: var(--navy-ink);
+      }
+      .card.translation h2 { color: inherit; opacity: .75; }
+      #translatedText {
+        font-size: 1.9rem;
+        line-height: 1.3;
+        font-weight: 700;
+        min-height: 2.6em;
+        margin: 0 0 14px;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      #translatedText.placeholder { opacity: .6; font-weight: 500; font-size: 1.25rem; }
+      .translation-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+      .btn {
+        border: none;
+        border-radius: 999px;
+        padding: 14px 22px;
+        font-size: 1.05rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 52px;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      .btn svg { width: 22px; height: 22px; flex: none; }
+      .btn:active { transform: scale(.97); }
+      .btn:disabled { opacity: .45; cursor: default; transform: none; }
+      #listenBtn { background: var(--teal); color: #fff; flex: 1 1 200px; justify-content: center; }
+      #listenBtn:active { background: var(--teal-dark); }
+      #copyBtn { background: transparent; color: inherit; border: 1.5px solid currentColor; }
+      .auto-row {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; margin-top: 14px; font-size: .95rem;
+      }
+      #autoSpeakBtn {
+        background: transparent; color: inherit;
+        border: 1.5px solid currentColor; border-radius: 999px;
+        padding: 8px 16px; font-size: .95rem; font-weight: 700; cursor: pointer;
+        min-height: 40px;
+      }
+
+      /* Sous-titres en direct */
+      #subtitlesEmpty { color: var(--muted); margin: 8px 0 2px; }
+      #subtitlesList {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+        max-height: 340px;
+        overflow-y: auto;
+        scroll-behavior: smooth;
+      }
+      .subtitle-line { padding: 12px; border-top: 1px solid var(--line); border-radius: 14px; }
+      .subtitle-line:first-child { border-top: none; }
+      .subtitle-line.latest { background: var(--surface-2); }
+      .sub-dir { font-size: .75rem; font-weight: 800; letter-spacing: .06em; color: var(--teal); }
+      .sub-src { color: var(--muted); font-size: 1rem; overflow-wrap: anywhere; }
+      .sub-dst { font-size: 1.4rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+      .sub-dst.pending { color: var(--muted); font-style: italic; font-weight: 500; font-size: 1.1rem; }
+      .sub-dst.error { color: var(--err-ink); font-size: 1.05rem; font-weight: 600; }
+
+      /* Manual text */
+      textarea {
+        width: 100%;
+        font: inherit;
+        font-size: 1.15rem;
+        color: var(--ink);
+        background: var(--surface-2);
+        border: 1.5px solid var(--line);
+        border-radius: 14px;
+        padding: 13px 14px;
+        min-height: 84px;
+        resize: vertical;
+      }
+      textarea:focus { outline: 3px solid var(--teal); outline-offset: 1px; }
+      .manual-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+      #translateTextBtn { background: var(--teal); color: #fff; flex: 1 1 180px; justify-content: center; }
+      #translateTextBtn:active { background: var(--teal-dark); }
+      #clearBtn {
+        background: var(--surface);
+        color: var(--ink);
+        border: 1.5px solid var(--line);
+      }
+
+      /* History */
+      .history-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      }
+      .history-head h2 { margin: 0; }
+      #clearHistoryBtn, #clearSubtitlesBtn {
+        background: none; border: none; color: var(--muted);
+        font-size: .9rem; font-weight: 600; cursor: pointer;
+        padding: 8px 6px; min-height: 36px;
+        text-decoration: underline;
+      }
+      #historyList { list-style: none; margin: 10px 0 0; padding: 0; }
+      #historyList li { border-top: 1px solid var(--line); }
+      #historyList li:first-child { border-top: none; }
+      .history-item {
+        width: 100%;
+        text-align: left;
+        background: none; border: none; cursor: pointer;
+        color: var(--ink);
+        padding: 12px 4px;
+        font: inherit;
+        display: block;
+        min-height: 52px;
+      }
+      .history-item .h-src { font-size: 1rem; color: var(--muted); overflow-wrap: anywhere; }
+      .history-item .h-dst { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+      .history-item .h-dir { font-size: .78rem; font-weight: 800; letter-spacing: .06em; color: var(--teal); }
+      #historyEmpty { color: var(--muted); margin: 8px 0 2px; }
+
+      .tip { color: var(--muted); font-size: .92rem; margin: 4px 2px 0; }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Traducteur vocal</h1>
+      <p class="intro">Appuyez sur <strong>PARLER</strong>, dites votre phrase : la traduction s’affiche en gros et se lit à voix haute automatiquement. Ou lancez l’<strong>écoute en continu</strong> pour des sous-titres en direct, par exemple devant un film en anglais.</p>
+
+      <div class="direction" aria-label="Sens de traduction">
+        <div class="lang">
+          <span class="code" id="srcCode">EN</span>
+          <div class="name" id="srcName">Anglais</div>
+          <div class="role">vous parlez</div>
+        </div>
+        <button id="swapBtn" type="button" aria-label="Inverser le sens de traduction" title="Inverser le sens">⇄</button>
+        <div class="lang">
+          <span class="code" id="dstCode">FR</span>
+          <div class="name" id="dstName">Français</div>
+          <div class="role">traduction</div>
+        </div>
+      </div>
+
+      <div id="message" role="alert"></div>
+
+      <section class="card" aria-labelledby="sourceTitle">
+        <h2 id="sourceTitle">Ce que vous dites (anglais)</h2>
+        <p id="sourceText" class="placeholder">Votre phrase apparaîtra ici…</p>
+        <div class="mic-zone">
+          <button id="micBtn" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            <span id="micLabel">PARLER</span>
+          </button>
+          <div class="continuous-zone">
+            <button id="continuousBtn" type="button" aria-pressed="false">
+              <span id="continuousLabel">▶️ Écoute en continu</span>
+            </button>
+            <p class="continuous-hint">Pour un film ou une conversation : l’appli écoute et traduit phrase après phrase, sans réappuyer.</p>
+          </div>
+          <div id="micActivity" hidden><span id="activityDot" class="dot" aria-hidden="true"></span><span id="micActivityText">En attente de votre voix…</span></div>
+          <p id="status" aria-live="polite">Prêt. Appuyez sur PARLER et parlez en anglais.</p>
+        </div>
+      </section>
+
+      <section class="card translation" aria-labelledby="translationTitle">
+        <h2 id="translationTitle">Traduction (français)</h2>
+        <p id="translatedText" class="placeholder" aria-live="polite">La traduction apparaîtra ici…</p>
+        <div class="translation-actions">
+          <button id="listenBtn" class="btn" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            Écouter la traduction
+          </button>
+          <button id="copyBtn" class="btn" type="button" disabled>Copier</button>
+        </div>
+        <div class="auto-row">
+          <span>Lecture vocale auto</span>
+          <button id="autoSpeakBtn" type="button" aria-pressed="true">Oui</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="subtitlesTitle">
+        <div class="history-head">
+          <h2 id="subtitlesTitle">Sous-titres en direct</h2>
+          <button id="clearSubtitlesBtn" type="button" hidden>Effacer</button>
+        </div>
+        <p id="subtitlesEmpty">Lancez l’écoute en continu : chaque phrase traduite s’ajoutera ici, comme des sous-titres.</p>
+        <ul id="subtitlesList" aria-label="Phrases traduites en continu"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="manualTitle">
+        <h2 id="manualTitle">Ou écrivez / collez un texte</h2>
+        <label class="sr-only" for="manualText" id="manualLabel">Texte à traduire (anglais)</label>
+        <textarea id="manualText" placeholder="Écrivez ici en anglais…" autocomplete="off"></textarea>
+        <div class="manual-actions">
+          <button id="translateTextBtn" class="btn" type="button">Traduire le texte</button>
+          <button id="clearBtn" class="btn" type="button">Effacer</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="historyTitle">
+        <div class="history-head">
+          <h2 id="historyTitle">Dernières traductions</h2>
+          <button id="clearHistoryBtn" type="button" hidden>Effacer l’historique</button>
+        </div>
+        <p id="historyEmpty">Aucune traduction pour le moment.</p>
+        <ul id="historyList"></ul>
+      </section>
+
+      <p class="tip">Astuce film : en écoute en continu, mettez « Lecture vocale auto » sur Non si vous voulez seulement lire les sous-titres, sans trou entre les phrases. Sinon, chaque traduction est lue à voix haute automatiquement, puis l’écoute reprend. Si le micro ne marche pas dans votre navigateur, utilisez la zone de texte ci-dessus, ou ouvrez cette page dans Chrome.</p>
+    </main>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var LANGS = {
+          en: { code: 'EN', name: 'Anglais', speech: 'en-US', pair: 'en' },
+          fr: { code: 'FR', name: 'Français', speech: 'fr-FR', pair: 'fr' }
+        };
+
+        var state = {
+          src: 'en',
+          dst: 'fr',
+          listening: false,
+          continuous: false,
+          autoSpeak: true,
+          sourceValue: '',
+          translatedValue: '',
+          translatedLang: null,
+          history: []
+        };
+
+        var els = {};
+        ['srcCode','srcName','dstCode','dstName','swapBtn','message','sourceTitle','sourceText',
+         'micBtn','micLabel','continuousBtn','continuousLabel','status','micActivity','activityDot','micActivityText','translationTitle','translatedText','listenBtn','copyBtn',
+         'autoSpeakBtn','subtitlesList','subtitlesEmpty','clearSubtitlesBtn',
+         'manualText','manualLabel','translateTextBtn','clearBtn',
+         'historyList','historyEmpty','clearHistoryBtn'].forEach(function (id) {
+          els[id] = document.getElementById(id);
+        });
+
+        /* Reconnaissance vocale : une NOUVELLE instance à chaque phrase,
+           jamais réutilisée. C’est ce qui permet d’enchaîner les phrases
+           indéfiniment, y compris après une erreur. */
+        var recognition = null;        // instance en cours
+        var currentSession = null;     // session d’écoute en cours
+        var sessionCounter = 0;
+        var restartTimer = null;       // relance programmée (mode continu)
+        var errorStreak = 0;           // erreurs réseau/abort d’affilée (mode continu)
+        var continuousGeneration = 0;  // invalide les lectures en file à l’arrêt / inversion
+
+        /* Séquencement audio iOS : sur iPhone, relancer la reconnaissance
+           trop tôt après la fin de la session précédente, ou juste après
+           la lecture vocale, donne une écoute qui s’affiche mais ne capte
+           rien. On impose donc un vrai délai de libération audio entre
+           chaque étape, et un appui pendant ce délai est mis en attente
+           puis démarre tout seul. */
+        var recognitionEndedAt = 0;
+        var speechEndedAt = 0;
+        var speechCancelledAt = 0;
+        var pendingRecognition = null; // { mode, attempt } en attente de libération audio
+        var recognitionGateTimer = null;
+        var coolingDown = false;
+        var silentStreak = 0;          // écoutes muettes d’affilée (phrase par phrase)
+
+        /* Lecture à voix haute : file d’attente maison, une phrase à la fois. */
+        var ttsUnlocked = false;
+        var speechQueue = [];
+        var currentSpeech = null;
+        var speechWatchdog = null;
+        var speechDelayTimer = null;
+
+        /* Traductions : file d’attente pour garder l’ordre des sous-titres. */
+        var translationQueue = [];
+        var translationProcessing = false;
+        var activeTranslationJob = null;
+
+        function recognitionConstructor() {
+          return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+        }
+
+        /* ---------- Affichage ---------- */
+
+        function setStatus(text, listening) {
+          els.status.textContent = text;
+          els.status.classList.toggle('listening', !!listening);
+        }
+
+        function readyStatus() {
+          return 'Prêt. Appuyez sur PARLER et parlez en ' + LANGS[state.src].name.toLowerCase() +
+            ', ou lancez l’écoute en continu.';
+        }
+
+        function showMessage(text, kind) {
+          els.message.textContent = text;
+          els.message.className = 'show ' + (kind || 'info');
+        }
+
+        function hideMessage() {
+          els.message.textContent = '';
+          els.message.className = '';
+        }
+
+        function renderDirection() {
+          var s = LANGS[state.src], d = LANGS[state.dst];
+          els.srcCode.textContent = s.code;
+          els.srcName.textContent = s.name;
+          els.dstCode.textContent = d.code;
+          els.dstName.textContent = d.name;
+          els.sourceTitle.textContent = 'Ce que vous dites (' + s.name.toLowerCase() + ')';
+          els.translationTitle.textContent = 'Traduction (' + d.name.toLowerCase() + ')';
+          els.manualText.placeholder = 'Écrivez ici en ' + s.name.toLowerCase() + '…';
+          els.manualLabel.textContent = 'Texte à traduire (' + s.name.toLowerCase() + ')';
+          if (!state.listening && !state.continuous) {
+            setStatus(readyStatus());
+          }
+        }
+
+        function renderSource(finalText, interimText) {
+          var has = (finalText || interimText);
+          els.sourceText.classList.toggle('placeholder', !has);
+          els.sourceText.textContent = '';
+          if (!has) {
+            els.sourceText.textContent = 'Votre phrase apparaîtra ici…';
+            return;
+          }
+          if (finalText) els.sourceText.appendChild(document.createTextNode(finalText));
+          if (interimText) {
+            var span = document.createElement('span');
+            span.className = 'interim';
+            span.textContent = (finalText ? ' ' : '') + interimText;
+            els.sourceText.appendChild(span);
+          }
+        }
+
+        function renderTranslation(text, langKey) {
+          state.translatedValue = text || '';
+          state.translatedLang = text ? (langKey || state.dst) : null;
+          els.translatedText.classList.toggle('placeholder', !text);
+          els.translatedText.textContent = text || 'La traduction apparaîtra ici…';
+          els.listenBtn.disabled = !text;
+          els.copyBtn.disabled = !text;
+        }
+
+        function setActivity(kind, text) {
+          if (!kind) {
+            els.micActivity.hidden = true;
+            return;
+          }
+          els.micActivity.hidden = false;
+          els.activityDot.className = 'dot ' + kind;
+          els.micActivityText.textContent = text;
+        }
+
+        function renderContinuousUI() {
+          els.continuousLabel.textContent = state.continuous ? '⏹️ Arrêter' : '▶️ Écoute en continu';
+          els.continuousBtn.classList.toggle('active', state.continuous);
+          els.continuousBtn.setAttribute('aria-pressed', state.continuous ? 'true' : 'false');
+          els.micBtn.disabled = state.continuous || coolingDown;
+          if (state.continuous) els.micLabel.textContent = 'PARLER';
+        }
+
+        function setListeningUI(on) {
+          state.listening = on;
+          els.micBtn.classList.toggle('listening', on && !state.continuous);
+          els.micBtn.setAttribute('aria-pressed', (on && !state.continuous) ? 'true' : 'false');
+          els.micLabel.textContent = (coolingDown && !state.continuous) ? 'UN INSTANT…'
+            : ((on && !state.continuous) ? 'ARRÊTER' : 'PARLER');
+          renderContinuousUI();
+          if (on) {
+            setActivity('waiting', state.continuous
+              ? 'En attente d’une phrase…' : 'En attente de votre voix…');
+          } else if (!coolingDown) {
+            setActivity(null);
+          }
+        }
+
+        /* ---------- Sous-titres en direct ---------- */
+
+        function scrollSubtitles() {
+          els.subtitlesList.scrollTop = els.subtitlesList.scrollHeight;
+        }
+
+        function addSubtitle(srcText, srcLang, dstLang) {
+          els.subtitlesEmpty.hidden = true;
+          els.clearSubtitlesBtn.hidden = false;
+          var previous = els.subtitlesList.querySelector('.subtitle-line.latest');
+          if (previous) previous.classList.remove('latest');
+
+          var li = document.createElement('li');
+          li.className = 'subtitle-line latest';
+          var dir = document.createElement('div');
+          dir.className = 'sub-dir';
+          dir.textContent = LANGS[srcLang].code + ' → ' + LANGS[dstLang].code;
+          var src = document.createElement('div');
+          src.className = 'sub-src';
+          src.textContent = srcText;
+          var dst = document.createElement('div');
+          dst.className = 'sub-dst pending';
+          dst.textContent = 'Traduction…';
+          li.appendChild(dir);
+          li.appendChild(src);
+          li.appendChild(dst);
+          els.subtitlesList.appendChild(li);
+          while (els.subtitlesList.children.length > 100) {
+            els.subtitlesList.removeChild(els.subtitlesList.firstChild);
+          }
+          scrollSubtitles();
+          return { line: li, dstEl: dst };
+        }
+
+        function fillSubtitle(subtitle, text, isError) {
+          if (!subtitle) return;
+          subtitle.dstEl.textContent = text;
+          subtitle.dstEl.classList.remove('pending');
+          subtitle.dstEl.classList.toggle('error', !!isError);
+          scrollSubtitles();
+        }
+
+        function clearSubtitles() {
+          els.subtitlesList.textContent = '';
+          els.subtitlesEmpty.hidden = false;
+          els.clearSubtitlesBtn.hidden = true;
+        }
+
+        /* ---------- Historique ---------- */
+
+        function renderHistory() {
+          els.historyList.textContent = '';
+          els.historyEmpty.hidden = state.history.length > 0;
+          els.clearHistoryBtn.hidden = state.history.length === 0;
+          state.history.forEach(function (item) {
+            var li = document.createElement('li');
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'history-item';
+            btn.setAttribute('aria-label', 'Réafficher et écouter : ' + item.dstText);
+
+            var dir = document.createElement('div');
+            dir.className = 'h-dir';
+            dir.textContent = LANGS[item.src].code + ' → ' + LANGS[item.dst].code;
+            var src = document.createElement('div');
+            src.className = 'h-src';
+            src.textContent = item.srcText;
+            var dst = document.createElement('div');
+            dst.className = 'h-dst';
+            dst.textContent = item.dstText;
+
+            btn.appendChild(dir);
+            btn.appendChild(src);
+            btn.appendChild(dst);
+            btn.addEventListener('click', function () {
+              if (state.continuous) stopContinuousMode();
+              state.src = item.src;
+              state.dst = item.dst;
+              state.sourceValue = item.srcText;
+              renderDirection();
+              renderSource(item.srcText, '');
+              renderTranslation(item.dstText, item.dst);
+              hideMessage();
+              unlockSpeech();
+              speakNow(item.dstText, item.dst);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            li.appendChild(btn);
+            els.historyList.appendChild(li);
+          });
+        }
+
+        /* ---------- Lecture à voix haute automatique ---------- */
+
+        /* Sur iPhone, la synthèse vocale exige un geste de l’utilisateur.
+           On la déverrouille donc dans le handler du clic (PARLER, écoute
+           en continu, Traduire…) avec une phrase silencieuse ; ensuite la
+           traduction, qui arrive en différé, peut être lue toute seule. */
+        function unlockSpeech() {
+          if (!('speechSynthesis' in window)) return false;
+          try {
+            window.speechSynthesis.resume();
+            if (ttsUnlocked) return false;
+            ttsUnlocked = true;
+            var utter = new SpeechSynthesisUtterance(' ');
+            utter.volume = 0;
+            utter.rate = 1;
+            window.speechSynthesis.speak(utter);
+            /* Cette phrase silencieuse occupe la session audio un instant :
+               le micro attendra sa libération avant de démarrer. */
+            speechEndedAt = Date.now();
+            return true;
+          } catch (e) { return false; /* jamais bloquant */ }
+        }
+
+        function speechBusy() {
+          return currentSpeech !== null || speechQueue.length > 0 || speechDelayTimer !== null;
+        }
+
+        function pickVoice(langKey) {
+          var voices = [];
+          try { voices = window.speechSynthesis.getVoices() || []; } catch (e) {}
+          var prefix = LANGS[langKey].pair;
+          var voice = null;
+          for (var i = 0; i < voices.length; i++) {
+            if (voices[i].lang && voices[i].lang.toLowerCase().indexOf(prefix) === 0) {
+              voice = voices[i];
+              if (voices[i].lang.toLowerCase() === LANGS[langKey].speech.toLowerCase()) break;
+            }
+          }
+          return voice;
+        }
+
+        function enqueueSpeech(text, langKey, continuous, generation) {
+          if (!text || !('speechSynthesis' in window)) return false;
+          speechQueue.push({
+            text: text,
+            lang: langKey,
+            continuous: !!continuous,
+            generation: generation
+          });
+          processSpeechQueue();
+          return true;
+        }
+
+        /* Lecture immédiate (phrase par phrase, bouton Écouter, historique) :
+           remplace la lecture en cours au lieu de s’empiler derrière. */
+        function speakNow(text, langKey) {
+          if (!text || !('speechSynthesis' in window)) return;
+          if (currentSpeech !== null || speechQueue.length > 0) {
+            cancelSpeech();
+            /* Petit délai après cancel() : sur iOS, enchaîner cancel + speak
+               dans la même milliseconde fait parfois perdre la phrase. */
+            speechDelayTimer = setTimeout(function () {
+              speechDelayTimer = null;
+              enqueueSpeech(text, langKey, false, null);
+            }, 260);
+          } else {
+            enqueueSpeech(text, langKey, false, null);
+          }
+        }
+
+        function scheduleSpeechProcess(delay) {
+          if (speechDelayTimer) return;
+          speechDelayTimer = setTimeout(function () {
+            speechDelayTimer = null;
+            processSpeechQueue();
+          }, delay);
+        }
+
+        function cancelSpeech() {
+          var wasBusy = currentSpeech !== null || speechQueue.length > 0 ||
+            speechDelayTimer !== null ||
+            ('speechSynthesis' in window &&
+              (window.speechSynthesis.speaking || window.speechSynthesis.pending));
+          speechQueue = [];
+          currentSpeech = null;
+          if (speechWatchdog) { clearTimeout(speechWatchdog); speechWatchdog = null; }
+          if (speechDelayTimer) { clearTimeout(speechDelayTimer); speechDelayTimer = null; }
+          if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+          }
+          /* Après un cancel(), iOS met un moment à libérer l’audio :
+             la prochaine écoute attendra avant de démarrer. */
+          if (wasBusy) speechCancelledAt = Date.now();
+          return wasBusy;
+        }
+
+        function finishSpeech(item) {
+          if (currentSpeech !== item) return;
+          currentSpeech = null;
+          if (speechWatchdog) { clearTimeout(speechWatchdog); speechWatchdog = null; }
+          speechEndedAt = Date.now();
+          if (speechQueue.length === 0 && 'speechSynthesis' in window) {
+            /* Flush explicite : libère la session audio iOS avant la
+               prochaine écoute, sinon elle démarre muette. */
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+          }
+          if (speechQueue.length > 0) {
+            scheduleSpeechProcess(300);
+          } else {
+            maybeScheduleRelaunch(900);
+          }
+        }
+
+        function processSpeechQueue() {
+          if (currentSpeech !== null || speechDelayTimer) return;
+          while (speechQueue.length > 0) {
+            var item = speechQueue[0];
+            /* Lecture d’une session continue déjà arrêtée ou inversée : on saute. */
+            if (item.continuous && item.generation !== continuousGeneration) {
+              speechQueue.shift();
+              continue;
+            }
+            /* Jamais de lecture pendant que la reconnaissance tourne ou
+               se termine : sur iOS, ça bloque la session audio et
+               l’écoute suivante ne capte plus rien. En continu, on coupe
+               le micro d’abord et on laisse l’audio se libérer ; en phrase
+               par phrase, finishSession relancera la lecture. */
+            if (currentSession && !currentSession.ended) {
+              if (state.continuous || item.continuous) {
+                abortSession(currentSession);
+                scheduleSpeechProcess(520);
+              }
+              return;
+            }
+            var waitAfterRecognition = recognitionEndedAt + 350 - Date.now();
+            if (waitAfterRecognition > 0) {
+              scheduleSpeechProcess(waitAfterRecognition);
+              return;
+            }
+            speechQueue.shift();
+            currentSpeech = item;
+            if (state.continuous) {
+              setStatus('Lecture de la traduction… je réécoute juste après.', true);
+            }
+
+            try {
+              var utter = new SpeechSynthesisUtterance(item.text);
+              utter.lang = LANGS[item.lang].speech;
+              utter.rate = 0.95;
+              var voice = pickVoice(item.lang);
+              if (voice) utter.voice = voice;
+              utter.onend = function () { finishSpeech(item); };
+              utter.onerror = function () { finishSpeech(item); };
+              /* Filet de sécurité si onend ne vient jamais (bug iOS connu) :
+                 sans lui, la file et la relance du micro resteraient bloquées. */
+              var budget = Math.min(30000, Math.max(5000, item.text.length * 110 + 2500));
+              speechWatchdog = setTimeout(function () {
+                speechWatchdog = null;
+                if (currentSpeech === item) {
+                  try { window.speechSynthesis.cancel(); } catch (e) {}
+                  finishSpeech(item);
+                }
+              }, budget);
+              window.speechSynthesis.resume();
+              window.speechSynthesis.speak(utter);
+            } catch (e) {
+              finishSpeech(item);
+            }
+            return;
+          }
+          if (!speechBusy()) maybeScheduleRelaunch(900);
+        }
+
+        if ('speechSynthesis' in window) {
+          // Charge la liste des voix dès l’ouverture (utile sur iPhone).
+          window.speechSynthesis.getVoices();
+          if (typeof window.speechSynthesis.addEventListener === 'function') {
+            window.speechSynthesis.addEventListener('voiceschanged', function () {
+              window.speechSynthesis.getVoices();
+            });
+          }
+        }
+
+        /* ---------- Traduction (MyMemory, gratuit, sans clé) ---------- */
+
+        function fetchJson(url) {
+          var controller = ('AbortController' in window) ? new AbortController() : null;
+          var timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
+          return fetch(url, controller ? { signal: controller.signal } : undefined)
+            .then(function (res) {
+              if (timer) clearTimeout(timer);
+              if (!res.ok) throw new Error('http-' + res.status);
+              return res.json();
+            }, function (err) {
+              if (timer) clearTimeout(timer);
+              throw err;
+            });
+        }
+
+        function fetchTranslation(job) {
+          function viaMyMemory() {
+            var url = 'https://api.mymemory.translated.net/get?q=' +
+              encodeURIComponent(job.text) +
+              '&langpair=' + LANGS[job.src].pair + '|' + LANGS[job.dst].pair;
+            return fetchJson(url).then(function (data) {
+              var translated = data && data.responseData && data.responseData.translatedText;
+              var status = data && data.responseStatus;
+              if (!translated || (status && String(status) !== '200')) {
+                throw new Error('bad-response');
+              }
+              // MyMemory renvoie parfois un avertissement de quota à la place du texte.
+              if (/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR/i.test(translated)) {
+                throw new Error('quota');
+              }
+              return translated;
+            });
+          }
+
+          function viaGoogle() {
+            var url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' +
+              LANGS[job.src].pair + '&tl=' + LANGS[job.dst].pair + '&dt=t&q=' + encodeURIComponent(job.text);
+            return fetchJson(url).then(function (data) {
+              var segments = data && data[0];
+              if (!segments || !segments.length) throw new Error('bad-response');
+              var translated = segments.map(function (seg) { return seg && seg[0] ? seg[0] : ''; }).join('');
+              if (!translated.trim()) throw new Error('bad-response');
+              return translated;
+            });
+          }
+
+          // Service principal, puis service de secours si le premier est saturé ou injoignable.
+          return viaMyMemory().catch(function () { return viaGoogle(); });
+        }
+
+        function continuousTranslationPending() {
+          if (activeTranslationJob && activeTranslationJob.continuous &&
+              activeTranslationJob.generation === continuousGeneration) return true;
+          for (var i = 0; i < translationQueue.length; i++) {
+            if (translationQueue[i].continuous &&
+                translationQueue[i].generation === continuousGeneration) return true;
+          }
+          return false;
+        }
+
+        function translate(text, options) {
+          options = options || {};
+          var clean = (text || '').trim();
+          if (!clean) {
+            if (!options.continuous) {
+              showMessage('Il n’y a rien à traduire. Parlez ou écrivez une phrase d’abord.', 'warn');
+            }
+            return;
+          }
+          var job = {
+            text: clean,
+            src: options.src || state.src,
+            dst: options.dst || state.dst,
+            continuous: !!options.continuous,
+            generation: options.generation,
+            subtitle: null
+          };
+          if (job.continuous) {
+            job.subtitle = addSubtitle(clean, job.src, job.dst);
+          } else {
+            hideMessage();
+          }
+          state.sourceValue = clean;
+          renderSource(clean, '');
+          if (!job.continuous) {
+            els.translatedText.classList.remove('placeholder');
+            els.translatedText.textContent = 'Traduction en cours…';
+            els.listenBtn.disabled = true;
+            els.copyBtn.disabled = true;
+            setStatus('Traduction en cours…');
+          }
+          translationQueue.push(job);
+          processTranslationQueue();
+        }
+
+        function processTranslationQueue() {
+          if (translationProcessing) return;
+          var job = translationQueue.shift();
+          if (!job) {
+            maybeScheduleRelaunch(200);
+            return;
+          }
+          translationProcessing = true;
+          activeTranslationJob = job;
+
+          fetchTranslation(job)
+            .then(function (translated) {
+              renderTranslation(translated, job.dst);
+              fillSubtitle(job.subtitle, translated, false);
+              state.history.unshift({ src: job.src, dst: job.dst, srcText: job.text, dstText: translated });
+              state.history = state.history.slice(0, 10);
+              renderHistory();
+
+              /* Lecture AUTOMATIQUE dès l’arrivée de la traduction,
+                 sans appuyer sur aucun bouton. En continu, les lectures
+                 s’enchaînent en file sans se couper les unes les autres. */
+              var willSpeak = false;
+              if (state.autoSpeak) {
+                if (job.continuous) {
+                  willSpeak = enqueueSpeech(translated, job.dst, true, job.generation);
+                } else {
+                  speakNow(translated, job.dst);
+                  willSpeak = true;
+                }
+              }
+
+              if (state.continuous) {
+                if (willSpeak && speechBusy()) {
+                  setStatus('Lecture de la traduction… je réécoute juste après.', true);
+                } else if (!currentSession) {
+                  setStatus('Traduction prête. J’écoute la suite…', true);
+                }
+              } else if (!job.continuous) {
+                setStatus('Traduction prête. Appuyez sur PARLER pour une autre phrase.');
+              } else {
+                setStatus(readyStatus());
+              }
+            })
+            .catch(function (err) {
+              fillSubtitle(job.subtitle, 'Traduction impossible pour cette phrase.', true);
+              if (job.continuous && state.continuous) {
+                /* En continu, un échec ne casse pas la boucle. */
+                setStatus('Traduction impossible (connexion ?). Je continue d’écouter…', true);
+                return;
+              }
+              renderTranslation('');
+              setStatus('La traduction n’a pas abouti. Réessayez.');
+              if (err && err.message === 'quota') {
+                showMessage('Le service de traduction gratuit a atteint sa limite pour le moment. Réessayez dans quelques minutes.', 'error');
+              } else if (err && err.name === 'AbortError') {
+                showMessage('La traduction prend trop de temps. Vérifiez votre connexion internet, puis réessayez.', 'error');
+              } else {
+                showMessage('Impossible de traduire : pas de connexion au service de traduction. Vérifiez votre internet (Wi-Fi ou données mobiles), puis réessayez.', 'error');
+              }
+            })
+            .then(function () {
+              translationProcessing = false;
+              activeTranslationJob = null;
+              processTranslationQueue();
+              maybeScheduleRelaunch(200);
+            });
+        }
+
+        /* ---------- Reconnaissance vocale ---------- */
+
+        function micErrorMessage(code) {
+          switch (code) {
+            case 'not-allowed':
+            case 'service-not-allowed':
+              return 'Le micro est refusé. Autorisez le micro pour cette page dans les réglages de votre navigateur, puis réessayez. En attendant, vous pouvez écrire votre texte ci-dessous.';
+            case 'no-speech':
+              return 'Je n’ai rien entendu. Appuyez sur PARLER et parlez plus fort, près du téléphone.';
+            case 'audio-capture':
+              return 'Aucun micro n’a été trouvé sur cet appareil. Vous pouvez écrire votre texte ci-dessous.';
+            case 'network':
+              return 'La reconnaissance vocale a besoin d’internet et la connexion a échoué. Vérifiez votre connexion, puis réessayez.';
+            case 'language-not-supported':
+              return 'Cette langue n’est pas prise en charge par la reconnaissance vocale de votre navigateur. Essayez avec Chrome, ou écrivez votre texte ci-dessous.';
+            default:
+              return 'Le micro a rencontré un problème. Réessayez, ou écrivez votre texte ci-dessous.';
+          }
+        }
+
+        function isFatalMicError(code) {
+          return code === 'not-allowed' || code === 'service-not-allowed' ||
+                 code === 'audio-capture' || code === 'language-not-supported';
+        }
+
+        function unsupportedMessage() {
+          showMessage('La reconnaissance vocale n’est pas disponible dans ce navigateur (c’est souvent le cas sur Safari iPhone). Ouvrez cette page dans Chrome pour parler au micro, ou écrivez / collez votre texte dans la zone ci-dessous : la traduction et la lecture à voix haute fonctionnent quand même.', 'warn');
+          setStatus('Micro non disponible ici : utilisez la zone de texte ci-dessous.');
+          els.manualText.focus();
+        }
+
+        function clearRestartTimer() {
+          if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+        }
+
+        function clearSessionTimers(sess) {
+          if (sess.watchdog) { clearTimeout(sess.watchdog); sess.watchdog = null; }
+          if (sess.endGraceTimer) { clearTimeout(sess.endGraceTimer); sess.endGraceTimer = null; }
+          if (sess.hintTimer) { clearTimeout(sess.hintTimer); sess.hintTimer = null; }
+          if (sess.silenceTimer) { clearTimeout(sess.silenceTimer); sess.silenceTimer = null; }
+        }
+
+        /* Termine une session sans traduire ni relancer (remplacement propre). */
+        function forceEndSession(sess) {
+          if (!sess || sess.ended) return;
+          sess.ended = true;
+          clearSessionTimers(sess);
+          if (sess === currentSession || !currentSession) {
+            recognitionEndedAt = Date.now();
+          }
+          if (sess === currentSession) {
+            currentSession = null;
+            recognition = null;
+          }
+        }
+
+        function abortSession(sess) {
+          if (!sess || sess.ended) return;
+          sess.discarded = true;
+          try { sess.rec.abort(); } catch (e) {}
+          scheduleEndGrace(sess, 300);
+        }
+
+        /* Si onend ne vient pas (arrive sur iOS), on termine la session
+           nous-mêmes : le bouton et la relance ne restent jamais bloqués. */
+        function scheduleEndGrace(sess, ms) {
+          if (sess.ended || sess.endGraceTimer) return;
+          sess.endGraceTimer = setTimeout(function () {
+            sess.endGraceTimer = null;
+            finishSession(sess);
+          }, ms);
+        }
+
+        /* Moment à partir duquel une nouvelle écoute peut démarrer sans
+           risquer la session muette d’iOS : délai réel après la fin de la
+           reconnaissance précédente, après la lecture vocale et après un
+           cancel() de la synthèse. */
+        function audioGateReadyAt() {
+          return Math.max(
+            recognitionEndedAt + 850,
+            speechEndedAt + 550,
+            speechCancelledAt + 700
+          );
+        }
+
+        function schedulePendingRecognition(mode, attempt, delay) {
+          pendingRecognition = { mode: mode, attempt: attempt || 0 };
+          coolingDown = true;
+          setListeningUI(false);
+          setActivity('waiting', 'Réarmement du micro…');
+          if (mode === 'continuous') {
+            setStatus('Je réécoute dans un instant…', true);
+          } else {
+            setStatus('Un instant, je réarme le micro…');
+          }
+          if (recognitionGateTimer) clearTimeout(recognitionGateTimer);
+          recognitionGateTimer = setTimeout(function () {
+            recognitionGateTimer = null;
+            var pending = pendingRecognition;
+            pendingRecognition = null;
+            coolingDown = false;
+            if (!pending) { setListeningUI(false); return; }
+            if (pending.mode === 'continuous' && !state.continuous) {
+              setListeningUI(false);
+              return;
+            }
+            if (pending.mode === 'single' && state.continuous) {
+              setListeningUI(false);
+              return;
+            }
+            startRecognitionSession(pending.mode, pending.attempt);
+          }, Math.max(60, delay));
+        }
+
+        function cancelPendingRecognition() {
+          if (recognitionGateTimer) { clearTimeout(recognitionGateTimer); recognitionGateTimer = null; }
+          pendingRecognition = null;
+          if (coolingDown) {
+            coolingDown = false;
+            setListeningUI(state.listening);
+          }
+        }
+
+        function resetSessionWatchdog(sess) {
+          if (sess.watchdog) clearTimeout(sess.watchdog);
+          sess.watchdog = setTimeout(function () {
+            sess.watchdog = null;
+            if (sess.ended || sess !== currentSession) return;
+            /* Session figée depuis 30 s sans résultat : on la coupe proprement,
+               la phrase éventuelle est traduite, puis on peut repartir. */
+            try { sess.rec.abort(); } catch (e) {}
+            if (!sess.errorCode) sess.errorCode = 'aborted';
+            finishSession(sess);
+          }, 15000);
+        }
+
+        function handlePhrase(phrase, sess) {
+          translate(phrase, {
+            continuous: sess.mode === 'continuous',
+            generation: continuousGeneration,
+            src: state.src,
+            dst: state.dst
+          });
+        }
+
+        /* Relance du micro en mode continu, seulement quand c’est sûr :
+           pas pendant une lecture vocale (le micro entendrait le téléphone),
+           et, si la lecture auto est active, pas avant que la traduction
+           en cours ait été lue. Sinon la relance est différée et
+           maybeScheduleRelaunch est rappelé à la fin de la lecture/traduction. */
+        function maybeScheduleRelaunch(delay) {
+          if (!state.continuous || currentSession || restartTimer || pendingRecognition) return false;
+          if (speechBusy()) return false;
+          if (state.autoSpeak && continuousTranslationPending()) return false;
+          restartTimer = setTimeout(function () {
+            restartTimer = null;
+            if (!state.continuous || currentSession) return;
+            if (speechBusy()) return;
+            if (state.autoSpeak && continuousTranslationPending()) return;
+            startRecognitionSession('continuous', 0);
+          }, delay || 350);
+          return true;
+        }
+
+        function finishSession(sess) {
+          if (!sess || sess.ended) return;
+          sess.ended = true;
+          clearSessionTimers(sess);
+          var isCurrent = (sess === currentSession);
+          if (isCurrent) {
+            currentSession = null;
+            recognition = null;
+            recognitionEndedAt = Date.now();
+          }
+          if (!isCurrent) return; /* ancienne session : ne touche à rien */
+
+          setListeningUI(false);
+
+          var phrase = (sess.finalText || sess.interimText || '').trim();
+          var shouldTranslate = !!phrase && !sess.handled && !sess.discarded &&
+            !(sess.mode === 'continuous' && !state.continuous);
+          if (shouldTranslate) {
+            sess.handled = true;
+            handlePhrase(phrase, sess);
+          }
+          if (sess.mode === 'single' && !sess.discarded && !sess.userStopped) {
+            silentStreak = phrase ? 0 : silentStreak + 1;
+          }
+          /* Une lecture en attente peut maintenant démarrer : la
+             reconnaissance est complètement terminée. */
+          if (speechQueue.length > 0) scheduleSpeechProcess(360);
+
+          if (sess.errorCode && isFatalMicError(sess.errorCode)) {
+            if (sess.mode === 'continuous' && state.continuous) {
+              stopContinuousMode();
+            }
+            showMessage(micErrorMessage(sess.errorCode), 'error');
+            setStatus(readyStatus());
+            return;
+          }
+
+          if (sess.mode === 'continuous' && state.continuous) {
+            if ((sess.errorCode === 'network' || sess.errorCode === 'aborted') && !sess.discarded) {
+              errorStreak++;
+              if (errorStreak >= 8) {
+                stopContinuousMode();
+                showMessage('L’écoute en continu s’est arrêtée après plusieurs erreurs de connexion. Vérifiez votre internet, puis relancez-la.', 'error');
+                return;
+              }
+            }
+            var delay = 300;
+            if (sess.errorCode === 'network') delay = Math.min(5000, 800 * errorStreak);
+            else if (sess.errorCode === 'no-speech') delay = 350;
+            if (!maybeScheduleRelaunch(delay) && !restartTimer && !currentSession) {
+              if (speechBusy()) {
+                setStatus('Lecture de la traduction… je réécoute juste après.', true);
+              } else if (continuousTranslationPending()) {
+                setStatus('Traduction en cours… je réécoute juste après.', true);
+              }
+            }
+            return;
+          }
+
+          /* Mode phrase par phrase : le bouton est toujours réarmé ici,
+             quel que soit le chemin (résultat, erreur, no-speech, arrêt). */
+          if (sess.handled) {
+            /* translate() a déjà mis le statut à jour. */
+          } else if (sess.silenceTimeout || sess.errorCode === 'no-speech') {
+            setStatus(readyStatus());
+            if (silentStreak >= 2) {
+              showMessage('Le micro reste muet : sur iPhone, la deuxième écoute peut être bloquée par le navigateur. Fermez complètement cette page, rouvrez-la, puis appuyez sur PARLER. En attendant, la zone de texte ci-dessous fonctionne.', 'warn');
+            } else {
+              showMessage('Je n’ai rien entendu. Appuyez sur PARLER et parlez tout de suite, près du téléphone.', 'warn');
+            }
+          } else if (sess.errorCode) {
+            setStatus(readyStatus());
+          } else if (sess.userStopped || sess.discarded) {
+            setStatus(readyStatus());
+          } else {
+            setStatus('Je n’ai rien entendu. Appuyez sur PARLER et réessayez.');
+          }
+        }
+
+        function startRecognitionSession(mode, attempt) {
+          var SR = recognitionConstructor();
+          if (!SR) {
+            if (mode === 'continuous' && state.continuous) stopContinuousMode();
+            unsupportedMessage();
+            return false;
+          }
+          clearRestartTimer();
+
+          if (mode === 'continuous' && !state.continuous) return false;
+          if (mode === 'single' && state.continuous) return false;
+
+          /* Porte de libération audio : trop tôt après la session
+             précédente ou après la lecture vocale, iOS démarre une
+             écoute muette. On met l’appui en attente, il démarrera
+             tout seul dès que l’audio est libéré. */
+          var gateWait = audioGateReadyAt() - Date.now();
+          if (gateWait > 0 || speechBusy()) {
+            schedulePendingRecognition(mode, attempt,
+              Math.max(gateWait, speechBusy() ? 400 : 0));
+            return false;
+          }
+
+          /* On coupe proprement toute ancienne instance avant d’en créer
+             une nouvelle : jamais deux reconnaissances en même temps, et
+             jamais de redémarrage immédiat après un abort. */
+          if (currentSession && !currentSession.ended) {
+            var old = currentSession;
+            old.discarded = true;
+            try { old.rec.abort(); } catch (e) {}
+            forceEndSession(old);
+            schedulePendingRecognition(mode, attempt, 850);
+            return false;
+          }
+
+          sessionCounter++;
+          var sess = {
+            id: sessionCounter,
+            mode: mode,
+            rec: new SR(),
+            finalText: '',
+            interimText: '',
+            handled: false,
+            ended: false,
+            discarded: false,
+            userStopped: false,
+            errorCode: null,
+            gotResult: false,
+            silenceTimeout: false,
+            watchdog: null,
+            endGraceTimer: null,
+            hintTimer: null,
+            silenceTimer: null
+          };
+          currentSession = sess;
+          recognition = sess.rec;
+
+          sess.rec.lang = LANGS[state.src].speech;
+          sess.rec.interimResults = true;
+          /* Même en continu, une session par phrase : c’est le découpage
+             en phrases, et c’est bien plus fiable sur iPhone. */
+          sess.rec.continuous = false;
+          sess.rec.maxAlternatives = 1;
+
+          sess.rec.onstart = function () {
+            if (sess !== currentSession || sess.ended) return;
+            setListeningUI(true);
+            if (sess.mode === 'continuous') {
+              setStatus('Écoute en continu… parlez en ' + LANGS[state.src].name.toLowerCase() +
+                ', je traduis chaque phrase.', true);
+            } else {
+              setStatus('Je vous écoute… parlez en ' + LANGS[state.src].name.toLowerCase() + '.', true);
+            }
+          };
+
+          sess.rec.onaudiostart = function () {
+            if (sess !== currentSession || sess.ended || sess.gotResult) return;
+            setActivity('waiting', 'Micro ouvert, parlez…');
+          };
+
+          sess.rec.onspeechstart = function () {
+            if (sess !== currentSession || sess.ended) return;
+            setActivity('hearing', 'Je vous entends…');
+            if (sess.hintTimer) { clearTimeout(sess.hintTimer); sess.hintTimer = null; }
+            armSilenceWatchdog();
+          };
+
+          sess.rec.onresult = function (event) {
+            if (sess !== currentSession || sess.ended) return;
+            errorStreak = 0;
+            silentStreak = 0;
+            sess.gotResult = true;
+            if (sess.hintTimer) { clearTimeout(sess.hintTimer); sess.hintTimer = null; }
+            if (sess.silenceTimer) { clearTimeout(sess.silenceTimer); sess.silenceTimer = null; }
+            setActivity('hearing', 'Je vous entends…');
+            var interim = '';
+            for (var i = event.resultIndex; i < event.results.length; i++) {
+              var result = event.results[i];
+              var transcript = result[0] && result[0].transcript ? result[0].transcript : '';
+              if (result.isFinal) {
+                sess.finalText += transcript;
+              } else {
+                interim += transcript;
+              }
+            }
+            sess.interimText = interim;
+            renderSource(sess.finalText.trim(), interim.trim());
+            resetSessionWatchdog(sess);
+            if (sess.finalText.trim() && !sess.handled) {
+              sess.handled = true;
+              var phrase = sess.finalText.trim();
+              handlePhrase(phrase, sess);
+              try { sess.rec.stop(); } catch (e) {}
+              scheduleEndGrace(sess, 900);
+            }
+          };
+
+          sess.rec.onerror = function (event) {
+            if (sess !== currentSession || sess.ended) return;
+            sess.errorCode = event.error || 'unknown';
+            if (sess.silenceTimeout) {
+              /* Coupure par le chien de garde : finishSession affichera
+                 le bon message, pas l’erreur générique. */
+              scheduleEndGrace(sess, 250);
+              return;
+            }
+            if (sess.errorCode === 'aborted' &&
+                (sess.discarded || sess.userStopped || sess.handled)) {
+              scheduleEndGrace(sess, 250);
+              return;
+            }
+            if (sess.mode === 'single') {
+              showMessage(micErrorMessage(sess.errorCode), 'error');
+            } else if (sess.errorCode === 'network') {
+              setStatus('Connexion vocale interrompue, je réessaie…', true);
+            }
+            /* no-speech en continu = simple silence dans le film : on relance
+               sans message. Dans tous les cas, on termine la session même
+               si onend ne vient pas, pour pouvoir repartir. */
+            scheduleEndGrace(sess, 350);
+          };
+
+          sess.rec.onend = function () {
+            finishSession(sess);
+          };
+
+          try {
+            sess.rec.start();
+          } catch (e) {
+            forceEndSession(sess);
+            setListeningUI(false);
+            if ((attempt || 0) < 2) {
+              /* Démarrage refusé (ancienne session pas encore libérée) :
+                 on réessaie avec une instance neuve après un court délai. */
+              setStatus('Le micro redémarre…', mode === 'continuous');
+              restartTimer = setTimeout(function () {
+                restartTimer = null;
+                if (mode === 'continuous' && !state.continuous) return;
+                if (mode === 'single' && state.continuous) return;
+                startRecognitionSession(mode, (attempt || 0) + 1);
+              }, 900);
+            } else {
+              if (mode === 'continuous' && state.continuous) stopContinuousMode();
+              showMessage('Le micro n’a pas pu démarrer. Fermez les autres applications qui utilisent le micro, puis réessayez.', 'error');
+              setStatus(readyStatus());
+            }
+            return false;
+          }
+
+          /* Chien de garde : si aucune transcription, même intermédiaire,
+             n’arrive, l’écoute est muette (cas iOS après la 1re phrase).
+             On prévient à 3,5 s, puis on coupe proprement et on réarme
+             au lieu de rester bloqué en écoute qui ne capte rien. */
+          function armSilenceWatchdog() {
+            if (sess.silenceTimer) clearTimeout(sess.silenceTimer);
+            sess.silenceTimer = setTimeout(function () {
+              sess.silenceTimer = null;
+              if (sess.ended || sess !== currentSession || sess.gotResult) return;
+              sess.silenceTimeout = true;
+              sess.errorCode = 'no-speech';
+              try { sess.rec.abort(); } catch (e) {}
+              scheduleEndGrace(sess, 300);
+              if (sess.mode === 'continuous') {
+                setStatus('Silence prolongé, je relance l’écoute…', true);
+              } else {
+                setStatus('Je n’ai rien entendu, je réarme le bouton.');
+              }
+            }, sess.mode === 'continuous' ? 10000 : 7000);
+          }
+          sess.hintTimer = setTimeout(function () {
+            sess.hintTimer = null;
+            if (sess.ended || sess !== currentSession || sess.gotResult) return;
+            setActivity('silent', 'Je n’entends rien pour le moment…');
+            if (sess.mode === 'continuous') {
+              setStatus('Je n’entends rien pour le moment, je continue d’écouter…', true);
+            } else {
+              setStatus('Je n’entends rien pour le moment… parlez près du téléphone.', true);
+            }
+          }, 3500);
+          armSilenceWatchdog();
+
+          setListeningUI(true);
+          resetSessionWatchdog(sess);
+          if (mode === 'continuous') {
+            setStatus('Écoute en continu… parlez en ' + LANGS[state.src].name.toLowerCase() +
+              ', je traduis chaque phrase.', true);
+          } else {
+            setStatus('Je vous écoute… parlez en ' + LANGS[state.src].name.toLowerCase() + '.', true);
+          }
+          return true;
+        }
+
+        /* ---------- Mode phrase par phrase ---------- */
+
+        function startSingleListening() {
+          if (state.continuous || pendingRecognition) return;
+          if (currentSession && !currentSession.ended) {
+            if (currentSession.userStopped || currentSession.discarded || currentSession.handled) {
+              finishSession(currentSession);
+            } else {
+              stopSingleListening();
+              return;
+            }
+          }
+          if (!recognitionConstructor()) {
+            unsupportedMessage();
+            return;
+          }
+          hideMessage();
+          cancelSpeech();
+          unlockSpeech();
+          errorStreak = 0;
+          renderSource('', '');
+          startRecognitionSession('single', 0);
+        }
+
+        function stopSingleListening() {
+          var sess = currentSession;
+          if (!sess || sess.ended) {
+            setListeningUI(false);
+            return;
+          }
+          sess.userStopped = true;
+          try { sess.rec.stop(); } catch (e) {}
+          scheduleEndGrace(sess, 900);
+          setListeningUI(false);
+          var phrase = (sess.finalText || sess.interimText || '').trim();
+          setStatus(phrase ? 'Traduction de votre phrase…' : readyStatus());
+        }
+
+        /* ---------- Mode écoute en continu ---------- */
+
+        function startContinuousMode() {
+          if (!recognitionConstructor()) {
+            unsupportedMessage();
+            return;
+          }
+          cancelPendingRecognition();
+          hideMessage();
+          cancelSpeech();
+          unlockSpeech();
+          if (currentSession && !currentSession.ended) {
+            var old = currentSession;
+            old.discarded = true;
+            try { old.rec.abort(); } catch (e) {}
+            forceEndSession(old);
+          }
+          state.continuous = true;
+          continuousGeneration++;
+          errorStreak = 0;
+          renderContinuousUI();
+          renderSource('', '');
+          startRecognitionSession('continuous', 0);
+        }
+
+        function stopContinuousMode() {
+          cancelPendingRecognition();
+          state.continuous = false;
+          continuousGeneration++;
+          clearRestartTimer();
+          if (currentSession && !currentSession.ended) {
+            var sess = currentSession;
+            sess.discarded = true;
+            sess.userStopped = true;
+            try { sess.rec.abort(); } catch (e) {}
+            scheduleEndGrace(sess, 300);
+          }
+          cancelSpeech();
+          setListeningUI(false);
+          renderContinuousUI();
+          setStatus(readyStatus());
+        }
+
+        /* ---------- Boutons ---------- */
+
+        els.micBtn.addEventListener('click', function () {
+          if (state.continuous) return;
+          if (currentSession && !currentSession.ended &&
+              !currentSession.userStopped && !currentSession.discarded && !currentSession.handled) {
+            stopSingleListening();
+          } else {
+            startSingleListening();
+          }
+        });
+
+        els.continuousBtn.addEventListener('click', function () {
+          if (state.continuous) stopContinuousMode();
+          else startContinuousMode();
+        });
+
+        els.swapBtn.addEventListener('click', function () {
+          cancelPendingRecognition();
+          var wasContinuous = state.continuous;
+          if (currentSession && !currentSession.ended) {
+            var sess = currentSession;
+            sess.discarded = true;
+            try { sess.rec.abort(); } catch (e) {}
+            if (wasContinuous) {
+              /* finishSession relancera l’écoute dans le nouveau sens. */
+              scheduleEndGrace(sess, 300);
+            } else {
+              forceEndSession(sess);
+              setListeningUI(false);
+            }
+          }
+          var oldSrc = state.src;
+          state.src = state.dst;
+          state.dst = oldSrc;
+          hideMessage();
+          if (wasContinuous) {
+            continuousGeneration++;
+            cancelSpeech();
+            unlockSpeech();
+            renderDirection();
+            renderSource('', '');
+            setStatus('Sens inversé. Écoute en continu en ' +
+              LANGS[state.src].name.toLowerCase() + '…', true);
+            maybeScheduleRelaunch(400);
+          } else {
+            unlockSpeech();
+            /* On échange aussi les textes affichés, pour enchaîner la conversation. */
+            var oldSource = state.sourceValue;
+            var oldTranslated = state.translatedValue;
+            state.sourceValue = oldTranslated;
+            renderDirection();
+            renderSource(oldTranslated, '');
+            renderTranslation(oldSource, oldSrc);
+            els.manualText.value = oldTranslated || '';
+          }
+        });
+
+        els.listenBtn.addEventListener('click', function () {
+          unlockSpeech();
+          speakNow(state.translatedValue, state.translatedLang || state.dst);
+        });
+
+        els.copyBtn.addEventListener('click', function () {
+          if (!state.translatedValue) return;
+          var done = function () { showMessage('Traduction copiée.', 'info'); };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(state.translatedValue).then(done, function () {
+              showMessage('La copie n’a pas marché sur cet appareil. Vous pouvez sélectionner le texte à la main.', 'warn');
+            });
+          } else {
+            showMessage('La copie n’est pas disponible sur cet appareil. Vous pouvez sélectionner le texte à la main.', 'warn');
+          }
+        });
+
+        els.autoSpeakBtn.addEventListener('click', function () {
+          state.autoSpeak = !state.autoSpeak;
+          els.autoSpeakBtn.textContent = state.autoSpeak ? 'Oui' : 'Non';
+          els.autoSpeakBtn.setAttribute('aria-pressed', state.autoSpeak ? 'true' : 'false');
+          if (state.autoSpeak) {
+            unlockSpeech();
+          } else {
+            cancelSpeech();
+            maybeScheduleRelaunch(250);
+          }
+        });
+
+        els.translateTextBtn.addEventListener('click', function () {
+          unlockSpeech();
+          translate(els.manualText.value);
+        });
+
+        els.manualText.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            unlockSpeech();
+            translate(els.manualText.value);
+          }
+        });
+
+        els.clearBtn.addEventListener('click', function () {
+          cancelPendingRecognition();
+          if (state.continuous) {
+            stopContinuousMode();
+          } else if (currentSession && !currentSession.ended) {
+            var sess = currentSession;
+            sess.discarded = true;
+            try { sess.rec.abort(); } catch (e) {}
+            forceEndSession(sess);
+            setListeningUI(false);
+          }
+          cancelSpeech();
+          state.sourceValue = '';
+          els.manualText.value = '';
+          renderSource('', '');
+          renderTranslation('');
+          hideMessage();
+          setStatus(readyStatus());
+        });
+
+        els.clearHistoryBtn.addEventListener('click', function () {
+          state.history = [];
+          renderHistory();
+        });
+
+        els.clearSubtitlesBtn.addEventListener('click', function () {
+          clearSubtitles();
+        });
+
+        /* Retour sur la page ou retour du réseau : si l’écoute en continu
+           était active mais que le micro s’est arrêté, on la relance. */
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden) maybeScheduleRelaunch(400);
+        });
+        window.addEventListener('online', function () {
+          maybeScheduleRelaunch(400);
+        });
+
+        /* ---------- Démarrage ---------- */
+
+        renderDirection();
+        renderSource('', '');
+        renderTranslation('');
+        renderHistory();
+        renderContinuousUI();
+
+        if (!recognitionConstructor()) {
+          els.micBtn.classList.add('unsupported');
+          els.continuousBtn.classList.add('unsupported');
+          showMessage('La reconnaissance vocale n’est pas disponible dans ce navigateur (c’est souvent le cas sur Safari iPhone). Ouvrez cette page dans Chrome pour parler au micro, ou écrivez / collez votre texte dans la zone ci-dessous : la traduction et la lecture à voix haute fonctionnent quand même.', 'warn');
+          setStatus('Micro non disponible ici : utilisez la zone de texte ci-dessous.');
+        }
+      })();
+    </script>
+  </body>
+</html>
