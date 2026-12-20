@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Turf - V62 Calcul Année &amp; Rattrapage Rapide 5€</title>
+    <title>Turf - V62 Calcul Année & Bouton Vider Historique</title>
     
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -35,7 +35,7 @@
             <div class="flex items-center space-x-1.5 sm:space-x-2">
                 <div class="text-xs bg-zinc-800 px-2 py-1 rounded-lg border border-emerald-500/30 text-emerald-400 font-bold flex flex-col items-end shadow mr-1">
                     <span class="text-[8px] text-zinc-400 font-normal uppercase tracking-wide">Base (Mart | Prop)</span>
-                    <span id="headerNextStake">5€ | 5€</span>
+                    <span id="headerNextStake">8€ | 8€</span>
                 </div>
                 
                 <button id="btnArrivalAlarm" onclick="toggleArrivalAlarm()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-500 w-8 h-8 rounded-lg border border-zinc-700 font-bold transition flex items-center justify-center shadow flex-shrink-0 cursor-pointer" title="Alerte Arrivée Officielle">
@@ -159,7 +159,7 @@
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
                 <label class="bg-zinc-950 p-2 rounded-xl border border-emerald-500/30 flex flex-col">
                     <span class="text-[9px] text-emerald-400 uppercase font-bold">Mise Base (€)</span>
-                    <input type="number" id="inputBaseStake" min="1" max="500" step="1" value="5" onchange="applyStrategySettings()" class="bg-transparent text-emerald-300 font-black text-sm focus:outline-none mt-0.5">
+                    <input type="number" id="inputBaseStake" min="1" max="500" step="1" value="8" onchange="applyStrategySettings()" class="bg-transparent text-emerald-300 font-black text-sm focus:outline-none mt-0.5">
                 </label>
                 <label class="bg-zinc-950 p-2 rounded-xl border border-amber-500/30 flex flex-col">
                     <span class="text-[9px] text-amber-400 uppercase font-bold">Mise Pépite (€)</span>
@@ -229,7 +229,7 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div class="bg-zinc-950 p-3 rounded-xl border border-emerald-500/40 relative flex flex-col justify-between">
-                    <div id="badgeBaseStake" class="absolute -top-2 -right-2 bg-emerald-500 text-zinc-900 text-[8px] font-black px-1.5 py-0.5 rounded shadow">FAVORI PLACÉ (5€)</div>
+                    <div id="badgeBaseStake" class="absolute -top-2 -right-2 bg-emerald-500 text-zinc-900 text-[8px] font-black px-1.5 py-0.5 rounded shadow">FAVORI PLACÉ (8€)</div>
                     <div class="text-[10px] text-zinc-400 uppercase font-bold mb-2">Chevaux Base (Favori)</div>
                     <div class="grid grid-cols-2 gap-2">
                         <div class="bg-zinc-900/60 p-2 rounded border border-cyan-500/30 text-center flex flex-col justify-center">
@@ -265,13 +265,13 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] bg-zinc-800/60 p-3 rounded-xl border border-zinc-700/50 text-zinc-300">
                 <div class="flex flex-col space-y-1 sm:border-r border-zinc-700/50 sm:pr-3">
-                    <span id="investBaseTitle" class="text-[9px] uppercase text-emerald-400 font-bold mb-0.5">Investissement Base (5€)</span>
+                    <span id="investBaseTitle" class="text-[9px] uppercase text-emerald-400 font-bold mb-0.5">Investissement Base (8€)</span>
                     <span class="flex justify-between">Volume Joué (Mart. | Prop.): <strong class="text-white"><span id="totalSpentBaseMartText" class="text-cyan-300">0.00 €</span> | <span id="totalSpentText" class="text-emerald-300">0.00 €</span></strong></span>
                     <span class="flex justify-between">Mise Max (Mart. | Prop.): <strong class="text-zinc-300"><span id="maxStakeBaseMartText" class="text-cyan-300">0.00 €</span> | <span id="maxStakeBaseText" class="text-emerald-300">0.00 €</span></strong></span>
                     <span class="flex justify-between">Déficit Prop.: <strong id="deficitBaseText" class="text-red-400">0.00 €</strong></span>
                     <div class="grid grid-cols-2 gap-1.5 pt-1.5">
-                        <strong id="nextStakeBaseMartText" class="text-cyan-300 bg-zinc-900 px-1.5 py-1 rounded border border-cyan-500/30 font-black text-[10px] shadow-md block text-center">Mart: 5.00 €</strong>
-                        <strong id="nextStakeBaseText" class="text-emerald-400 bg-zinc-900 px-1.5 py-1 rounded border border-emerald-500/30 font-black text-[10px] shadow-md block text-center">Prop: 5.00 €</strong>
+                        <strong id="nextStakeBaseMartText" class="text-cyan-300 bg-zinc-900 px-1.5 py-1 rounded border border-cyan-500/30 font-black text-[10px] shadow-md block text-center">Mart: 8.00 €</strong>
+                        <strong id="nextStakeBaseText" class="text-emerald-400 bg-zinc-900 px-1.5 py-1 rounded border border-emerald-500/30 font-black text-[10px] shadow-md block text-center">Prop: 8.00 €</strong>
                     </div>
                 </div>
 
@@ -337,7 +337,7 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mt-3">
                 <div class="bg-zinc-900/90 p-3 rounded-xl border border-emerald-500/40 space-y-1">
-                    <div id="top1TitleLabel" class="text-[10px] uppercase font-bold text-emerald-400">Favori Base (5€)</div>
+                    <div id="top1TitleLabel" class="text-[10px] uppercase font-bold text-emerald-400">Favori Base (8€)</div>
                     <div id="top1Name" class="font-bold text-white text-sm">En attente...</div>
                     <div id="top1Stats" class="text-[11px] text-zinc-400">--</div>
                 </div>
@@ -440,7 +440,7 @@
         
         let currentDisciplineMode = 'TROT';
 
-        let STAKE_BASE = 5.0;
+        let STAKE_BASE = 8.0;
         let STAKE_PEPITE = 2.0;
         let MAX_UNIT_STAKE = 0;
         let MAX_DAILY_VOLUME = 0;
@@ -459,7 +459,7 @@
         }
 
         function loadStrategySettings() {
-            STAKE_BASE = 5.0;
+            STAKE_BASE = 8.0;
             STAKE_PEPITE = 2.0;
             MAX_UNIT_STAKE = 0;
             MAX_DAILY_VOLUME = 0;
@@ -516,7 +516,7 @@
             let mvVal = parseFloat(document.getElementById('inputMaxDailyVolume').value);
             let sVal = parseFloat(document.getElementById('inputStopWin').value);
 
-            STAKE_BASE = (!isNaN(bVal) && bVal >= 1) ? Math.round(bVal) : 5;
+            STAKE_BASE = (!isNaN(bVal) && bVal >= 1) ? Math.round(bVal) : 8;
             STAKE_PEPITE = (!isNaN(pVal) && pVal >= 1) ? Math.round(pVal) : 2;
             MAX_UNIT_STAKE = (!isNaN(muVal) && muVal >= 0) ? Math.round(muVal) : 0;
             MAX_DAILY_VOLUME = (!isNaN(mvVal) && mvVal >= 0) ? Math.round(mvVal) : 0;
@@ -1011,7 +1011,7 @@
             }
         }
 
-        // Ne recalcule plus les gains toutes les 10s : uniquement suivi de la course active + synchro programme
+        // Ne recalcule plus les gains toutes les 10s : mise à jour uniquement à la publication des rapports
         setInterval(() => {
             let dateInput = document.getElementById('raceDate').value;
             if (dateInput !== getLocalDateString()) return;
@@ -1752,26 +1752,16 @@
             return hasRealPaidPlaceReport;
         }
 
-        // Rattrapage accéléré vers +50€ (base 5€)
         function computeSmartStake(deficitSerie, baseStakeVal = STAKE_BASE) {
             if (deficitSerie <= 0) return applyUnitCap(baseStakeVal);
+            let mult = 1.05;
+            if (deficitSerie <= baseStakeVal * 1.5) mult = 1.65;
+            else if (deficitSerie <= baseStakeVal * 5) mult = 1.50;
+            else if (deficitSerie <= baseStakeVal * 15) mult = 1.35;
+            else if (deficitSerie <= baseStakeVal * 35) mult = 1.20;
 
-            let mult = 1.50;
-            let bonus = baseStakeVal;
-
-            if (deficitSerie <= baseStakeVal * 2) {
-                mult = 2.20;
-                bonus = baseStakeVal * 1.5;
-            } else if (deficitSerie <= baseStakeVal * 6) {
-                mult = 2.00;
-                bonus = baseStakeVal * 1.5;
-            } else if (deficitSerie <= baseStakeVal * 18) {
-                mult = 1.75;
-                bonus = baseStakeVal;
-            }
-
-            let stake = Math.ceil((deficitSerie * mult) + bonus);
-            return applyUnitCap(Math.max(baseStakeVal * 2, stake));
+            let stake = Math.ceil((deficitSerie * mult) + baseStakeVal);
+            return applyUnitCap(Math.max(baseStakeVal + 2, stake));
         }
 
         function computePepiteSmartStake(deficitSerie, baseStakeVal = STAKE_PEPITE) {
@@ -2950,4 +2940,3 @@
     </a>
 </body>
 </html>
-
