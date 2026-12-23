@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
-  <title>Crypto Algo Pro — Cumul Journalier 150€–300€</title>
+  <title>Crypto Algo Pro — Vente Uniquement en Bénéfice</title>
   <style>
     :root {
       --bg: #07090e;
@@ -59,10 +59,9 @@
     }
     .container { max-width: 1080px; margin: 18px auto 0; padding: 0 16px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    @media (max-width: 900px) { .grid-4, .grid-5, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 600px) { .grid-4, .grid-5, .grid-3 { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .grid-4, .grid-3 { grid-template-columns: 1fr; } }
 
     .card {
       background: var(--panel);
@@ -300,7 +299,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>⚡ CRYPTO ALGO PRO</span>
-        <span class="badge">Multi-Trades • Objectif Jour 150 €–300 €</span>
+        <span class="badge">Zéro Vente à Perte • Attente Illimitée</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn sm" id="soundToggleBtn" onclick="toggleSound()">🔊 Son ON</button>
@@ -320,10 +319,10 @@
       <div class="grid-3" id="liveTickersGrid"></div>
     </div>
 
-    <!-- 2. PILOTE AUTOMATIQUE MULTI-TRADES JOURNALIER -->
+    <!-- 2. PILOTE AUTOMATIQUE SANS VENTE À PERTE -->
     <div class="card auto-card" id="autoBotCard">
       <div class="card-title">
-        <span>🤖 Pilote Automatique (Cumul Multi-Trades vers Objectif Jour)</span>
+        <span>🤖 Pilote Automatique (Ne vend JAMAIS à perte — même &gt; 24h)</span>
         <button class="btn sm" id="autoBotToggleBtn" onclick="toggleAutoBot()">▶ Activer l'Algo Auto</button>
       </div>
 
@@ -336,10 +335,10 @@
       </div>
 
       <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
-        L'algo enchaîne plusieurs petits trades dans la journée (Hausse ou Baisse) de <strong>+45 € à +80 € net</strong> chacun, et <strong>s'arrête automatiquement</strong> dès que ton objectif journalier (ex. 250 €) est atteint.
+        <strong>Règle stricte :</strong> aucun Stop-Loss automatique. L'algo conserve chaque position ouverte sans limite de durée jusqu'à ce qu'elle atteigne au moins le <strong>bénéfice minimum net</strong> (Trailing Stop), ou l'<strong>objectif par trade</strong>.
       </div>
 
-      <div class="grid-5">
+      <div class="grid-4" style="margin-bottom:10px;">
         <label class="field">
           Mise / trade (€)
           <input type="number" id="autoAmountInput" value="10000" min="100" step="100" onchange="saveAutoConfig()" />
@@ -349,16 +348,12 @@
           <input type="number" id="autoDailyTargetInput" value="250" min="50" step="25" onchange="saveAutoConfig()" />
         </label>
         <label class="field">
-          Trailing / trade (€ net)
+          Bénéfice min / trade (€ net)
           <input type="number" id="autoMinProfitInput" value="45" min="10" step="5" onchange="saveAutoConfig()" />
         </label>
         <label class="field">
           Plafond / trade (€ net)
           <input type="number" id="autoTargetProfitInput" value="80" min="15" step="5" onchange="saveAutoConfig()" />
-        </label>
-        <label class="field">
-          Stop-Loss / trade (€)
-          <input type="number" id="autoMaxLossInput" value="120" min="0" step="10" onchange="saveAutoConfig()" />
         </label>
       </div>
 
@@ -481,7 +476,7 @@
     <div class="card">
       <div class="card-title">
         <span>📊 Positions Ouvertes &amp; Pilotage Automatique</span>
-        <span style="font-size:12px;color:var(--muted);">Vente auto par trade (+45 € à +80 €) jusqu'à l'objectif jour</span>
+        <span style="font-size:12px;color:var(--muted);">Maintenues jusqu'au bénéfice net (ou clôture manuelle)</span>
       </div>
       <div id="openPositionsList" style="display:flex;flex-direction:column;gap:10px;">
         <div style="color:var(--muted);font-size:13px;">Aucune position ouverte pour le moment.</div>
@@ -518,10 +513,10 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script>
-    const STATE_KEY = "crypto_algo_simple_v4";
+    const STATE_KEY = "crypto_algo_simple_v5";
     const REFRESH_MS = 10000;
     const FEE_RATE = 0.001; // 0.10 %
-    const TRAIL_PULLBACK_EUR = 15; // Une fois le plancher par trade atteint (ex +45€), vend si le gain recule de 15€ depuis le pic
+    const TRAIL_PULLBACK_EUR = 15; // Recul max 15€ depuis le pic, mais jamais sous le bénéfice min
     let soundEnabled = true;
     let audioCtx = null;
     let selectedDirection = "LONG";
@@ -551,7 +546,6 @@
         dailyTargetEur: 250,
         minProfitEur: 45,
         targetProfitEur: 80,
-        maxLossEur: 120,
         cooldownUntil: 0
       }
     };
@@ -578,7 +572,7 @@
           if (!state.pnlThreshold || state.pnlThreshold <= 0) state.pnlThreshold = 80;
           state.autoBot = Object.assign({
             enabled: false, amount: 10000, dailyTargetEur: 250,
-            minProfitEur: 45, targetProfitEur: 80, maxLossEur: 120, cooldownUntil: 0
+            minProfitEur: 45, targetProfitEur: 80, cooldownUntil: 0
           }, state.autoBot || {});
         }
       } catch (e) {}
@@ -592,6 +586,17 @@
 
     function fmtSigned(v) {
       return (v >= 0 ? "+" : "−") + fmtEur(Math.abs(v));
+    }
+
+    function fmtDuration(openedAt) {
+      if (!openedAt) return "0m";
+      const mins = Math.max(0, Math.floor((Date.now() - openedAt) / 60000));
+      const days = Math.floor(mins / 1440);
+      const hrs = Math.floor((mins % 1440) / 60);
+      const rem = mins % 60;
+      if (days > 0) return `${days}j ${hrs}h ${rem}m`;
+      if (hrs > 0) return `${hrs}h ${rem}m`;
+      return `${rem}m`;
     }
 
     function showToast(msg) {
@@ -642,7 +647,6 @@
       state.autoBot.dailyTargetEur = Math.max(50, parseFloat(document.getElementById("autoDailyTargetInput").value) || 250);
       state.autoBot.minProfitEur = Math.max(10, parseFloat(document.getElementById("autoMinProfitInput").value) || 45);
       state.autoBot.targetProfitEur = Math.max(state.autoBot.minProfitEur, parseFloat(document.getElementById("autoTargetProfitInput").value) || 80);
-      state.autoBot.maxLossEur = Math.max(0, parseFloat(document.getElementById("autoMaxLossInput").value) || 0);
       saveState();
       renderAutoBotUI();
     }
@@ -651,7 +655,7 @@
       state.autoBot.enabled = !state.autoBot.enabled;
       saveAutoConfig();
       if (state.autoBot.enabled) {
-        showToast("🤖 Algo Multi-Trades ACTIVÉ — objectif jour : +" + state.autoBot.dailyTargetEur + " €.");
+        showToast("🤖 Algo ACTIVÉ — aucune vente à perte, attente jusqu'au bénéfice net.");
         runAutoBot();
       } else {
         showToast("⏸ Pilote automatique mis en pause.");
@@ -669,7 +673,6 @@
       document.getElementById("autoDailyTargetInput").value = state.autoBot.dailyTargetEur;
       document.getElementById("autoMinProfitInput").value = state.autoBot.minProfitEur;
       document.getElementById("autoTargetProfitInput").value = state.autoBot.targetProfitEur;
-      document.getElementById("autoMaxLossInput").value = state.autoBot.maxLossEur;
 
       const dailyEl = document.getElementById("dailyPnlText");
       dailyEl.textContent = fmtSigned(state.dailyPnl);
@@ -691,13 +694,13 @@
 
         if (dailyDone && !openAuto) {
           status.style.color = "var(--green)";
-          status.textContent = `🏆 Objectif journalier atteint (${fmtSigned(state.dailyPnl)} / ${fmtEur(state.autoBot.dailyTargetEur)}) ! L'algo est en pause sécurisée jusqu'à demain.`;
+          status.textContent = `🏆 Objectif journalier atteint (${fmtSigned(state.dailyPnl)} / ${fmtEur(state.autoBot.dailyTargetEur)}) ! Pause sécurisée jusqu'à demain.`;
         } else if (openAuto) {
           const { netPnl } = calcPositionPnl(openAuto);
           const peak = openAuto.peakNetPnl || 0;
           const trailArmed = peak >= state.autoBot.minProfitEur;
-          status.style.color = "var(--green)";
-          status.textContent = `🟢 Trade AUTO ${openAuto.dir === "LONG" ? "HAUSSE" : "BAISSE"} sur ${m.sym} — Gain : ${fmtSigned(netPnl)} • Pic : ${fmtSigned(peak)} • ${trailArmed ? "Trailing ARMÉ (≥ +" + state.autoBot.minProfitEur + " €)" : "Attente +" + state.autoBot.minProfitEur + " €"}.`;
+          status.style.color = netPnl >= 0 ? "var(--green)" : "var(--gold)";
+          status.textContent = `🟢 Trade AUTO ${openAuto.dir === "LONG" ? "HAUSSE" : "BAISSE"} sur ${m.sym} (${fmtDuration(openAuto.openedAt)}) — Gain net : ${fmtSigned(netPnl)} • ${trailArmed ? "Trailing ARMÉ (vente garantie ≥ +" + state.autoBot.minProfitEur + " €)" : "Attente du bénéfice min (+" + state.autoBot.minProfitEur + " € net) — aucune vente à perte"}.`;
         } else {
           status.style.color = "var(--blue)";
           status.textContent = `🟢 Algo ACTIF sur ${m.sym} — En attente du prochain point d'entrée (reste ${fmtEur(Math.max(0, state.autoBot.dailyTargetEur - state.dailyPnl))} pour l'objectif jour)...`;
@@ -720,7 +723,7 @@
 
       const existingPos = state.positions.find(p => p.isAuto && p.asset === k);
 
-      // 1. GESTION DE SORTIE DU TRADE EN COURS
+      // 1. GESTION DE SORTIE : UNIQUEMENT EN BÉNÉFICE NET (JAMAIS À PERTE)
       if (existingPos) {
         const { netPnl } = calcPositionPnl(existingPos);
         if (typeof existingPos.peakNetPnl !== "number" || netPnl > existingPos.peakNetPnl) {
@@ -728,13 +731,16 @@
           saveState();
         }
 
-        // a) Si ce trade permet d'atteindre directement l'objectif du jour -> encaisse et stoppe la journée
-        if (state.dailyPnl + netPnl >= state.autoBot.dailyTargetEur && netPnl > 0) {
+        // Ne fait strictement rien tant que la position n'est pas en bénéfice
+        if (netPnl <= 0) return;
+
+        // a) Si ce trade est en bénéfice et permet de boucler l'objectif du jour -> encaisse
+        if (netPnl >= state.autoBot.minProfitEur && state.dailyPnl + netPnl >= state.autoBot.dailyTargetEur) {
           closePosition(existingPos.id, "AUTO_DAILY_GOAL");
           return;
         }
 
-        // b) Plafond du trade atteint (ex: +80 € net) -> encaisse et prépare le trade suivant
+        // b) Plafond du trade atteint (ex: +80 € net) -> encaisse
         if (netPnl >= state.autoBot.targetProfitEur) {
           closePosition(existingPos.id, "AUTO_TARGET");
           state.autoBot.cooldownUntil = Date.now() + 45000;
@@ -742,23 +748,15 @@
           return;
         }
 
-        // c) Trailing Stop armé dès +45 € net -> vend si le gain recule de 15 € depuis son pic
+        // c) Trailing Stop armé dès le bénéfice min (ex: +45 € net) -> vend si recul de 15 € depuis le pic (toujours en profit)
         if (existingPos.peakNetPnl >= state.autoBot.minProfitEur) {
           const floor = Math.max(state.autoBot.minProfitEur, existingPos.peakNetPnl - TRAIL_PULLBACK_EUR);
-          if (netPnl <= floor) {
+          if (netPnl <= floor && netPnl >= state.autoBot.minProfitEur) {
             closePosition(existingPos.id, "AUTO_TRAIL");
             state.autoBot.cooldownUntil = Date.now() + 45000;
             saveState();
             return;
           }
-        }
-
-        // d) Stop-Loss par trade
-        if (state.autoBot.maxLossEur > 0 && netPnl <= -state.autoBot.maxLossEur) {
-          closePosition(existingPos.id, "AUTO_SL");
-          state.autoBot.cooldownUntil = Date.now() + 90000;
-          saveState();
-          return;
         }
         return;
       }
@@ -909,6 +907,7 @@
       state.cash = Number((state.cash - margin - feeOpen).toFixed(2));
       state.positions.unshift({
         id: Date.now() + Math.floor(Math.random() * 1000),
+        openedAt: Date.now(),
         asset,
         sym: m.sym,
         dir,
@@ -952,9 +951,8 @@
       const reasonTagMap = {
         AUTO_CAP: " (PLAFOND)",
         AUTO_DAILY_GOAL: " (🏆 OBJECTIF JOUR)",
-        AUTO_TARGET: " (🎯 TRADE)",
+        AUTO_TARGET: " (🎯 BÉNÉFICE)",
         AUTO_TRAIL: " (🤖 TRAILING)",
-        AUTO_SL: " (🛡️ STOP-LOSS)",
         LIQUIDATION: " (LIQUIDÉE)",
         MANUAL: ""
       };
@@ -977,13 +975,11 @@
       playBip(false);
 
       if (reason === "AUTO_DAILY_GOAL") {
-        showToast(`🏆 Objectif journalier atteint (${fmtSigned(state.dailyPnl)}) ! Position clôturée.`);
+        showToast(`🏆 Objectif journalier atteint (${fmtSigned(state.dailyPnl)}) ! Position clôturée en bénéfice.`);
       } else if (reason === "AUTO_TARGET") {
-        showToast(`🎯🤖 Trade gagnant sur ${pos.sym} : ${fmtSigned(netGain)} (Jour : ${fmtSigned(state.dailyPnl)})`);
+        showToast(`🎯🤖 Bénéfice encaissé sur ${pos.sym} : ${fmtSigned(netGain)} (Jour : ${fmtSigned(state.dailyPnl)})`);
       } else if (reason === "AUTO_TRAIL") {
         showToast(`🎯🤖 Trailing Stop sécurisé sur ${pos.sym} : ${fmtSigned(netGain)}`);
-      } else if (reason === "AUTO_SL") {
-        showToast(`🛡️🤖 Stop-Loss sur ${pos.sym} : ${fmtSigned(netGain)}`);
       } else if (isLiq) {
         showToast(`💥 Position ${pos.sym} liquidée (${fmtSigned(netGain)})`);
       } else if (isCap) {
@@ -1216,8 +1212,8 @@
           ? ` • Plafond : <span style="color:var(--gold);font-weight:700;">${isLong ? "≥" : "≤"} ${fmtEur(pos.autoSellPrice)}</span>`
           : "";
         const autoTag = pos.isAuto
-          ? ` <span class="badge" style="background:rgba(16,185,129,0.16);color:var(--green);border-color:var(--green);">🤖 AUTO • Pic ${fmtSigned(pos.peakNetPnl || 0)}</span>`
-          : "";
+          ? ` <span class="badge" style="background:rgba(16,185,129,0.16);color:var(--green);border-color:var(--green);">🤖 AUTO • ⏱ ${fmtDuration(pos.openedAt)} • Pic ${fmtSigned(pos.peakNetPnl || 0)}</span>`
+          : ` <span class="badge">⏱ ${fmtDuration(pos.openedAt)}</span>`;
         return `
           <div class="pos-card ${isLong ? "long-border" : "short-border"}">
             <div>
