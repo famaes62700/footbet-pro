@@ -1115,7 +1115,7 @@
         const cls = h.netGain >= 0 ? "pos-gain" : "pos-loss";
         return `
           <tr>
-            <td>${h.time}</td>
+            <td>${h.time && h.time.includes("/") ? h.time : (h.id ? new Date(h.id).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : h.time)}</td>
             <td><strong>${h.label}</strong></td>
             <td>${fmtEur(h.entryPrice)}</td>
             <td>${fmtEur(h.exitPrice)}</td>
