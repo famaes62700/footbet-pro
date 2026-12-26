@@ -598,7 +598,7 @@
         </div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
-        <button class="btn primary" id="ksRunBtn">▶ Lancer le backtest Kasper intraday (OR 15 min, ~3 mois)</button>
+        <button class="btn primary" id="ksRunBtn" type="button">▶ Lancer le backtest Kasper intraday (OR 15 min, ~3 mois)</button>
         <span style="font-size:12.5px;color:var(--muted);" id="ksStatus">Pas encore lancé. ~3 mois de bougies 15 min PAXG/USDT (or tokenisé, proxy XAU/USD), bougies de week-end exclues, garde-fous journaliers inclus.</span>
       </div>
       <div id="ksSummary" style="font-size:14px;line-height:1.8;"></div>
@@ -1588,6 +1588,44 @@
     function barMarketOpen(tms){var p=parisParts(tms);if(p.day==='Sat'||p.day==='Sun')return false;if(p.hour>=23)return false;return true;}
     function goldBars(kl,dropLast){var arr=dropLast?kl.slice(0,-1):kl;return arr.map(function(c){return{t:c[0],o:parseFloat(c[1]),h:parseFloat(c[2]),l:parseFloat(c[3]),c:parseFloat(c[4])};}).filter(function(b){return barMarketOpen(b.t);});}
     function dstr(t){return new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+    // Initialisation visible immediatement : si ce texte reste affiche, le probleme est reseau, pas un blocage silencieux.
+    try{
+      var ksCtxInit=$('ksContext');if(ksCtxInit)ksCtxInit.textContent='Initialisation Kasper OK — chargement des données or (PAXG/USDT)…';
+      var ksLiveInit=$('ksLiveStatus');if(ksLiveInit)ksLiveInit.textContent='Initialisation Kasper OK — préparation du module temps réel…';
+    }catch(e){}
+    function ksErrText(e){
+      if(!e)return'erreur inconnue';
+      if(e.name==='AbortError'||/timeout|delai/i.test(e.message||''))return'délai dépassé (requête or trop lente ou bloquée)';
+      return e.message||String(e);
+    }
+    async function ksFetchJson(url,label,timeoutMs){
+      timeoutMs=timeoutMs||12000;
+      var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+      var timer=null;
+      var timeout=new Promise(function(_,reject){
+        timer=setTimeout(function(){
+          if(ctrl)try{ctrl.abort();}catch(e){}
+          reject(new Error(label+' : délai dépassé après '+Math.round(timeoutMs/1000)+' s'));
+        },timeoutMs);
+      });
+      try{
+        var r=await Promise.race([fetch(url,ctrl?{signal:ctrl.signal}:undefined),timeout]);
+        if(!r.ok)throw new Error(label+' : HTTP '+r.status);
+        var data=await Promise.race([r.json(),timeout]);
+        if(data&&data.code)throw new Error(label+' : Binance '+data.code+' '+(data.msg||''));
+        return data;
+      }catch(e){
+        if(e&&e.name==='AbortError')throw new Error(label+' : délai dépassé après '+Math.round(timeoutMs/1000)+' s');
+        throw e;
+      }finally{
+        if(timer)clearTimeout(timer);
+      }
+    }
+    async function ksFetchKlines(interval,limit,label){
+      var data=await ksFetchJson('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval='+interval+'&limit='+limit,label||('Bougies or '+interval),12000);
+      if(!Array.isArray(data)||!data.length)throw new Error((label||('Bougies or '+interval))+' : réponse vide ou invalide');
+      return data;
+    }
     function emaSeries(v,p){var k=2/(p+1),e=v[0],out=[];for(var i=0;i<v.length;i++){e=(i===0?v[0]:v[i]*k+e*(1-k));out.push(i>=p-1?e:null);}return out;}
     // Tendance H1 : EMA 50 des bougies 1h reconstruites depuis les 15 min, derniere heure terminee
     function trendArr(bars){
@@ -1722,25 +1760,35 @@
         maxDay:Math.min(20,Math.max(1,parseInt($('ksMaxDay').value||'6',10))),
         guardrails:true};
     }
-    async function fetch15m(days){
-      var end=Date.now(),cur=end-days*24*3600*1000,all=[];
+    async function fetch15m(days,onProgress){
+      var end=Date.now(),cur=end-days*24*3600*1000,all=[],pages=0;
       while(cur<end){
-        var r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=15m&limit=1000&startTime='+cur+'&endTime='+end);
-        if(!r.ok)throw new Error('HTTP '+r.status);
-        var kl=await r.json();
+        pages++;
+        if(pages>20)throw new Error('Backtest or : pagination trop longue, chargement interrompu');
+        if(onProgress)onProgress(pages,all.length);
+        var kl=await ksFetchJson('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=15m&limit=1000&startTime='+cur+'&endTime='+end,'Backtest or, page '+pages,15000);
+        if(!Array.isArray(kl))throw new Error('Backtest or : réponse Binance invalide (page '+pages+')');
         if(!kl.length)break;
         all=all.concat(kl);
-        cur=kl[kl.length-1][0]+15*60*1000;
+        var next=kl[kl.length-1][0]+15*60*1000;
+        if(!(next>cur))throw new Error('Backtest or : pagination bloquée à la page '+pages);
+        cur=next;
         if(kl.length<1000)break;
       }
+      if(!all.length)throw new Error('Backtest or : aucune bougie reçue');
       return all;
     }
     async function runKasper(){
       var btn=$('ksRunBtn'),status=$('ksStatus'),body=$('ksBody'),sum=$('ksSummary');
-      btn.disabled=true;status.textContent='Chargement de ~3 mois de bougies 15 min de l\'or…';
+      btn.disabled=true;status.textContent='Chargement de ~3 mois de bougies 15 min de l\'or… (page 1)';
+      sum.innerHTML='';
       try{
-        var kl=await fetch15m(92);
+        var kl=await fetch15m(92,function(page,count){
+          status.textContent='Chargement de ~3 mois de bougies 15 min de l\'or… page '+page+' ('+count+' bougies reçues)';
+        });
+        status.textContent='Données or reçues ('+kl.length+' bougies), calcul du backtest en cours…';
         var bars=goldBars(kl,true);
+        if(!bars||bars.length<250)throw new Error('Backtest or : seulement '+(bars?bars.length:0)+' bougies exploitables hors week-end');
         var cfg=ksSettings();
         var res=kasperRun(bars,cfg);
         var cls=res.net>=0?'pos-gain':'pos-loss';
@@ -1758,9 +1806,11 @@
           +'. Stop : '+(cfg.stopMode==='fixed'?('fixe '+cfg.stopPct+' % de l\'entrée'):'automatique au-delà de la zone OTE')
           +'. Garde-fous : perte journalière max −'+cfg.dailyLossPct+' %, '+cfg.maxDay+' trades/jour max, 1 h de pause après chaque sortie.';
       }catch(e){
-        status.textContent='⚠️ Données indisponibles pour le moment, réessaie dans une minute.';
+        status.textContent='⚠️ Backtest Kasper or impossible : '+ksErrText(e)+'. Vérifie la connexion puis relance le backtest.';
+        sum.innerHTML='<strong>⚠️ Erreur visible :</strong> '+ksErrText(e)+' — aucun résultat calculé, réessaie dans une minute.';
+      }finally{
+        btn.disabled=false;
       }
-      btn.disabled=false;
     }
     function pct(n){return (n>=0?'+':'')+n.toFixed(2)+' %';}
     function trendOf(bars,period,neutral){
@@ -1819,17 +1869,23 @@
     async function loadContext(){
       var el=$('ksContext'),btn=$('ksCtxBtn');if(!el)return;
       if(btn)btn.disabled=true;
+      el.textContent='Chargement du contexte or… bougies 15 min (1/4)';
       try{
-        var urls=['https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=15m&limit=1000',
-                  'https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&limit=1000',
-                  'https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=4h&limit=1000',
-                  'https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1d&limit=1000'];
-        var rs=await Promise.all(urls.map(function(u){return fetch(u);}));
-        for(var i=0;i<rs.length;i++)if(!rs[i].ok)throw new Error('HTTP');
-        var data=await Promise.all(rs.map(function(r){return r.json();}));
+        // Requetes sequentielles volontairement : 4 requetes paralleles de 1000 bougies
+        // + les cours BTC toutes les 10 s pouvaient saturer/bloquer le navigateur sans retour visible.
+        var d15=await ksFetchKlines('15m',1000,'Contexte or 15 min');
+        el.textContent='Chargement du contexte or… bougies H1 (2/4)';
+        var d1h=await ksFetchKlines('1h',1000,'Contexte or H1');
+        el.textContent='Chargement du contexte or… bougies H4 (3/4)';
+        var d4h=await ksFetchKlines('4h',1000,'Contexte or H4');
+        el.textContent='Chargement du contexte or… bougies journalières (4/4)';
+        var d1d=await ksFetchKlines('1d',1000,'Contexte or journalier');
         var conv=function(kl){return goldBars(kl,true);};
+        var b15=conv(d15),b1h=conv(d1h),b4h=conv(d4h),b1d=conv(d1d);
+        if(b15.length<100||b1h.length<60||b4h.length<210||b1d.length<210)
+          throw new Error('Contexte or : données insuffisantes (15m '+b15.length+', H1 '+b1h.length+', H4 '+b4h.length+', jour '+b1d.length+')');
         var cfg=ksSettings();
-        var ctx=marketContext(conv(data[0]),conv(data[1]),conv(data[2]),conv(data[3]),cfg.impulse);
+        var ctx=marketContext(b15,b1h,b4h,b1d,cfg.impulse);
         var phaseTxt={accumulation:'📦 Accumulation (range)',expansion:'🚀 Expansion (impulsion)',retracement:'↩️ Retracement (correction de l\'impulsion)'}[ctx.phase];
         ksGoldPrice=ctx.price;
         el.innerHTML='<strong>Prix de l\'or :</strong> '+fmtUSD(ctx.price)+' <span style="color:var(--muted);">(PAXG/USDT, proxy XAU/USD)</span>'
@@ -1847,14 +1903,19 @@
             :'<br><strong>Zone OTE 15 min :</strong> pas d\'impulsion d\'au moins '+(cfg.impulse*100).toFixed(2)+' % sur les derniers swings.')
           +'<br><strong>Lecture :</strong> '+ctx.verdict
           +'<br><span style="font-size:12px;color:var(--muted);">Dernière lecture : '+new Date().toLocaleString('fr-FR')+' • Source PAXG/USDT Binance (or tokenisé, proxy XAU/USD), bougies clôturées hors week-end. Aide à la lecture uniquement, pas une prédiction ni un conseil.</span>';
+        try{stopPreview();}catch(e){}
       }catch(e){
-        el.innerHTML='⚠️ Contexte indisponible pour le moment (données or injoignables), réessaie avec le bouton d\'actualisation.';
+        el.innerHTML='⚠️ <strong>Contexte or indisponible :</strong> '+ksErrText(e)+'.<br>Le module Kasper est bien chargé ; clique sur « Actualiser le contexte » pour réessayer. Dernière tentative : '+new Date().toLocaleString('fr-FR')+'.';
+      }finally{
+        if(btn)btn.disabled=false;
       }
-      if(btn)btn.disabled=false;
     }
     var ctxBtn=$('ksCtxBtn');
     if(ctxBtn)ctxBtn.addEventListener('click',loadContext);
-    loadContext();
+    try{loadContext();}catch(e){
+      var ksCtxErr=$('ksContext');
+      if(ksCtxErr)ksCtxErr.textContent='⚠️ Contexte or indisponible : '+ksErrText(e);
+    }
     function stopPreview(){
       var el=$('ksStopPreview');if(!el)return;
       var cfg=ksSettings(),price=ksGoldPrice;
@@ -1912,55 +1973,4 @@
         var p=ksLive.pos,lat='';
         if(price){var pnl=p.dir*(price-p.entry)*p.units-p.fee*p.units*(p.entry+price);
           lat='<br><strong>PnL latent (frais estimés inclus) :</strong> <span class="'+(pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(pnl)+'</span> au cours '+fmtUSD(price);}
-        body='<br><strong>Position fictive ouverte :</strong> '+(p.dir===1?'ACHAT':'VENTE')+' depuis le '+dstr(p.entryT)
-          +'<br>Entrée : '+fmtUSD(p.entry)+' &nbsp; Stop : <strong>'+fmtUSD(p.stop)+'</strong> ('+(p.stopMode==='fixed'?('fixe '+p.stopPct+' %'):'automatique au-delà de la zone')+')'
-          +' &nbsp; Objectif : '+fmtUSD(p.target)+' ('+p.rr+'R) &nbsp; Taille : '+p.units.toFixed(3)+' once(s), '+fmt(p.units*p.entry)+' de notionnel (risque max '+p.riskPct+' %)'+lat;
-      }else{
-        body='<br><strong>Aucune position ouverte.</strong> '+(ksLive.waiting||'En attente de setup intraday.');
-      }
-      el.innerHTML=head+body;
-      var tb=$('ksLiveBody');
-      if(tb)tb.innerHTML=ksLive.journal.length?ksLive.journal.slice(0,30).map(function(t){
-        return '<tr><td>'+dstr(t.entryT)+'</td><td><strong>'+(t.dir===1?'ACHAT':'VENTE')+'</strong></td><td>'+fmtUSD(t.entry)+'</td><td>'+fmtUSD(t.stop)+'</td><td>'+fmtUSD(t.target)+'</td><td>'+fmtUSD(t.exit)+' ('+t.why+', '+dstr(t.exitT)+')</td><td class="'+(t.pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(t.pnl)+'</td><td>'+fmt(t.capital)+'</td></tr>';
-      }).join(''):'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucune position Kasper intraday clôturée pour le moment.</td></tr>';
-      var sb=$('ksLiveStart');if(sb)sb.textContent=ksLive.running?'🟢 Positions Kasper intraday actives (simulation)':'▶ Activer les positions Kasper intraday (simulation)';
-    }
-    function ksClose(exit,why){
-      var p=ksLive.pos;if(!p)return;
-      ksDayReset();
-      var pnl=p.dir*(exit-p.entry)*p.units-p.fee*p.units*(p.entry+exit);
-      ksLive.capital+=pnl;ksLive.dayPnl+=pnl;ksLive.lastExitT=Date.now();
-      ksLive.journal.unshift({dir:p.dir,entry:p.entry,entryT:p.entryT,stop:p.stop,target:p.target,exit:exit,exitT:Date.now(),why:why,pnl:pnl,capital:ksLive.capital});
-      ksLive.pos=null;ksLive.waiting='Position clôturée ('+why+'). Pause de 1 h avant la prochaine entrée, puis attente du prochain setup 15 min.';
-      ksSave();ksRender(exit);ksBeep(pnl>=0);
-      if(typeof showToast==='function')showToast('🎯 Kasper intraday simulation : position '+(p.dir===1?'ACHAT':'VENTE')+' clôturée ('+why+') '+fmtS(pnl));
-    }
-    async function ksPrice(){
-      var r=await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT');
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      ksGoldPrice=parseFloat((await r.json()).price);return ksGoldPrice;
-    }
-    async function ksGuard(){
-      if(!ksLive.pos)return;
-      if(!goldMarketOpen()){ksRender();return;}
-      try{
-        var price=await ksPrice(),p=ksLive.pos;
-        if(p.dir===1){if(price<=p.stop)ksClose(p.stop,'stop');else if(price>=p.target)ksClose(p.target,'objectif');else ksRender(price);}
-        else{if(price>=p.stop)ksClose(p.stop,'stop');else if(price<=p.target)ksClose(p.target,'objectif');else ksRender(price);}
-      }catch(e){}
-    }
-    async function ksTick(){
-      ksLive.lastCheck=new Date().toLocaleTimeString('fr-FR');
-      ksDayReset();
-      if(!ksLive.running){ksRender();return;}
-      if(!goldMarketOpen()){if(!ksLive.pos)ksLive.waiting='Marché de l\'or fermé (week-end ou pause 23h–0h Paris) : aucune entrée, reprise à la réouverture. Session de New York : 15h–17h Paris.';ksSave();ksRender();return;}
-      if(ksLive.pos){ksSave();ksGuard();return;}
-      try{
-        var r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=15m&limit=1000');
-        if(!r.ok)throw new Error('HTTP '+r.status);
-        var kl=await r.json();
-        var cur={t:kl[kl.length-1][0],o:parseFloat(kl[kl.length-1][1])};
-        var bars=goldBars(kl,true);
-        var cfg=ksSettings();
-        // Detection theorique sans filtre de session/garde-fous, pour connaitre le setup courant
-        var detCfg={capita
+        body='<br><strong>Position fictive ouverte :</stro
