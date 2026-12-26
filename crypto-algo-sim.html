@@ -1973,4 +1973,144 @@
         var p=ksLive.pos,lat='';
         if(price){var pnl=p.dir*(price-p.entry)*p.units-p.fee*p.units*(p.entry+price);
           lat='<br><strong>PnL latent (frais estimés inclus) :</strong> <span class="'+(pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(pnl)+'</span> au cours '+fmtUSD(price);}
-        body='<br><strong>Position fictive ouverte :</stro
+        body='<br><strong>Position fictive ouverte :</strong> '+(p.dir===1?'ACHAT':'VENTE')+' depuis le '+dstr(p.entryT)
+          +'<br>Entrée : '+fmtUSD(p.entry)+' &nbsp; Stop : <strong>'+fmtUSD(p.stop)+'</strong> ('+(p.stopMode==='fixed'?('fixe '+p.stopPct+' %'):'automatique au-delà de la zone')+')'
+          +' &nbsp; Objectif : '+fmtUSD(p.target)+' ('+p.rr+'R) &nbsp; Taille : '+p.units.toFixed(3)+' once(s), '+fmt(p.units*p.entry)+' de notionnel (risque max '+p.riskPct+' %)'+lat;
+      }else{
+        body='<br><strong>Aucune position ouverte.</strong> '+(ksLive.waiting||'En attente de setup intraday.');
+      }
+      el.innerHTML=head+body;
+      var tb=$('ksLiveBody');
+      if(tb)tb.innerHTML=ksLive.journal.length?ksLive.journal.slice(0,30).map(function(t){
+        return '<tr><td>'+dstr(t.entryT)+'</td><td><strong>'+(t.dir===1?'ACHAT':'VENTE')+'</strong></td><td>'+fmtUSD(t.entry)+'</td><td>'+fmtUSD(t.stop)+'</td><td>'+fmtUSD(t.target)+'</td><td>'+fmtUSD(t.exit)+' ('+t.why+', '+dstr(t.exitT)+')</td><td class="'+(t.pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(t.pnl)+'</td><td>'+fmt(t.capital)+'</td></tr>';
+      }).join(''):'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucune position Kasper intraday clôturée pour le moment.</td></tr>';
+      var sb=$('ksLiveStart');if(sb)sb.textContent=ksLive.running?'🟢 Positions Kasper intraday actives (simulation)':'▶ Activer les positions Kasper intraday (simulation)';
+    }
+    function ksClose(exit,why){
+      var p=ksLive.pos;if(!p)return;
+      ksDayReset();
+      var pnl=p.dir*(exit-p.entry)*p.units-p.fee*p.units*(p.entry+exit);
+      ksLive.capital+=pnl;ksLive.dayPnl+=pnl;ksLive.lastExitT=Date.now();
+      ksLive.journal.unshift({dir:p.dir,entry:p.entry,entryT:p.entryT,stop:p.stop,target:p.target,exit:exit,exitT:Date.now(),why:why,pnl:pnl,capital:ksLive.capital});
+      ksLive.pos=null;ksLive.waiting='Position clôturée ('+why+'). Pause de 1 h avant la prochaine entrée, puis attente du prochain setup 15 min.';
+      ksSave();ksRender(exit);ksBeep(pnl>=0);
+      if(typeof showToast==='function')showToast('🎯 Kasper intraday simulation : position '+(p.dir===1?'ACHAT':'VENTE')+' clôturée ('+why+') '+fmtS(pnl));
+    }
+    async function ksPrice(){
+      var data=await ksFetchJson('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT','Prix or temps réel',10000);
+      ksGoldPrice=parseFloat(data&&data.price);
+      if(!(ksGoldPrice>0))throw new Error('Prix or temps réel : réponse invalide');
+      return ksGoldPrice;
+    }
+    async function ksGuard(){
+      if(!ksLive.pos)return;
+      if(!goldMarketOpen()){ksRender();return;}
+      try{
+        var price=await ksPrice(),p=ksLive.pos;
+        if(p.dir===1){if(price<=p.stop)ksClose(p.stop,'stop');else if(price>=p.target)ksClose(p.target,'objectif');else ksRender(price);}
+        else{if(price>=p.stop)ksClose(p.stop,'stop');else if(price<=p.target)ksClose(p.target,'objectif');else ksRender(price);}
+      }catch(e){
+        var el=$('ksLiveStatus');
+        if(el)el.innerHTML='⚠️ <strong>Surveillance stop/objectif or en erreur :</strong> '+ksErrText(e)+'. Position fictive conservée, nouvel essai dans 15 secondes.';
+      }
+    }
+    async function ksTick(){
+      ksLive.lastCheck=new Date().toLocaleTimeString('fr-FR');
+      ksDayReset();
+      if(!ksLive.running){ksRender();return;}
+      if(!goldMarketOpen()){if(!ksLive.pos)ksLive.waiting='Marché de l\'or fermé (week-end ou pause 23h–0h Paris) : aucune entrée, reprise à la réouverture. Session de New York : 15h–17h Paris.';ksSave();ksRender();return;}
+      if(ksLive.pos){ksSave();ksGuard();return;}
+      try{
+        var kl=await ksFetchKlines('15m',1000,'Surveillance or 15 min');
+        var cur={t:kl[kl.length-1][0],o:parseFloat(kl[kl.length-1][1])};
+        var bars=goldBars(kl,true);
+        var cfg=ksSettings();
+        // Detection theorique sans filtre de session/garde-fous, pour connaitre le setup courant
+        var detCfg={capital0:cfg.capital0,riskPct:cfg.riskPct,rr:cfg.rr,fee:cfg.fee,stopMode:'auto',stopPct:cfg.stopPct,
+          session:'all',impulse:cfg.impulse,dailyLossPct:cfg.dailyLossPct,maxDay:cfg.maxDay,guardrails:false};
+        var det=kasperRun(bars,detCfg),last=bars[bars.length-1],prevB=bars[bars.length-2];
+        if(det.openPos){
+          ksLive.waiting='Setup déjà déclenché avant l\'activation ou hors session : pas d\'entrée rétroactive, en attente du prochain setup 15 min.';
+        }else if(det.setup){
+          var s=det.setup;
+          var rejection=s.dir===1
+            ?(last.l<=s.oteHi&&last.l>=s.oteLo*0.999&&last.c>last.o&&last.c>prevB.c&&last.c>=s.oteLo)
+            :(last.h>=s.oteLo&&last.h<=s.oteHi*1.001&&last.c<last.o&&last.c<prevB.c&&last.c<=s.oteHi);
+          if(rejection&&ksLive.consumedT!==cur.t){
+            ksLive.consumedT=cur.t;
+            var limit=cfg.dailyLossPct/100*ksLive.dayStartCapital;
+            if(cfg.session==='ny'&&!nySession()){
+              ksLive.waiting='Signal 15 min hors session de New York (15h–17h Paris) : ignoré avec ton réglage actuel. Bascule en « toute la journée » si tu veux ces trades.';
+            }else if(ksLive.dayPnl<=-limit){
+              ksLive.waiting='⛔ Limite de perte journalière atteinte (−'+cfg.dailyLossPct+' %) : plus aucune entrée aujourd\'hui.';
+            }else if(ksLive.dayTrades>=cfg.maxDay){
+              ksLive.waiting='⛔ Maximum de '+cfg.maxDay+' trades atteint aujourd\'hui : plus aucune entrée.';
+            }else if(Date.now()-ksLive.lastExitT<3600*1000){
+              ksLive.waiting='Pause de 1 h après la dernière sortie : pas de réentrée immédiate, en attente.';
+            }else if(Date.now()-cur.t<=5*60*1000){
+              var entry=cur.o;
+              var stop=cfg.stopMode==='fixed'?entry*(1-s.dir*cfg.stopPct/100):s.retrace*(s.dir===1?0.9995:1.0005);
+              var risk=s.dir*(entry-stop);
+              if(risk>0&&risk/entry<=0.05){
+                var units=Math.min((ksLive.capital*cfg.riskPct/100)/risk,ksLive.capital/entry);
+                ksLive.pos={dir:s.dir,entry:entry,entryT:cur.t,stop:stop,target:entry+s.dir*cfg.rr*risk,units:units,
+                  fee:cfg.fee,riskPct:cfg.riskPct,rr:cfg.rr,stopMode:cfg.stopMode,stopPct:cfg.stopPct};
+                ksLive.dayTrades++;ksLive.waiting='';
+                ksBeep(true);
+                if(typeof showToast==='function')showToast('🎯 Kasper or intraday simulation : position '+(s.dir===1?'ACHAT':'VENTE')+' ouverte à '+fmtUSD(entry)+', stop '+fmtUSD(stop));
+              }else ksLive.waiting='Setup rejeté : distance au stop invalide ou trop grande (> 5 %). En attente du prochain setup.';
+            }else ksLive.waiting='Signal détecté trop tard (plus de 5 minutes après l\'ouverture de la bougie 15 min) : ignoré, en attente du prochain setup.';
+          }else if(!rejection){
+            ksLive.waiting='Setup en attente : '+(s.dir===1?'ACHAT':'VENTE')+' si retour en zone OTE '+fmtUSD(s.oteLo)+' – '+fmtUSD(s.oteHi)+' avec bougie de rejet 15 min confirmée'
+              +(cfg.session==='ny'?' pendant la session de New York (15h–17h Paris)':'')+'. Prix actuel : '+fmtUSD(last.c)+'.';
+          }
+        }else{
+          ksLive.waiting='Aucun setup Kasper intraday en cours (tendance H1 '+(det.trendLast&&last.c>det.trendLast?'haussière':'baissière')+', pas d\'impulsion/retracement 15 min valide). En attente'
+            +(cfg.session==='ny'?' — entrées uniquement en session de New York, 15h–17h Paris':'')+'.';
+        }
+      }catch(e){
+        ksLive.waiting='⚠️ Données or injoignables : '+ksErrText(e)+'. Nouvelle tentative automatique dans une minute.';
+      }
+      ksSave();ksRender();
+    }
+    var ksStartBtn=$('ksLiveStart');
+    if(ksStartBtn)ksStartBtn.addEventListener('click',function(){
+      if(!ksLive.pos&&!ksLive.journal.length){var c=ksSettings().capital0;ksLive.capital=c;ksLive.startCapital=c;ksLive.dayStartCapital=c;}
+      ksLive.running=true;ksLive.waiting='Surveillance intraday active, première vérification en cours…';
+      ksSave();ksRender();ksTick();
+      if(typeof showToast==='function')showToast('🎯 Positions Kasper intraday activées en simulation. Page ouverte requise, aucun ordre réel.');
+    });
+    var ksPauseBtn=$('ksLivePause');
+    if(ksPauseBtn)ksPauseBtn.addEventListener('click',function(){
+      ksLive.running=false;
+      if(!ksLive.pos)ksLive.waiting='En pause : tu as la main. Relance quand tu veux.';
+      ksSave();ksRender();
+      if(typeof showToast==='function')showToast(ksLive.pos?'✋ Tu as la main : Kasper intraday en pause, position fictive toujours ouverte (stop/objectif toujours surveillés).':'✋ Tu as la main : Kasper intraday en pause.');
+    });
+    var ksCloseBtn=$('ksLiveClose');
+    if(ksCloseBtn)ksCloseBtn.addEventListener('click',async function(){
+      if(!ksLive.pos){if(typeof showToast==='function')showToast('Aucune position Kasper ouverte.');return;}
+      try{var price=await ksPrice();ksLive.running=false;ksClose(price,'fermeture manuelle');}
+      catch(e){if(typeof showToast==='function')showToast('Cours indisponible, réessaie dans quelques secondes.');}
+    });
+    var ksResetBtn=$('ksLiveReset');
+    if(ksResetBtn)ksResetBtn.addEventListener('click',function(){
+      if(!confirm('Réinitialiser les positions Kasper intraday en simulation ? Le journal Kasper intraday sera effacé (le pilote EMA et tes achats manuels ne sont pas touchés).'))return;
+      var c=ksSettings().capital0;
+      ksLive={running:false,capital:c,startCapital:c,pos:null,journal:[],consumedT:0,lastCheck:null,
+        waiting:'En pause. Active le module pour surveiller les setups intraday.',dayKey:null,dayPnl:0,dayTrades:0,dayStartCapital:c,lastExitT:0};
+      ksSave();ksRender();
+    });
+    var btn=$('ksRunBtn');
+    if(btn)btn.addEventListener('click',runKasper);
+    try{ksRender();}catch(e){
+      var ksLiveErr=$('ksLiveStatus');
+      if(ksLiveErr)ksLiveErr.innerHTML='⚠️ <strong>Module Kasper temps reel en erreur d\'initialisation :</strong> '+ksErrText(e)+'. Le backtest et le contexte restent utilisables.';
+    }
+    if(ksLive.running)ksTick();
+    setInterval(ksTick,60000);
+    setInterval(ksGuard,15000);
+  })();
+  </script>
+</body>
+</html>
