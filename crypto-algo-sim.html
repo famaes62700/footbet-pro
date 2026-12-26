@@ -555,6 +555,33 @@
         <label class="field">Stop loss fixe (% de l'entrée)<input type="number" id="ksStopPct" value="2.5" min="0.1" max="20" step="0.1" /></label>
       </div>
       <div id="ksStopPreview" style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.7;"></div>
+
+      <div style="border:1px solid #f59e0b;border-radius:12px;padding:12px;margin-bottom:14px;background:rgba(245,158,11,.08);">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">
+          <strong>🎯 Prises de position Kasper — simulation temps réel</strong>
+          <span style="font-size:12px;color:var(--muted);">page ouverte requise • aucun ordre réel</span>
+        </div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.7;margin:8px 0;">
+          Même setup que le backtest : tendance H4 (EMA 50), impulsion ≥ 2,5 %, retour en zone OTE 61,8–79 %, bougie de rejet 4h confirmée.
+          Entrée à l'ouverture de la bougie 4h suivante si la détection a lieu dans les 10 premières minutes, sinon le signal est ignoré (trop tard, pas d'entrée rétroactive).
+          Une seule position fictive à la fois, sans levier. <strong>Ton stop loss reste ton choix</strong> : les réglages ci-dessus (mode automatique ou pourcentage fixe, risque, objectif R, frais) sont utilisés à l'ouverture.
+          Surveillance toutes les 60 secondes pour le setup, toutes les 15 secondes pour le stop/objectif. <strong>La page doit rester ouverte</strong> : fermée, rien ne se passe.
+          Simulation uniquement, aucune promesse de gain.
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="btn long" id="ksLiveStart" type="button">▶ Activer les positions Kasper (simulation)</button>
+          <button class="btn primary" id="ksLivePause" type="button">✋ Reprendre la main (pause)</button>
+          <button class="btn" id="ksLiveClose" type="button">💰 Fermer la position fictive</button>
+          <button class="btn" id="ksLiveReset" type="button">↺ Réinitialiser le journal Kasper</button>
+        </div>
+        <div id="ksLiveStatus" style="font-size:14px;line-height:1.8;">Chargement…</div>
+        <div style="overflow-x:auto;margin-top:10px;">
+          <table class="orders">
+            <thead><tr><th>Entrée</th><th>Sens</th><th>Prix entrée</th><th>Stop</th><th>Objectif</th><th>Sortie</th><th>Résultat net</th><th>Capital après</th></tr></thead>
+            <tbody id="ksLiveBody"><tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucune position Kasper clôturée pour le moment.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
         <button class="btn primary" id="ksRunBtn">▶ Lancer le backtest Kasper (BTC 4h)</button>
         <span style="font-size:12.5px;color:var(--muted);" id="ksStatus">Pas encore lancé. ~1 000 bougies 4h (≈ 166 jours), même source Binance EUR que le backtest EMA.</span>
@@ -1760,6 +1787,207 @@
     }
     ['ksStopMode','ksStopPct','ksCapital','ksRisk'].forEach(function(id){var el=$(id);if(el){el.addEventListener('input',stopPreview);el.addEventListener('change',stopPreview);}});
     stopPreview();setInterval(stopPreview,10000);
+
+    // ===== Kasper temps reel : positions fictives, page ouverte requise =====
+    var KS_LIVE_KEY='kasper_live_sim_v1';
+    var ksLive=null;
+    try{ksLive=JSON.parse(localStorage.getItem(KS_LIVE_KEY))||null;}catch(e){ksLive=null;}
+    if(!ksLive||typeof ksLive.capital!=='number')
+      ksLive={running:false,capital:50000,startCapital:50000,pos:null,journal:[],consumedT:0,lastCheck:null,waiting:'En pause. Active le module pour surveiller le setup.'};
+    function ksSave(){try{localStorage.setItem(KS_LIVE_KEY,JSON.stringify(ksLive));}catch(e){}}
+    function ksBeep(ok){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=ok?880:440;o.connect(g);g.connect(ctx.destination);g.gain.value=0.08;o.start();o.stop(ctx.currentTime+0.25);}catch(e){}}
+    function ksSettings(){
+      return{capital0:Math.max(1000,parseFloat($('ksCapital').value||'50000')),
+        riskPct:Math.min(5,Math.max(0.1,parseFloat($('ksRisk').value||'1'))),
+        rr:Math.min(5,Math.max(0.5,parseFloat($('ksRR').value||'2'))),
+        fee:Math.min(2,Math.max(0,parseFloat($('ksFee').value||'0.26')))/100,
+        stopMode:$('ksStopMode').value==='fixed'?'fixed':'auto',
+        stopPct:Math.min(20,Math.max(0.1,parseFloat($('ksStopPct').value||'2.5')))};
+    }
+    // Rejoue la detection du backtest sur les bougies cloturees pour retrouver setup/position theorique courants
+    function ksDetect(bars){
+      var closes=bars.map(function(b){return b.c;}),ema=emaSeries(closes,50);
+      var setup=null,pos=null,pivots=[],lastSwing={H:null,L:null},used={},pi=0;
+      for(var p=2;p<bars.length-2;p++){
+        var seg=bars.slice(p-2,p+3);
+        if(bars[p].h===Math.max.apply(null,seg.map(function(b){return b.h;})))pivots.push([p+2,p,'H',bars[p].h]);
+        if(bars[p].l===Math.min.apply(null,seg.map(function(b){return b.l;})))pivots.push([p+2,p,'L',bars[p].l]);
+      }
+      pivots.sort(function(a,b){return a[0]-b[0];});
+      for(var i=0;i<bars.length;i++){
+        var b=bars[i];
+        if(pos){
+          var done=false;
+          if(pos.dir===1)done=(b.l<=pos.stop||b.h>=pos.target);else done=(b.h>=pos.stop||b.l<=pos.target);
+          if(done)pos=null;
+          continue;
+        }
+        while(pi<pivots.length&&pivots[pi][0]<=i){
+          var pv=pivots[pi++],pIdx=pv[1],typ=pv[2],price=pv[3];
+          var prev=lastSwing[typ==='H'?'L':'H'];
+          if(prev&&!setup&&i>=55&&ema[i]){
+            var key=prev[0]+'-'+pIdx;
+            if(typ==='H'&&pIdx>prev[0]&&(price-prev[1])/prev[1]>=0.025&&b.c>ema[i]&&!used[key]){
+              var rng=price-prev[1];
+              setup={dir:1,lo:prev[1],hi:price,oteHi:price-0.618*rng,oteLo:price-0.79*rng,created:i,retrace:null};used[key]=1;
+            }
+            if(typ==='L'&&pIdx>prev[0]&&(prev[1]-price)/prev[1]>=0.025&&b.c<ema[i]&&!used[key]){
+              var rng2=prev[1]-price;
+              setup={dir:-1,lo:price,hi:prev[1],oteLo:price+0.618*rng2,oteHi:price+0.79*rng2,created:i,retrace:null};used[key]=1;
+            }
+          }
+          lastSwing[typ]=[pIdx,price];
+        }
+        if(setup){
+          var s=setup,prevB=bars[i-1];
+          if(i-s.created>60){setup=null;}
+          else if(s.dir===1){
+            if(b.h>s.hi*1.001||b.l<s.lo){setup=null;}
+            else{
+              var inZone=b.l<=s.oteHi&&b.l>=s.oteLo*0.995;
+              if(b.l<=s.oteHi)s.retrace=(s.retrace===null?b.l:Math.min(s.retrace,b.l));
+              if(inZone&&b.c>b.o&&b.c>prevB.c&&b.c>=s.oteLo&&i+1<bars.length){
+                var entry=bars[i+1].o,stop=s.retrace*0.999,risk=entry-stop;
+                if(risk>0&&risk/entry<=0.20)pos={dir:1,entry:entry,stop:stop,target:entry+2*risk};
+                setup=null;
+              }
+            }
+          }else{
+            if(b.l<s.lo*0.999||b.h>s.hi){setup=null;}
+            else{
+              var inZone2=b.h>=s.oteLo&&b.h<=s.oteHi*1.005;
+              if(b.h>=s.oteLo)s.retrace=(s.retrace===null?b.h:Math.max(s.retrace,b.h));
+              if(inZone2&&b.c<b.o&&b.c<prevB.c&&b.c<=s.oteHi&&i+1<bars.length){
+                var entry2=bars[i+1].o,stop2=s.retrace*1.001,risk2=stop2-entry2;
+                if(risk2>0&&risk2/entry2<=0.20)pos={dir:-1,entry:entry2,stop:stop2,target:entry2-2*risk2};
+                setup=null;
+              }
+            }
+          }
+        }
+      }
+      return{setup:setup,openPos:pos,ema50:ema[ema.length-1]};
+    }
+    function ksRender(price){
+      var el=$('ksLiveStatus');if(!el)return;
+      var head='<strong>État :</strong> '+(ksLive.running?'🟢 ACTIF — surveillance en cours (page ouverte requise)':'✋ pause — tu as la main')
+        +' &nbsp; <strong>Capital fictif :</strong> '+fmt(ksLive.capital)
+        +(ksLive.lastCheck?' &nbsp; <span style="color:var(--muted);font-size:12px;">Dernière vérification : '+ksLive.lastCheck+'</span>':'');
+      var body;
+      if(ksLive.pos){
+        var p=ksLive.pos,lat='';
+        if(price){var pnl=p.dir*(price-p.entry)*p.units-p.fee*p.units*(p.entry+price);
+          lat='<br><strong>PnL latent (frais estimés inclus) :</strong> <span class="'+(pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(pnl)+'</span> au cours '+fmt(price);}
+        body='<br><strong>Position fictive ouverte :</strong> '+(p.dir===1?'ACHAT':'VENTE')+' depuis le '+dstr(p.entryT)
+          +'<br>Entrée : '+fmt(p.entry)+' &nbsp; Stop : <strong>'+fmt(p.stop)+'</strong> ('+(p.stopMode==='fixed'?('fixe '+p.stopPct+' %'):'automatique au-delà de la zone')+')'
+          +' &nbsp; Objectif : '+fmt(p.target)+' ('+p.rr+'R) &nbsp; Taille : '+fmt(p.units*p.entry)+' de BTC (risque '+p.riskPct+' %)'+lat;
+      }else{
+        body='<br><strong>Aucune position ouverte.</strong> '+(ksLive.waiting||'En attente de setup.');
+      }
+      el.innerHTML=head+body;
+      var tb=$('ksLiveBody');
+      if(tb)tb.innerHTML=ksLive.journal.length?ksLive.journal.slice(0,30).map(function(t){
+        return '<tr><td>'+dstr(t.entryT)+'</td><td><strong>'+(t.dir===1?'ACHAT':'VENTE')+'</strong></td><td>'+fmt(t.entry)+'</td><td>'+fmt(t.stop)+'</td><td>'+fmt(t.target)+'</td><td>'+fmt(t.exit)+' ('+t.why+', '+dstr(t.exitT)+')</td><td class="'+(t.pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(t.pnl)+'</td><td>'+fmt(t.capital)+'</td></tr>';
+      }).join(''):'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucune position Kasper clôturée pour le moment.</td></tr>';
+      var sb=$('ksLiveStart');if(sb)sb.textContent=ksLive.running?'🟢 Positions Kasper actives (simulation)':'▶ Activer les positions Kasper (simulation)';
+    }
+    function ksClose(exit,why){
+      var p=ksLive.pos;if(!p)return;
+      var pnl=p.dir*(exit-p.entry)*p.units-p.fee*p.units*(p.entry+exit);
+      ksLive.capital+=pnl;
+      ksLive.journal.unshift({dir:p.dir,entry:p.entry,entryT:p.entryT,stop:p.stop,target:p.target,exit:exit,exitT:Date.now(),why:why,pnl:pnl,capital:ksLive.capital});
+      ksLive.pos=null;ksLive.waiting='Position clôturée ('+why+'). En attente du prochain setup.';
+      ksSave();ksRender(exit);ksBeep(pnl>=0);
+      if(typeof showToast==='function')showToast('🎯 Kasper simulation : position '+(p.dir===1?'ACHAT':'VENTE')+' clôturée ('+why+') '+fmtS(pnl));
+    }
+    async function ksPrice(){
+      var r=await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCEUR');
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return parseFloat((await r.json()).price);
+    }
+    async function ksGuard(){
+      if(!ksLive.pos)return;
+      try{
+        var price=await ksPrice(),p=ksLive.pos;
+        if(p.dir===1){if(price<=p.stop)ksClose(p.stop,'stop');else if(price>=p.target)ksClose(p.target,'objectif');else ksRender(price);}
+        else{if(price>=p.stop)ksClose(p.stop,'stop');else if(price<=p.target)ksClose(p.target,'objectif');else ksRender(price);}
+      }catch(e){}
+    }
+    async function ksTick(){
+      ksLive.lastCheck=new Date().toLocaleTimeString('fr-FR');
+      if(!ksLive.running){ksRender();return;}
+      if(ksLive.pos){ksSave();ksGuard();return;}
+      try{
+        var r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=BTCEUR&interval=4h&limit=1000');
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        var kl=await r.json();
+        var cur={t:kl[kl.length-1][0],o:parseFloat(kl[kl.length-1][1])};
+        var bars=kl.slice(0,-1).map(function(c){return{t:c[0],o:parseFloat(c[1]),h:parseFloat(c[2]),l:parseFloat(c[3]),c:parseFloat(c[4])};});
+        var det=ksDetect(bars),last=bars[bars.length-1],prevB=bars[bars.length-2];
+        if(det.openPos){
+          ksLive.waiting='Setup déjà déclenché avant l\'activation : pas d\'entrée rétroactive, en attente du prochain setup.';
+        }else if(det.setup){
+          var s=det.setup;
+          var rejection=s.dir===1
+            ?(last.l<=s.oteHi&&last.l>=s.oteLo*0.995&&last.c>last.o&&last.c>prevB.c&&last.c>=s.oteLo)
+            :(last.h>=s.oteLo&&last.h<=s.oteHi*1.005&&last.c<last.o&&last.c<prevB.c&&last.c<=s.oteHi);
+          if(rejection&&ksLive.consumedT!==cur.t){
+            ksLive.consumedT=cur.t;
+            if(Date.now()-cur.t<=10*60*1000){
+              var cfg=ksSettings(),entry=cur.o;
+              var stop=cfg.stopMode==='fixed'?entry*(1-s.dir*cfg.stopPct/100):s.retrace*(s.dir===1?0.999:1.001);
+              var risk=s.dir*(entry-stop);
+              if(risk>0&&risk/entry<=0.20){
+                var units=Math.min((ksLive.capital*cfg.riskPct/100)/risk,ksLive.capital/entry);
+                ksLive.pos={dir:s.dir,entry:entry,entryT:cur.t,stop:stop,target:entry+s.dir*cfg.rr*risk,units:units,
+                  fee:cfg.fee,riskPct:cfg.riskPct,rr:cfg.rr,stopMode:cfg.stopMode,stopPct:cfg.stopPct};
+                ksLive.waiting='';
+                ksBeep(true);
+                if(typeof showToast==='function')showToast('🎯 Kasper simulation : position '+(s.dir===1?'ACHAT':'VENTE')+' ouverte à '+fmt(entry)+', stop '+fmt(stop));
+              }else ksLive.waiting='Setup rejeté : distance au stop invalide ou trop grande (> 20 %). En attente du prochain setup.';
+            }else ksLive.waiting='Signal détecté trop tard (plus de 10 minutes après l\'ouverture de la bougie) : ignoré, en attente du prochain setup.';
+          }else if(!rejection){
+            ksLive.waiting='Setup en attente : '+(s.dir===1?'ACHAT':'VENTE')+' si retour en zone OTE '+fmt(s.oteLo)+' – '+fmt(s.oteHi)+' avec bougie de rejet 4h confirmée. Prix actuel : '+fmt(last.c)+'.';
+          }
+        }else{
+          ksLive.waiting='Aucun setup Kasper en cours (tendance H4 '+(last.c>det.ema50?'haussière':'baissière')+', pas d\'impulsion/retracement valide). En attente.';
+        }
+      }catch(e){
+        ksLive.waiting='⚠️ Données Binance injoignables pour le moment, nouvelle tentative dans une minute.';
+      }
+      ksSave();ksRender();
+    }
+    var ksStartBtn=$('ksLiveStart');
+    if(ksStartBtn)ksStartBtn.addEventListener('click',function(){
+      if(!ksLive.pos&&!ksLive.journal.length){var c=ksSettings().capital0;ksLive.capital=c;ksLive.startCapital=c;}
+      ksLive.running=true;ksLive.waiting='Surveillance active, première vérification en cours…';
+      ksSave();ksRender();ksTick();
+      if(typeof showToast==='function')showToast('🎯 Positions Kasper activées en simulation. Page ouverte requise, aucun ordre réel.');
+    });
+    var ksPauseBtn=$('ksLivePause');
+    if(ksPauseBtn)ksPauseBtn.addEventListener('click',function(){
+      ksLive.running=false;
+      if(!ksLive.pos)ksLive.waiting='En pause : tu as la main. Relance quand tu veux.';
+      ksSave();ksRender();
+      if(typeof showToast==='function')showToast(ksLive.pos?'✋ Tu as la main : Kasper en pause, position fictive toujours ouverte (stop/objectif toujours surveillés).':'✋ Tu as la main : Kasper en pause.');
+    });
+    var ksCloseBtn=$('ksLiveClose');
+    if(ksCloseBtn)ksCloseBtn.addEventListener('click',async function(){
+      if(!ksLive.pos){if(typeof showToast==='function')showToast('Aucune position Kasper ouverte.');return;}
+      try{var price=await ksPrice();ksLive.running=false;ksClose(price,'fermeture manuelle');}
+      catch(e){if(typeof showToast==='function')showToast('Cours indisponible, réessaie dans quelques secondes.');}
+    });
+    var ksResetBtn=$('ksLiveReset');
+    if(ksResetBtn)ksResetBtn.addEventListener('click',function(){
+      if(!confirm('Réinitialiser les positions Kasper en simulation ? Le journal Kasper sera effacé (le pilote EMA et tes achats manuels ne sont pas touchés).'))return;
+      var c=ksSettings().capital0;
+      ksLive={running:false,capital:c,startCapital:c,pos:null,journal:[],consumedT:0,lastCheck:null,waiting:'En pause. Active le module pour surveiller le setup.'};
+      ksSave();ksRender();
+    });
+    ksRender();
+    if(ksLive.running)ksTick();
+    setInterval(ksTick,60000);
+    setInterval(ksGuard,15000);
     var btn=$('ksRunBtn');
     if(btn)btn.addEventListener('click',runKasper);
   })();
