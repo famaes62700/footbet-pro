@@ -505,6 +505,73 @@
       </div>
     </div>
 
+    <!-- 6c. METHODE KASPER SMC/OTE - SIMULATION ET BACKTEST -->
+    <div class="card" style="border-color:#f59e0b;">
+      <div class="card-title">
+        <span>🎯 Méthode Kasper (SMC/OTE) — simulation et backtest</span>
+        <span style="font-size:12px;color:var(--muted);">BTC bougies 4h • simulation uniquement • aucun ordre réel</span>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.7;">
+        Version <strong>mécanique et simplifiée</strong> de la méthode publique de Kasper Trading, codée pour être testable :
+        la vraie méthode est discrétionnaire (Order Blocks et zones tracés à l'œil), celle-ci applique des règles fixes, sans interprétation.
+        <br>1) <strong>Tendance H4</strong> : prix au-dessus de l'EMA 50 (4h) = achats seulement ; en dessous = ventes seulement.
+        <br>2) <strong>Impulsion</strong> : dernier swing bas → swing haut (ou inverse) d'au moins 2,5 %, pivots confirmés 2 bougies après (aucun regard dans le futur).
+        <br>3) <strong>Zone OTE</strong> : retracement Fibonacci 61,8 % à 79 % de l'impulsion. On attend que le prix y revienne.
+        <br>4) <strong>Confirmation</strong> : bougie de rejet dans la zone (clôture dans le sens du trade et au-delà de la clôture précédente), entrée à l'ouverture de la bougie suivante.
+        <br>5) <strong>Stop loss, à ton choix</strong> : mode automatique (défaut) juste au-delà du plus bas (achat) ou plus haut (vente) du retracement, + 0,1 % de marge ;
+        ou mode pourcentage fixe réglable sous le prix d'entrée (achat) / au-dessus (vente). La valeur du stop de chaque trade est affichée dans le journal ci-dessous.
+        <strong>Objectif 2R</strong> par défaut, calculé depuis ton stop.
+        <br>6) <strong>Taille</strong> recalculée selon le stop choisi, pour risquer le % choisi du capital fictif (défaut 1 %), sans levier. Frais comptés à l'entrée et à la sortie.
+        Si stop et objectif sont touchés dans la même bougie, le backtest suppose le stop d'abord (hypothèse pessimiste).
+        <br><strong>Aucune promesse de gain.</strong> Le taux de réussite revendiqué par Kasper (85 % sur ses meilleurs setups) n'est pas vérifié indépendamment.
+        Ce backtest sert justement à mesurer ce que donnent ces règles, frais inclus, avant tout euro réel.
+      </div>
+      <div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;background:rgba(245,158,11,.06);">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">
+          <strong>🧭 Contexte du marché — aide à la lecture, pas une prédiction</strong>
+          <button class="btn" id="ksCtxBtn" type="button">↻ Actualiser le contexte</button>
+        </div>
+        <div id="ksContext" style="font-size:13.5px;line-height:1.8;margin-top:8px;color:var(--muted);">Lecture du contexte en cours…</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:6px;">
+          Règles mécaniques affichées : tendance = prix par rapport à l'EMA 200 (journalière et 4h, neutre si l'écart est inférieur à 0,3 %) ;
+          phase = retracement si le prix a corrigé de 20 % à 85 % de la dernière impulsion d'au moins 2,5 %, expansion si le mouvement des 3 derniers jours dépasse 3,5 %,
+          sinon accumulation si le range des 7 derniers jours reste sous 7 %. Zones = derniers swings confirmés (2 bougies de confirmation) et zone OTE 61,8–79 % de la dernière impulsion.
+          Lecture seule : aucun ordre, aucune promesse de gain.
+        </div>
+      </div>
+      <div class="grid-4" style="margin-bottom:12px;">
+        <label class="field">Capital fictif (€)<input type="number" id="ksCapital" value="50000" min="1000" step="1000" /></label>
+        <label class="field">Risque par trade (%)<input type="number" id="ksRisk" value="1" min="0.1" max="5" step="0.1" /></label>
+        <label class="field">Objectif (R)<input type="number" id="ksRR" value="2" min="0.5" max="5" step="0.5" /></label>
+        <label class="field">Frais par côté (%)<input type="number" id="ksFee" value="0.26" min="0" max="2" step="0.01" /></label>
+      </div>
+      <div class="grid-4" style="margin-bottom:12px;">
+        <label class="field">Stop loss — mode
+          <select id="ksStopMode">
+            <option value="auto" selected>Automatique : au-delà de la zone OTE</option>
+            <option value="fixed">Pourcentage fixe réglable</option>
+          </select>
+        </label>
+        <label class="field">Stop loss fixe (% de l'entrée)<input type="number" id="ksStopPct" value="2.5" min="0.1" max="20" step="0.1" /></label>
+      </div>
+      <div id="ksStopPreview" style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.7;"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <button class="btn primary" id="ksRunBtn">▶ Lancer le backtest Kasper (BTC 4h)</button>
+        <span style="font-size:12.5px;color:var(--muted);" id="ksStatus">Pas encore lancé. ~1 000 bougies 4h (≈ 166 jours), même source Binance EUR que le backtest EMA.</span>
+      </div>
+      <div id="ksSummary" style="font-size:14px;line-height:1.8;"></div>
+      <div style="overflow-x:auto;margin-top:10px;">
+        <table class="orders">
+          <thead><tr><th>Entrée</th><th>Sens</th><th>Prix entrée</th><th>Stop</th><th>Objectif</th><th>Sortie</th><th>Résultat net</th><th>Capital après</th></tr></thead>
+          <tbody id="ksBody"><tr><td colspan="8" style="color:var(--muted);text-align:center;">Clique sur « Lancer le backtest Kasper ».</td></tr></tbody>
+        </table>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px;">
+        Simulation uniquement : aucun ordre réel n'est passé, ni ici ni ailleurs. Le passé ne garantit rien ;
+        un résultat négatif après frais veut dire que ces règles, telles quelles, ne battent pas les frais sur la période testée.
+      </div>
+    </div>
+
   </main>
 
   <div class="toast" id="toast" role="status"></div>
@@ -930,7 +997,7 @@
         avgGain = (avgGain * (period - 1) + Math.max(d, 0)) / period;
         avgLoss = (avgLoss * (period - 1) + Math.max(-d, 0)) / period;
       }
-      if (avgLoss === 0) return 100;
+      if (avgLoss === 0) return avgGain === 0 ? 50 : 100;
       return 100 - (100 / (1 + avgGain / avgLoss));
     }
 
@@ -1463,6 +1530,238 @@
     render(); signalTick();
     setInterval(signalTick,60000);
     setInterval(guardTick,10000);
+  })();
+  </script>
+  <script>
+  // ===== Methode Kasper (SMC/OTE) - backtest mecanique, simulation uniquement =====
+  (function(){
+    var $=function(id){return document.getElementById(id);};
+    function fmt(n){return Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';}
+    function fmtS(n){return (n>=0?'+':'−')+fmt(Math.abs(n));}
+    function dstr(t){return new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+    function emaSeries(v,p){var k=2/(p+1),e=v[0],out=[];for(var i=0;i<v.length;i++){e=(i===0?v[0]:v[i]*k+e*(1-k));out.push(i>=p-1?e:null);}return out;}
+    function kasperBacktest(bars,capital0,riskPct,rr,fee,stopMode,stopPct){
+      var closes=bars.map(function(b){return b.c;});
+      var ema=emaSeries(closes,50);
+      var capital=capital0,peak=capital0,maxDD=0,trades=[],setup=null,pos=null;
+      var pivots=[],lastSwing={H:null,L:null},used={},pi=0;
+      for(var p=2;p<bars.length-2;p++){
+        var seg=bars.slice(p-2,p+3);
+        if(bars[p].h===Math.max.apply(null,seg.map(function(b){return b.h;})))pivots.push([p+2,p,'H',bars[p].h]);
+        if(bars[p].l===Math.min.apply(null,seg.map(function(b){return b.l;})))pivots.push([p+2,p,'L',bars[p].l]);
+      }
+      pivots.sort(function(a,b){return a[0]-b[0];});
+      for(var i=0;i<bars.length;i++){
+        var b=bars[i];
+        if(pos){
+          var exitp=null,why=null;
+          if(pos.dir===1){if(b.l<=pos.stop){exitp=pos.stop;why='stop';}else if(b.h>=pos.target){exitp=pos.target;why='objectif';}}
+          else{if(b.h>=pos.stop){exitp=pos.stop;why='stop';}else if(b.l<=pos.target){exitp=pos.target;why='objectif';}}
+          if(exitp!==null){
+            var pnl=pos.dir*(exitp-pos.entry)*pos.units-fee*pos.units*(pos.entry+exitp);
+            capital+=pnl;
+            trades.push({dir:pos.dir,entry:pos.entry,entryT:pos.entryT,stop:pos.stop,target:pos.target,exit:exitp,why:why,pnl:pnl,capital:capital});
+            pos=null;
+          }
+          peak=Math.max(peak,capital);maxDD=Math.min(maxDD,capital/peak-1);
+          continue;
+        }
+        while(pi<pivots.length&&pivots[pi][0]<=i){
+          var pv=pivots[pi++],pIdx=pv[1],typ=pv[2],price=pv[3];
+          var prev=lastSwing[typ==='H'?'L':'H'];
+          if(prev&&!setup&&i>=55&&ema[i]){
+            var key=prev[0]+'-'+pIdx;
+            if(typ==='H'&&pIdx>prev[0]&&(price-prev[1])/prev[1]>=0.025&&b.c>ema[i]&&!used[key]){
+              var rng=price-prev[1];
+              setup={dir:1,lo:prev[1],hi:price,oteHi:price-0.618*rng,oteLo:price-0.79*rng,created:i,retrace:null};
+              used[key]=1;
+            }
+            if(typ==='L'&&pIdx>prev[0]&&(prev[1]-price)/prev[1]>=0.025&&b.c<ema[i]&&!used[key]){
+              var rng2=prev[1]-price;
+              setup={dir:-1,lo:price,hi:prev[1],oteLo:price+0.618*rng2,oteHi:price+0.79*rng2,created:i,retrace:null};
+              used[key]=1;
+            }
+          }
+          lastSwing[typ]=[pIdx,price];
+        }
+        if(setup){
+          var s=setup,prevB=bars[i-1];
+          if(i-s.created>60){setup=null;}
+          else if(s.dir===1){
+            if(b.h>s.hi*1.001||b.l<s.lo){setup=null;}
+            else{
+              var inZone=b.l<=s.oteHi&&b.l>=s.oteLo*0.995;
+              if(b.l<=s.oteHi)s.retrace=(s.retrace===null?b.l:Math.min(s.retrace,b.l));
+              if(inZone&&b.c>b.o&&b.c>prevB.c&&b.c>=s.oteLo&&i+1<bars.length){
+                var entry=bars[i+1].o,stop=(stopMode==='fixed'?entry*(1-stopPct/100):s.retrace*0.999),risk=entry-stop;
+                if(risk>0&&risk/entry<=0.20){
+                  var units=Math.min((capital*riskPct/100)/risk,capital/entry);
+                  pos={dir:1,entry:entry,entryT:bars[i+1].t,stop:stop,target:entry+rr*risk,units:units};
+                }
+                setup=null;
+              }
+            }
+          }else{
+            if(b.l<s.lo*0.999||b.h>s.hi){setup=null;}
+            else{
+              var inZone2=b.h>=s.oteLo&&b.h<=s.oteHi*1.005;
+              if(b.h>=s.oteLo)s.retrace=(s.retrace===null?b.h:Math.max(s.retrace,b.h));
+              if(inZone2&&b.c<b.o&&b.c<prevB.c&&b.c<=s.oteHi&&i+1<bars.length){
+                var entry2=bars[i+1].o,stop2=(stopMode==='fixed'?entry2*(1+stopPct/100):s.retrace*1.001),risk2=stop2-entry2;
+                if(risk2>0&&risk2/entry2<=0.20){
+                  var units2=Math.min((capital*riskPct/100)/risk2,capital/entry2);
+                  pos={dir:-1,entry:entry2,entryT:bars[i+1].t,stop:stop2,target:entry2-rr*risk2,units:units2};
+                }
+                setup=null;
+              }
+            }
+          }
+        }
+        peak=Math.max(peak,capital);maxDD=Math.min(maxDD,capital/peak-1);
+      }
+      var wins=trades.filter(function(t){return t.pnl>0;}).length;
+      var bh=capital0*(closes[closes.length-1]/closes[55]);
+      return{capital:capital,net:capital-capital0,perf:(capital/capital0-1)*100,trades:trades,wins:wins,
+        winRate:trades.length?wins/trades.length*100:0,maxDD:maxDD*100,bh:bh,bhPerf:(bh/capital0-1)*100,openPos:!!pos};
+    }
+    async function runKasper(){
+      var btn=$('ksRunBtn'),status=$('ksStatus'),body=$('ksBody'),sum=$('ksSummary');
+      btn.disabled=true;status.textContent='Chargement des bougies 4h BTC…';
+      try{
+        var r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=BTCEUR&interval=4h&limit=1000');
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        var kl=await r.json();
+        var bars=kl.slice(0,-1).map(function(c){return{t:c[0],o:parseFloat(c[1]),h:parseFloat(c[2]),l:parseFloat(c[3]),c:parseFloat(c[4])};});
+        var capital0=Math.max(1000,parseFloat($('ksCapital').value||'50000'));
+        var riskPct=Math.min(5,Math.max(0.1,parseFloat($('ksRisk').value||'1')));
+        var rr=Math.min(5,Math.max(0.5,parseFloat($('ksRR').value||'2')));
+        var fee=Math.min(2,Math.max(0,parseFloat($('ksFee').value||'0.26')))/100;
+        var stopMode=$('ksStopMode').value==='fixed'?'fixed':'auto';
+        var stopPct=Math.min(20,Math.max(0.1,parseFloat($('ksStopPct').value||'2.5')));
+        var res=kasperBacktest(bars,capital0,riskPct,rr,fee,stopMode,stopPct);
+        var cls=res.net>=0?'pos-gain':'pos-loss';
+        sum.innerHTML='<strong>Résultat net après frais : <span class="'+cls+'">'+fmtS(res.net)+' ('+(res.perf>=0?'+':'')+res.perf.toFixed(2)+' %)</span></strong>'
+          +' • Capital fictif final : '+fmt(res.capital)
+          +'<br>Trades : '+res.trades.length+' • Gagnants : '+res.wins+' ('+res.winRate.toFixed(1)+' %) • Recul max : '+res.maxDD.toFixed(2)+' %'
+          +'<br>Référence acheter et garder sur la même période : <span class="'+(res.bhPerf>=0?'pos-gain':'pos-loss')+'">'+fmtS(res.bh-capital0)+' ('+(res.bhPerf>=0?'+':'')+res.bhPerf.toFixed(2)+' %)</span>'
+          +(res.openPos?'<br>Une position fictive est encore ouverte en fin de période (non comptée dans le résultat).':'');
+        body.innerHTML=res.trades.length?res.trades.slice(-30).reverse().map(function(t){
+          return '<tr><td>'+dstr(t.entryT)+'</td><td><strong>'+(t.dir===1?'ACHAT':'VENTE')+'</strong></td><td>'+fmt(t.entry)+'</td><td>'+fmt(t.stop)+'</td><td>'+fmt(t.target)+'</td><td>'+fmt(t.exit)+' ('+t.why+')</td><td class="'+(t.pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(t.pnl)+'</td><td>'+fmt(t.capital)+'</td></tr>';
+        }).join(''):'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucun trade sur la période avec ces paramètres.</td></tr>';
+        status.textContent='✅ '+bars.length+' bougies 4h, du '+dstr(bars[0].t)+' au '+dstr(bars[bars.length-1].t)+'. Risque '+riskPct+' %/trade, objectif '+rr+'R, frais '+(fee*100).toFixed(2)+' % par côté inclus. Stop : '+(stopMode==='fixed'?('fixe '+stopPct+' % de l\'entrée'):'automatique au-delà de la zone OTE')+' (valeur de chaque stop dans le journal).';
+      }catch(e){
+        status.textContent='⚠️ Données indisponibles pour le moment, réessaie dans une minute.';
+      }
+      btn.disabled=false;
+    }
+    function pct(n){return (n>=0?'+':'')+n.toFixed(2)+' %';}
+    function trendOf(bars){
+      var closes=bars.map(function(b){return b.c;}),ema=emaSeries(closes,200),last=bars[bars.length-1],e=ema[ema.length-1];
+      if(!e)return{label:'indéterminée',ema:null,gap:null};
+      var gap=(last.c/e-1)*100;
+      return{label:Math.abs(gap)<0.3?'neutre':(gap>0?'haussière':'baissière'),ema:e,gap:gap,price:last.c};
+    }
+    function swingsOf(bars){
+      var out=[];
+      for(var p=2;p<bars.length-2;p++){
+        var seg=bars.slice(p-2,p+3);
+        if(bars[p].h===Math.max.apply(null,seg.map(function(b){return b.h;})))out.push({i:p,t:bars[p].t,type:'H',price:bars[p].h});
+        if(bars[p].l===Math.min.apply(null,seg.map(function(b){return b.l;})))out.push({i:p,t:bars[p].t,type:'L',price:bars[p].l});
+      }
+      return out;
+    }
+    function marketContext(h4,d1){
+      var price=h4[h4.length-1].c,sw=swingsOf(h4);
+      var highs=sw.filter(function(s){return s.type==='H';}),lows=sw.filter(function(s){return s.type==='L';});
+      var lastH=highs[highs.length-1],lastL=lows[lows.length-1];
+      var resistance=highs.filter(function(s){return s.price>price;}).slice(-1)[0]||lastH;
+      var support=lows.filter(function(s){return s.price<price;}).slice(-1)[0]||lastL;
+      var impulse=null;
+      if(lastH&&lastL){
+        if(lastH.i>lastL.i&&(lastH.price-lastL.price)/lastL.price>=0.025)
+          impulse={dir:1,from:lastL,to:lastH,lo:lastL.price,hi:lastH.price};
+        else if(lastL.i>lastH.i&&(lastH.price-lastL.price)/lastH.price>=0.025)
+          impulse={dir:-1,from:lastH,to:lastL,lo:lastL.price,hi:lastH.price};
+      }
+      var ote=null,retracePct=null;
+      if(impulse){
+        var rng=impulse.hi-impulse.lo;
+        ote=impulse.dir===1?{lo:impulse.hi-0.79*rng,hi:impulse.hi-0.618*rng}:{lo:impulse.lo+0.618*rng,hi:impulse.lo+0.79*rng};
+        retracePct=impulse.dir===1?(impulse.hi-price)/rng*100:(price-impulse.lo)/rng*100;
+      }
+      var n=h4.length,ret18=(price/h4[n-19].c-1)*100;
+      var last42=h4.slice(-42),range42=(Math.max.apply(null,last42.map(function(b){return b.h;}))/Math.min.apply(null,last42.map(function(b){return b.l;}))-1)*100;
+      var phase;
+      if(impulse&&retracePct>=20&&retracePct<=85&&n-1-impulse.to.i<=60)phase='retracement';
+      else if(Math.abs(ret18)>=3.5)phase='expansion';
+      else if(range42<=7)phase='accumulation';
+      else phase=Math.abs(ret18)>=2?'expansion':'accumulation';
+      var tD=trendOf(d1),tH=trendOf(h4);
+      var aligned=(tD.label==='haussière'&&tH.label==='haussière')||(tD.label==='baissière'&&tH.label==='baissière');
+      var inOte=ote&&price>=ote.lo&&price<=ote.hi;
+      var verdict;
+      if(tD.label==='haussière'&&tH.label==='haussière')
+        verdict='Contexte favorable aux achats'+(inOte&&impulse.dir===1?' — le prix est dans la zone OTE, setup à surveiller en simulation':' — attendre un retour en zone, ne pas courir après le prix')+'.';
+      else if(tD.label==='baissière'&&tH.label==='baissière')
+        verdict='Contexte favorable aux ventes'+(inOte&&impulse.dir===-1?' — le prix est dans la zone OTE, setup à surveiller en simulation':' — attendre un retour en zone, ne pas courir après le prix')+'.';
+      else verdict='Contexte neutre : tendances non alignées, attendre plutôt que forcer une position.';
+      return{price:price,phase:phase,ret18:ret18,range42:range42,tD:tD,tH:tH,aligned:aligned,
+        support:support,resistance:resistance,impulse:impulse,ote:ote,retracePct:retracePct,inOte:inOte,verdict:verdict};
+    }
+    async function loadContext(){
+      var el=$('ksContext'),btn=$('ksCtxBtn');if(!el)return;
+      if(btn)btn.disabled=true;
+      try{
+        var urls=['https://data-api.binance.vision/api/v3/klines?symbol=BTCEUR&interval=4h&limit=1000',
+                  'https://data-api.binance.vision/api/v3/klines?symbol=BTCEUR&interval=1d&limit=1000'];
+        var rs=await Promise.all(urls.map(function(u){return fetch(u);}));
+        if(!rs[0].ok||!rs[1].ok)throw new Error('HTTP');
+        var data=await Promise.all(rs.map(function(r){return r.json();}));
+        var conv=function(kl){return kl.slice(0,-1).map(function(c){return{t:c[0],o:parseFloat(c[1]),h:parseFloat(c[2]),l:parseFloat(c[3]),c:parseFloat(c[4])};});};
+        var ctx=marketContext(conv(data[0]),conv(data[1]));
+        var phaseTxt={accumulation:'📦 Accumulation (range)',expansion:'🚀 Expansion (impulsion)',retracement:'↩️ Retracement (correction de l\'impulsion)'}[ctx.phase];
+        el.innerHTML='<strong>Prix BTC :</strong> '+fmt(ctx.price)
+          +' &nbsp; <strong>Phase :</strong> '+phaseTxt+' <span style="color:var(--muted);">(3 jours : '+pct(ctx.ret18)+' ; range 7 jours : '+ctx.range42.toFixed(2)+' %)</span>'
+          +'<br><strong>Tendance journalière :</strong> '+ctx.tD.label+' (EMA 200 : '+fmt(ctx.tD.ema)+', écart '+pct(ctx.tD.gap)+')'
+          +' &nbsp; <strong>Tendance H4 :</strong> '+ctx.tH.label+' (EMA 200 : '+fmt(ctx.tH.ema)+', écart '+pct(ctx.tH.gap)+')'
+          +' &nbsp; <strong>Alignées :</strong> '+(ctx.aligned?'✅ oui':'❌ non')
+          +'<br><strong>Support proche :</strong> '+(ctx.support?fmt(ctx.support.price):'—')
+          +' &nbsp; <strong>Résistance proche :</strong> '+(ctx.resistance?fmt(ctx.resistance.price):'—')
+          +(ctx.ote?'<br><strong>Dernière impulsion '+(ctx.impulse.dir===1?'haussière':'baissière')+' :</strong> '+fmt(ctx.impulse.lo)+' → '+fmt(ctx.impulse.hi)
+            +' &nbsp; <strong>Zone OTE 61,8–79 % :</strong> '+fmt(ctx.ote.lo)+' – '+fmt(ctx.ote.hi)
+            +' &nbsp; Retracement actuel : '+ctx.retracePct.toFixed(1)+' %'+(ctx.inOte?' <strong>(prix dans la zone)</strong>':'')
+            :'<br><strong>Zone OTE :</strong> pas d\'impulsion d\'au moins 2,5 % sur les derniers swings.')
+          +'<br><strong>Lecture :</strong> '+ctx.verdict
+          +'<br><span style="font-size:12px;color:var(--muted);">Dernière lecture : '+new Date().toLocaleString('fr-FR')+' • Source Binance EUR, bougies clôturées. Aide à la lecture uniquement, pas une prédiction ni un conseil.</span>';
+      }catch(e){
+        el.innerHTML='⚠️ Contexte indisponible pour le moment (données Binance injoignables), réessaie avec le bouton d\'actualisation.';
+      }
+      if(btn)btn.disabled=false;
+    }
+    var ctxBtn=$('ksCtxBtn');
+    if(ctxBtn)ctxBtn.addEventListener('click',loadContext);
+    loadContext();
+    function stopPreview(){
+      var el=$('ksStopPreview');if(!el)return;
+      var mode=$('ksStopMode').value,stopPct=Math.min(20,Math.max(0.1,parseFloat($('ksStopPct').value||'2.5')));
+      var capital0=Math.max(1000,parseFloat($('ksCapital').value||'50000'));
+      var riskPct=Math.min(5,Math.max(0.1,parseFloat($('ksRisk').value||'1')));
+      var price=(typeof market!=='undefined'&&market.bitcoin&&market.bitcoin.price)?market.bitcoin.price:null;
+      if(mode==='fixed'&&price){
+        var stopBuy=price*(1-stopPct/100),stopSell=price*(1+stopPct/100);
+        var units=Math.min((capital0*riskPct/100)/(price*stopPct/100),capital0/price);
+        el.innerHTML='🛑 <strong>Ton stop, avant entrée</strong> (exemple au cours BTC actuel '+fmt(price)+') : achat → stop à <strong>'+fmt(stopBuy)+'</strong> ; vente → stop à <strong>'+fmt(stopSell)+'</strong>.'
+          +' Taille recalculée pour risquer '+riskPct+' % de '+fmt(capital0)+' : environ <strong>'+fmt(units*price)+'</strong> de BTC par trade.';
+      }else{
+        el.innerHTML='🛑 <strong>Ton stop, avant entrée</strong> : mode automatique, le stop sera placé juste au-delà du retracement OTE de chaque setup'
+          +' (sous le plus bas pour un achat, au-dessus du plus haut pour une vente) et sa valeur exacte s\'affichera dans le journal du backtest.'
+          +' La taille sera recalculée pour risquer '+riskPct+' % de '+fmt(capital0)+' par trade. Passe en mode pourcentage fixe si tu préfères fixer ton stop toi-même.';
+      }
+    }
+    ['ksStopMode','ksStopPct','ksCapital','ksRisk'].forEach(function(id){var el=$(id);if(el){el.addEventListener('input',stopPreview);el.addEventListener('change',stopPreview);}});
+    stopPreview();setInterval(stopPreview,10000);
+    var btn=$('ksRunBtn');
+    if(btn)btn.addEventListener('click',runKasper);
   })();
   </script>
 </body>
