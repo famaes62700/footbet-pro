@@ -509,21 +509,21 @@
     <div class="card" style="border-color:#f59e0b;">
       <div class="card-title">
         <span>🎯 Méthode Kasper (SMC/OTE) — simulation et backtest</span>
-        <span style="font-size:12px;color:var(--muted);">BTC bougies 4h • simulation uniquement • aucun ordre réel</span>
+        <span style="font-size:12px;color:var(--muted);">OR XAU/USD bougies 4h • session New York 15h–17h Paris • simulation uniquement • aucun ordre réel</span>
       </div>
       <div style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.7;">
-        Version <strong>mécanique et simplifiée</strong> de la méthode publique de Kasper Trading, codée pour être testable :
+        Version <strong>mécanique et simplifiée</strong> de la méthode publique de Kasper Trading, appliquée à l'<strong>or (XAU/USD)</strong> comme Kasper, codée pour être testable :
         la vraie méthode est discrétionnaire (Order Blocks et zones tracés à l'œil), celle-ci applique des règles fixes, sans interprétation.
         <br>1) <strong>Tendance H4</strong> : prix au-dessus de l'EMA 50 (4h) = achats seulement ; en dessous = ventes seulement.
         <br>2) <strong>Impulsion</strong> : dernier swing bas → swing haut (ou inverse) d'au moins 2,5 %, pivots confirmés 2 bougies après (aucun regard dans le futur).
         <br>3) <strong>Zone OTE</strong> : retracement Fibonacci 61,8 % à 79 % de l'impulsion. On attend que le prix y revienne.
         <br>4) <strong>Confirmation</strong> : bougie de rejet dans la zone (clôture dans le sens du trade et au-delà de la clôture précédente), entrée à l'ouverture de la bougie suivante.
-        <br>5) <strong>Stop loss, à ton choix</strong> : mode automatique (défaut) juste au-delà du plus bas (achat) ou plus haut (vente) du retracement, + 0,1 % de marge ;
-        ou mode pourcentage fixe réglable sous le prix d'entrée (achat) / au-dessus (vente). La valeur du stop de chaque trade est affichée dans le journal ci-dessous.
+        <br>5) <strong>Stop loss, à ton choix</strong> : mode automatique juste au-delà du plus bas (achat) ou plus haut (vente) du retracement, + 0,1 % de marge ;
+        ou mode pourcentage fixe réglable (ton choix actuel, 2,5 % par défaut) sous le prix d'entrée (achat) / au-dessus (vente). La valeur du stop de chaque trade est affichée dans le journal ci-dessous.
         <strong>Objectif 2R</strong> par défaut, calculé depuis ton stop.
-        <br>6) <strong>Taille</strong> recalculée selon le stop choisi, pour risquer le % choisi du capital fictif (défaut 1 %), sans levier. Frais comptés à l'entrée et à la sortie.
+        <br>6) <strong>Taille</strong> recalculée selon le stop choisi, pour risquer le % choisi du capital fictif (défaut 1 % de 10 000 €), sans levier. Frais/spread comptés à l'entrée et à la sortie (défaut 0,03 % par côté, environ 1 $/once, prudent pour l'or). Prix en $/once, capital et résultats en € avec conversion simplifiée 1 $ = 1 € pour la simulation.
         Si stop et objectif sont touchés dans la même bougie, le backtest suppose le stop d'abord (hypothèse pessimiste).
-        <br><strong>Aucune promesse de gain.</strong> Le taux de réussite revendiqué par Kasper (85 % sur ses meilleurs setups) n'est pas vérifié indépendamment.
+        <br><strong>Source de données :</strong> aucune source XAU/USD spot gratuite sans clé et utilisable depuis ton navigateur n'a été trouvée (Yahoo Finance bloque le navigateur, Stooq exige une vérification anti-robot, Twelve Data exige une clé). La section utilise donc <strong>PAXG/USDT sur Binance</strong> : de l'or tokenisé (1 PAXG ≈ 1 once d'or), prix en dollars par once, très proche du XAU/USD mais pas identique (écart possible, surtout le week-end quand le spot est fermé). Les bougies du week-end sont exclues et les entrées sont bloquées quand le marché spot de l'or est fermé (week-end et pause quotidienne 23h–0h Paris). Kasper trade surtout la session de New York, <strong>15h–17h heure de Paris</strong> : le module l'indique sans bloquer le test hors session.<br><strong>Aucune promesse de gain.</strong> Le taux de réussite revendiqué par Kasper (85 % sur ses meilleurs setups) n'est pas vérifié indépendamment.
         Ce backtest sert justement à mesurer ce que donnent ces règles, frais inclus, avant tout euro réel.
       </div>
       <div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;background:rgba(245,158,11,.06);">
@@ -540,16 +540,16 @@
         </div>
       </div>
       <div class="grid-4" style="margin-bottom:12px;">
-        <label class="field">Capital fictif (€)<input type="number" id="ksCapital" value="50000" min="1000" step="1000" /></label>
+        <label class="field">Capital fictif (€)<input type="number" id="ksCapital" value="10000" min="1000" step="1000" /></label>
         <label class="field">Risque par trade (%)<input type="number" id="ksRisk" value="1" min="0.1" max="5" step="0.1" /></label>
         <label class="field">Objectif (R)<input type="number" id="ksRR" value="2" min="0.5" max="5" step="0.5" /></label>
-        <label class="field">Frais par côté (%)<input type="number" id="ksFee" value="0.26" min="0" max="2" step="0.01" /></label>
+        <label class="field">Frais par côté (%)<input type="number" id="ksFee" value="0.03" min="0" max="2" step="0.01" /></label>
       </div>
       <div class="grid-4" style="margin-bottom:12px;">
         <label class="field">Stop loss — mode
           <select id="ksStopMode">
-            <option value="auto" selected>Automatique : au-delà de la zone OTE</option>
-            <option value="fixed">Pourcentage fixe réglable</option>
+            <option value="auto">Automatique : au-delà de la zone OTE</option>
+            <option value="fixed" selected>Pourcentage fixe réglable</option>
           </select>
         </label>
         <label class="field">Stop loss fixe (% de l'entrée)<input type="number" id="ksStopPct" value="2.5" min="0.1" max="20" step="0.1" /></label>
@@ -565,7 +565,7 @@
           Même setup que le backtest : tendance H4 (EMA 50), impulsion ≥ 2,5 %, retour en zone OTE 61,8–79 %, bougie de rejet 4h confirmée.
           Entrée à l'ouverture de la bougie 4h suivante si la détection a lieu dans les 10 premières minutes, sinon le signal est ignoré (trop tard, pas d'entrée rétroactive).
           Une seule position fictive à la fois, sans levier. <strong>Ton stop loss reste ton choix</strong> : les réglages ci-dessus (mode automatique ou pourcentage fixe, risque, objectif R, frais) sont utilisés à l'ouverture.
-          Surveillance toutes les 60 secondes pour le setup, toutes les 15 secondes pour le stop/objectif. <strong>La page doit rester ouverte</strong> : fermée, rien ne se passe.
+          Surveillance toutes les 60 secondes pour le setup, toutes les 15 secondes pour le stop/objectif, uniquement quand le marché de l'or est ouvert (fermé le week-end et de 23h à 0h Paris : état d'attente, aucune entrée, stop/objectif surveillés à la réouverture, avec risque de gap). <strong>La page doit rester ouverte</strong> : fermée, rien ne se passe.
           Simulation uniquement, aucune promesse de gain.
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
@@ -583,8 +583,8 @@
         </div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
-        <button class="btn primary" id="ksRunBtn">▶ Lancer le backtest Kasper (BTC 4h)</button>
-        <span style="font-size:12.5px;color:var(--muted);" id="ksStatus">Pas encore lancé. ~1 000 bougies 4h (≈ 166 jours), même source Binance EUR que le backtest EMA.</span>
+        <button class="btn primary" id="ksRunBtn">▶ Lancer le backtest Kasper (OR 4h)</button>
+        <span style="font-size:12.5px;color:var(--muted);" id="ksStatus">Pas encore lancé. ~1 000 bougies 4h PAXG/USDT (or tokenisé, proxy XAU/USD), bougies de week-end exclues.</span>
       </div>
       <div id="ksSummary" style="font-size:14px;line-height:1.8;"></div>
       <div style="overflow-x:auto;margin-top:10px;">
@@ -1565,6 +1565,13 @@
     var $=function(id){return document.getElementById(id);};
     function fmt(n){return Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';}
     function fmtS(n){return (n>=0?'+':'−')+fmt(Math.abs(n));}
+    function fmtUSD(n){return Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' $/once';}
+    var ksGoldPrice=null;
+    function parisParts(){try{var f=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',weekday:'short',hour:'2-digit',hour12:false});var o={};f.formatToParts(new Date()).forEach(function(x){o[x.type]=x.value;});return{day:o.weekday,hour:parseInt(o.hour,10)%24};}catch(e){var d=new Date();return{day:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()],hour:d.getHours()};}}
+    function goldMarketOpen(){var p=parisParts();if(p.day==='Sat'||p.day==='Sun')return false;if(p.hour>=23)return false;return true;}
+    function nySession(){var p=parisParts();return goldMarketOpen()&&p.hour>=15&&p.hour<17;}
+    function barMarketOpen(tms){try{var f=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',weekday:'short',hour:'2-digit',hour12:false});var o={};f.formatToParts(new Date(tms)).forEach(function(x){o[x.type]=x.value;});if(o.weekday==='Sat'||o.weekday==='Sun')return false;if((parseInt(o.hour,10)%24)>=23)return false;return true;}catch(e){return true;}}
+    function goldBars(kl,dropLast){var arr=dropLast?kl.slice(0,-1):kl;return arr.map(function(c){return{t:c[0],o:parseFloat(c[1]),h:parseFloat(c[2]),l:parseFloat(c[3]),c:parseFloat(c[4])};}).filter(function(b){return barMarketOpen(b.t);});}
     function dstr(t){return new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
     function emaSeries(v,p){var k=2/(p+1),e=v[0],out=[];for(var i=0;i<v.length;i++){e=(i===0?v[0]:v[i]*k+e*(1-k));out.push(i>=p-1?e:null);}return out;}
     function kasperBacktest(bars,capital0,riskPct,rr,fee,stopMode,stopPct){
@@ -1653,16 +1660,16 @@
     }
     async function runKasper(){
       var btn=$('ksRunBtn'),status=$('ksStatus'),body=$('ksBody'),sum=$('ksSummary');
-      btn.disabled=true;status.textContent='Chargement des bougies 4h BTC…';
+      btn.disabled=true;status.textContent='Chargement des bougies 4h de l\'or…';
       try{
-        var r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=BTCEUR&interval=4h&limit=1000');
+        var r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=4h&limit=1000');
         if(!r.ok)throw new Error('HTTP '+r.status);
         var kl=await r.json();
-        var bars=kl.slice(0,-1).map(function(c){return{t:c[0],o:parseFloat(c[1]),h:parseFloat(c[2]),l:parseFloat(c[3]),c:parseFloat(c[4])};});
-        var capital0=Math.max(1000,parseFloat($('ksCapital').value||'50000'));
+        var bars=goldBars(kl,true);
+        var capital0=Math.max(1000,parseFloat($('ksCapital').value||'10000'));
         var riskPct=Math.min(5,Math.max(0.1,parseFloat($('ksRisk').value||'1')));
         var rr=Math.min(5,Math.max(0.5,parseFloat($('ksRR').value||'2')));
-        var fee=Math.min(2,Math.max(0,parseFloat($('ksFee').value||'0.26')))/100;
+        var fee=Math.min(2,Math.max(0,parseFloat($('ksFee').value||'0.03')))/100;
         var stopMode=$('ksStopMode').value==='fixed'?'fixed':'auto';
         var stopPct=Math.min(20,Math.max(0.1,parseFloat($('ksStopPct').value||'2.5')));
         var res=kasperBacktest(bars,capital0,riskPct,rr,fee,stopMode,stopPct);
@@ -1673,9 +1680,9 @@
           +'<br>Référence acheter et garder sur la même période : <span class="'+(res.bhPerf>=0?'pos-gain':'pos-loss')+'">'+fmtS(res.bh-capital0)+' ('+(res.bhPerf>=0?'+':'')+res.bhPerf.toFixed(2)+' %)</span>'
           +(res.openPos?'<br>Une position fictive est encore ouverte en fin de période (non comptée dans le résultat).':'');
         body.innerHTML=res.trades.length?res.trades.slice(-30).reverse().map(function(t){
-          return '<tr><td>'+dstr(t.entryT)+'</td><td><strong>'+(t.dir===1?'ACHAT':'VENTE')+'</strong></td><td>'+fmt(t.entry)+'</td><td>'+fmt(t.stop)+'</td><td>'+fmt(t.target)+'</td><td>'+fmt(t.exit)+' ('+t.why+')</td><td class="'+(t.pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(t.pnl)+'</td><td>'+fmt(t.capital)+'</td></tr>';
+          return '<tr><td>'+dstr(t.entryT)+'</td><td><strong>'+(t.dir===1?'ACHAT':'VENTE')+'</strong></td><td>'+fmtUSD(t.entry)+'</td><td>'+fmtUSD(t.stop)+'</td><td>'+fmtUSD(t.target)+'</td><td>'+fmtUSD(t.exit)+' ('+t.why+')</td><td class="'+(t.pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(t.pnl)+'</td><td>'+fmt(t.capital)+'</td></tr>';
         }).join(''):'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucun trade sur la période avec ces paramètres.</td></tr>';
-        status.textContent='✅ '+bars.length+' bougies 4h, du '+dstr(bars[0].t)+' au '+dstr(bars[bars.length-1].t)+'. Risque '+riskPct+' %/trade, objectif '+rr+'R, frais '+(fee*100).toFixed(2)+' % par côté inclus. Stop : '+(stopMode==='fixed'?('fixe '+stopPct+' % de l\'entrée'):'automatique au-delà de la zone OTE')+' (valeur de chaque stop dans le journal).';
+        status.textContent='✅ '+bars.length+' bougies 4h or (PAXG/USDT, proxy XAU/USD, week-ends exclus), du '+dstr(bars[0].t)+' au '+dstr(bars[bars.length-1].t)+'. Risque '+riskPct+' %/trade, objectif '+rr+'R, frais '+(fee*100).toFixed(2)+' % par côté inclus. Stop : '+(stopMode==='fixed'?('fixe '+stopPct+' % de l\'entrée'):'automatique au-delà de la zone OTE')+' (valeur de chaque stop dans le journal).';
       }catch(e){
         status.textContent='⚠️ Données indisponibles pour le moment, réessaie dans une minute.';
       }
@@ -1739,29 +1746,31 @@
       var el=$('ksContext'),btn=$('ksCtxBtn');if(!el)return;
       if(btn)btn.disabled=true;
       try{
-        var urls=['https://data-api.binance.vision/api/v3/klines?symbol=BTCEUR&interval=4h&limit=1000',
-                  'https://data-api.binance.vision/api/v3/klines?symbol=BTCEUR&interval=1d&limit=1000'];
+        var urls=['https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=4h&limit=1000',
+                  'https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1d&limit=1000'];
         var rs=await Promise.all(urls.map(function(u){return fetch(u);}));
         if(!rs[0].ok||!rs[1].ok)throw new Error('HTTP');
         var data=await Promise.all(rs.map(function(r){return r.json();}));
-        var conv=function(kl){return kl.slice(0,-1).map(function(c){return{t:c[0],o:parseFloat(c[1]),h:parseFloat(c[2]),l:parseFloat(c[3]),c:parseFloat(c[4])};});};
+        var conv=function(kl){return goldBars(kl,true);};
         var ctx=marketContext(conv(data[0]),conv(data[1]));
         var phaseTxt={accumulation:'📦 Accumulation (range)',expansion:'🚀 Expansion (impulsion)',retracement:'↩️ Retracement (correction de l\'impulsion)'}[ctx.phase];
-        el.innerHTML='<strong>Prix BTC :</strong> '+fmt(ctx.price)
+        ksGoldPrice=ctx.price;
+        el.innerHTML='<strong>Prix de l\'or :</strong> '+fmtUSD(ctx.price)+' <span style="color:var(--muted);">(PAXG/USDT, proxy XAU/USD)</span>'
+          +' &nbsp; <strong>Marché :</strong> '+(goldMarketOpen()?'🟢 ouvert':'🔴 fermé (week-end ou pause 23h–0h Paris)')+(nySession()?' &nbsp; <strong>Session de New York en cours (15h–17h Paris)</strong>':'')
           +' &nbsp; <strong>Phase :</strong> '+phaseTxt+' <span style="color:var(--muted);">(3 jours : '+pct(ctx.ret18)+' ; range 7 jours : '+ctx.range42.toFixed(2)+' %)</span>'
-          +'<br><strong>Tendance journalière :</strong> '+ctx.tD.label+' (EMA 200 : '+fmt(ctx.tD.ema)+', écart '+pct(ctx.tD.gap)+')'
-          +' &nbsp; <strong>Tendance H4 :</strong> '+ctx.tH.label+' (EMA 200 : '+fmt(ctx.tH.ema)+', écart '+pct(ctx.tH.gap)+')'
+          +'<br><strong>Tendance journalière :</strong> '+ctx.tD.label+' (EMA 200 : '+fmtUSD(ctx.tD.ema)+', écart '+pct(ctx.tD.gap)+')'
+          +' &nbsp; <strong>Tendance H4 :</strong> '+ctx.tH.label+' (EMA 200 : '+fmtUSD(ctx.tH.ema)+', écart '+pct(ctx.tH.gap)+')'
           +' &nbsp; <strong>Alignées :</strong> '+(ctx.aligned?'✅ oui':'❌ non')
-          +'<br><strong>Support proche :</strong> '+(ctx.support?fmt(ctx.support.price):'—')
-          +' &nbsp; <strong>Résistance proche :</strong> '+(ctx.resistance?fmt(ctx.resistance.price):'—')
-          +(ctx.ote?'<br><strong>Dernière impulsion '+(ctx.impulse.dir===1?'haussière':'baissière')+' :</strong> '+fmt(ctx.impulse.lo)+' → '+fmt(ctx.impulse.hi)
-            +' &nbsp; <strong>Zone OTE 61,8–79 % :</strong> '+fmt(ctx.ote.lo)+' – '+fmt(ctx.ote.hi)
+          +'<br><strong>Support proche :</strong> '+(ctx.support?fmtUSD(ctx.support.price):'—')
+          +' &nbsp; <strong>Résistance proche :</strong> '+(ctx.resistance?fmtUSD(ctx.resistance.price):'—')
+          +(ctx.ote?'<br><strong>Dernière impulsion '+(ctx.impulse.dir===1?'haussière':'baissière')+' :</strong> '+fmtUSD(ctx.impulse.lo)+' → '+fmtUSD(ctx.impulse.hi)
+            +' &nbsp; <strong>Zone OTE 61,8–79 % :</strong> '+fmtUSD(ctx.ote.lo)+' – '+fmtUSD(ctx.ote.hi)
             +' &nbsp; Retracement actuel : '+ctx.retracePct.toFixed(1)+' %'+(ctx.inOte?' <strong>(prix dans la zone)</strong>':'')
             :'<br><strong>Zone OTE :</strong> pas d\'impulsion d\'au moins 2,5 % sur les derniers swings.')
           +'<br><strong>Lecture :</strong> '+ctx.verdict
-          +'<br><span style="font-size:12px;color:var(--muted);">Dernière lecture : '+new Date().toLocaleString('fr-FR')+' • Source Binance EUR, bougies clôturées. Aide à la lecture uniquement, pas une prédiction ni un conseil.</span>';
+          +'<br><span style="font-size:12px;color:var(--muted);">Dernière lecture : '+new Date().toLocaleString('fr-FR')+' • Source PAXG/USDT Binance (or tokenisé, proxy XAU/USD), bougies clôturées hors week-end. Aide à la lecture uniquement, pas une prédiction ni un conseil.</span>';
       }catch(e){
-        el.innerHTML='⚠️ Contexte indisponible pour le moment (données Binance injoignables), réessaie avec le bouton d\'actualisation.';
+        el.innerHTML='⚠️ Contexte indisponible pour le moment (données or injoignables), réessaie avec le bouton d\'actualisation.';
       }
       if(btn)btn.disabled=false;
     }
@@ -1771,14 +1780,14 @@
     function stopPreview(){
       var el=$('ksStopPreview');if(!el)return;
       var mode=$('ksStopMode').value,stopPct=Math.min(20,Math.max(0.1,parseFloat($('ksStopPct').value||'2.5')));
-      var capital0=Math.max(1000,parseFloat($('ksCapital').value||'50000'));
+      var capital0=Math.max(1000,parseFloat($('ksCapital').value||'10000'));
       var riskPct=Math.min(5,Math.max(0.1,parseFloat($('ksRisk').value||'1')));
-      var price=(typeof market!=='undefined'&&market.bitcoin&&market.bitcoin.price)?market.bitcoin.price:null;
+      var price=ksGoldPrice;
       if(mode==='fixed'&&price){
         var stopBuy=price*(1-stopPct/100),stopSell=price*(1+stopPct/100);
         var units=Math.min((capital0*riskPct/100)/(price*stopPct/100),capital0/price);
-        el.innerHTML='🛑 <strong>Ton stop, avant entrée</strong> (exemple au cours BTC actuel '+fmt(price)+') : achat → stop à <strong>'+fmt(stopBuy)+'</strong> ; vente → stop à <strong>'+fmt(stopSell)+'</strong>.'
-          +' Taille recalculée pour risquer '+riskPct+' % de '+fmt(capital0)+' : environ <strong>'+fmt(units*price)+'</strong> de BTC par trade.';
+        el.innerHTML='🛑 <strong>Ton stop, avant entrée</strong> (exemple au cours de l\'or actuel '+fmtUSD(price)+') : achat → stop à <strong>'+fmtUSD(stopBuy)+'</strong> ; vente → stop à <strong>'+fmtUSD(stopSell)+'</strong>.'
+          +' Taille recalculée pour risquer '+riskPct+' % de '+fmt(capital0)+' : environ <strong>'+units.toFixed(3)+' once(s)</strong> ('+fmt(units*price)+' de notionnel) par trade.';
       }else{
         el.innerHTML='🛑 <strong>Ton stop, avant entrée</strong> : mode automatique, le stop sera placé juste au-delà du retracement OTE de chaque setup'
           +' (sous le plus bas pour un achat, au-dessus du plus haut pour une vente) et sa valeur exacte s\'affichera dans le journal du backtest.'
@@ -1789,18 +1798,18 @@
     stopPreview();setInterval(stopPreview,10000);
 
     // ===== Kasper temps reel : positions fictives, page ouverte requise =====
-    var KS_LIVE_KEY='kasper_live_sim_v1';
+    var KS_LIVE_KEY='kasper_gold_live_sim_v1';
     var ksLive=null;
     try{ksLive=JSON.parse(localStorage.getItem(KS_LIVE_KEY))||null;}catch(e){ksLive=null;}
     if(!ksLive||typeof ksLive.capital!=='number')
-      ksLive={running:false,capital:50000,startCapital:50000,pos:null,journal:[],consumedT:0,lastCheck:null,waiting:'En pause. Active le module pour surveiller le setup.'};
+      ksLive={running:false,capital:10000,startCapital:10000,pos:null,journal:[],consumedT:0,lastCheck:null,waiting:'En pause. Active le module pour surveiller le setup.'};
     function ksSave(){try{localStorage.setItem(KS_LIVE_KEY,JSON.stringify(ksLive));}catch(e){}}
     function ksBeep(ok){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=ok?880:440;o.connect(g);g.connect(ctx.destination);g.gain.value=0.08;o.start();o.stop(ctx.currentTime+0.25);}catch(e){}}
     function ksSettings(){
-      return{capital0:Math.max(1000,parseFloat($('ksCapital').value||'50000')),
+      return{capital0:Math.max(1000,parseFloat($('ksCapital').value||'10000')),
         riskPct:Math.min(5,Math.max(0.1,parseFloat($('ksRisk').value||'1'))),
         rr:Math.min(5,Math.max(0.5,parseFloat($('ksRR').value||'2'))),
-        fee:Math.min(2,Math.max(0,parseFloat($('ksFee').value||'0.26')))/100,
+        fee:Math.min(2,Math.max(0,parseFloat($('ksFee').value||'0.03')))/100,
         stopMode:$('ksStopMode').value==='fixed'?'fixed':'auto',
         stopPct:Math.min(20,Math.max(0.1,parseFloat($('ksStopPct').value||'2.5')))};
     }
@@ -1870,24 +1879,24 @@
     }
     function ksRender(price){
       var el=$('ksLiveStatus');if(!el)return;
-      var head='<strong>État :</strong> '+(ksLive.running?'🟢 ACTIF — surveillance en cours (page ouverte requise)':'✋ pause — tu as la main')
+      var head='<strong>Marché de l\'or :</strong> '+(goldMarketOpen()?'🟢 ouvert':'🔴 fermé — attente, aucune entrée (week-end ou pause 23h–0h Paris)')+(nySession()?' • <strong>session de New York 15h–17h en cours</strong>':'')+'<br><strong>État :</strong> '+(ksLive.running?'🟢 ACTIF — surveillance en cours (page ouverte requise)':'✋ pause — tu as la main')
         +' &nbsp; <strong>Capital fictif :</strong> '+fmt(ksLive.capital)
         +(ksLive.lastCheck?' &nbsp; <span style="color:var(--muted);font-size:12px;">Dernière vérification : '+ksLive.lastCheck+'</span>':'');
       var body;
       if(ksLive.pos){
         var p=ksLive.pos,lat='';
         if(price){var pnl=p.dir*(price-p.entry)*p.units-p.fee*p.units*(p.entry+price);
-          lat='<br><strong>PnL latent (frais estimés inclus) :</strong> <span class="'+(pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(pnl)+'</span> au cours '+fmt(price);}
+          lat='<br><strong>PnL latent (frais estimés inclus) :</strong> <span class="'+(pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(pnl)+'</span> au cours '+fmtUSD(price);}
         body='<br><strong>Position fictive ouverte :</strong> '+(p.dir===1?'ACHAT':'VENTE')+' depuis le '+dstr(p.entryT)
-          +'<br>Entrée : '+fmt(p.entry)+' &nbsp; Stop : <strong>'+fmt(p.stop)+'</strong> ('+(p.stopMode==='fixed'?('fixe '+p.stopPct+' %'):'automatique au-delà de la zone')+')'
-          +' &nbsp; Objectif : '+fmt(p.target)+' ('+p.rr+'R) &nbsp; Taille : '+fmt(p.units*p.entry)+' de BTC (risque '+p.riskPct+' %)'+lat;
+          +'<br>Entrée : '+fmtUSD(p.entry)+' &nbsp; Stop : <strong>'+fmtUSD(p.stop)+'</strong> ('+(p.stopMode==='fixed'?('fixe '+p.stopPct+' %'):'automatique au-delà de la zone')+')'
+          +' &nbsp; Objectif : '+fmtUSD(p.target)+' ('+p.rr+'R) &nbsp; Taille : '+p.units.toFixed(3)+' once(s), '+fmt(p.units*p.entry)+' de notionnel (risque '+p.riskPct+' %)'+lat;
       }else{
         body='<br><strong>Aucune position ouverte.</strong> '+(ksLive.waiting||'En attente de setup.');
       }
       el.innerHTML=head+body;
       var tb=$('ksLiveBody');
       if(tb)tb.innerHTML=ksLive.journal.length?ksLive.journal.slice(0,30).map(function(t){
-        return '<tr><td>'+dstr(t.entryT)+'</td><td><strong>'+(t.dir===1?'ACHAT':'VENTE')+'</strong></td><td>'+fmt(t.entry)+'</td><td>'+fmt(t.stop)+'</td><td>'+fmt(t.target)+'</td><td>'+fmt(t.exit)+' ('+t.why+', '+dstr(t.exitT)+')</td><td class="'+(t.pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(t.pnl)+'</td><td>'+fmt(t.capital)+'</td></tr>';
+        return '<tr><td>'+dstr(t.entryT)+'</td><td><strong>'+(t.dir===1?'ACHAT':'VENTE')+'</strong></td><td>'+fmtUSD(t.entry)+'</td><td>'+fmtUSD(t.stop)+'</td><td>'+fmtUSD(t.target)+'</td><td>'+fmtUSD(t.exit)+' ('+t.why+', '+dstr(t.exitT)+')</td><td class="'+(t.pnl>=0?'pos-gain':'pos-loss')+'">'+fmtS(t.pnl)+'</td><td>'+fmt(t.capital)+'</td></tr>';
       }).join(''):'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucune position Kasper clôturée pour le moment.</td></tr>';
       var sb=$('ksLiveStart');if(sb)sb.textContent=ksLive.running?'🟢 Positions Kasper actives (simulation)':'▶ Activer les positions Kasper (simulation)';
     }
@@ -1901,12 +1910,13 @@
       if(typeof showToast==='function')showToast('🎯 Kasper simulation : position '+(p.dir===1?'ACHAT':'VENTE')+' clôturée ('+why+') '+fmtS(pnl));
     }
     async function ksPrice(){
-      var r=await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCEUR');
+      var r=await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT');
       if(!r.ok)throw new Error('HTTP '+r.status);
-      return parseFloat((await r.json()).price);
+      ksGoldPrice=parseFloat((await r.json()).price);return ksGoldPrice;
     }
     async function ksGuard(){
       if(!ksLive.pos)return;
+      if(!goldMarketOpen()){ksRender();return;}
       try{
         var price=await ksPrice(),p=ksLive.pos;
         if(p.dir===1){if(price<=p.stop)ksClose(p.stop,'stop');else if(price>=p.target)ksClose(p.target,'objectif');else ksRender(price);}
@@ -1916,13 +1926,14 @@
     async function ksTick(){
       ksLive.lastCheck=new Date().toLocaleTimeString('fr-FR');
       if(!ksLive.running){ksRender();return;}
+      if(!goldMarketOpen()){if(!ksLive.pos)ksLive.waiting='Marché de l\'or fermé (week-end ou pause 23h–0h Paris) : aucune entrée, reprise à la réouverture. Session de New York : 15h–17h Paris.';ksSave();ksRender();return;}
       if(ksLive.pos){ksSave();ksGuard();return;}
       try{
-        var r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=BTCEUR&interval=4h&limit=1000');
+        var r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=4h&limit=1000');
         if(!r.ok)throw new Error('HTTP '+r.status);
         var kl=await r.json();
         var cur={t:kl[kl.length-1][0],o:parseFloat(kl[kl.length-1][1])};
-        var bars=kl.slice(0,-1).map(function(c){return{t:c[0],o:parseFloat(c[1]),h:parseFloat(c[2]),l:parseFloat(c[3]),c:parseFloat(c[4])};});
+        var bars=goldBars(kl,true);
         var det=ksDetect(bars),last=bars[bars.length-1],prevB=bars[bars.length-2];
         if(det.openPos){
           ksLive.waiting='Setup déjà déclenché avant l\'activation : pas d\'entrée rétroactive, en attente du prochain setup.';
@@ -1943,17 +1954,17 @@
                   fee:cfg.fee,riskPct:cfg.riskPct,rr:cfg.rr,stopMode:cfg.stopMode,stopPct:cfg.stopPct};
                 ksLive.waiting='';
                 ksBeep(true);
-                if(typeof showToast==='function')showToast('🎯 Kasper simulation : position '+(s.dir===1?'ACHAT':'VENTE')+' ouverte à '+fmt(entry)+', stop '+fmt(stop));
+                if(typeof showToast==='function')showToast('🎯 Kasper or simulation : position '+(s.dir===1?'ACHAT':'VENTE')+' ouverte à '+fmtUSD(entry)+', stop '+fmtUSD(stop));
               }else ksLive.waiting='Setup rejeté : distance au stop invalide ou trop grande (> 20 %). En attente du prochain setup.';
             }else ksLive.waiting='Signal détecté trop tard (plus de 10 minutes après l\'ouverture de la bougie) : ignoré, en attente du prochain setup.';
           }else if(!rejection){
-            ksLive.waiting='Setup en attente : '+(s.dir===1?'ACHAT':'VENTE')+' si retour en zone OTE '+fmt(s.oteLo)+' – '+fmt(s.oteHi)+' avec bougie de rejet 4h confirmée. Prix actuel : '+fmt(last.c)+'.';
+            ksLive.waiting='Setup en attente : '+(s.dir===1?'ACHAT':'VENTE')+' si retour en zone OTE '+fmtUSD(s.oteLo)+' – '+fmtUSD(s.oteHi)+' avec bougie de rejet 4h confirmée. Prix actuel : '+fmtUSD(last.c)+'.';
           }
         }else{
           ksLive.waiting='Aucun setup Kasper en cours (tendance H4 '+(last.c>det.ema50?'haussière':'baissière')+', pas d\'impulsion/retracement valide). En attente.';
         }
       }catch(e){
-        ksLive.waiting='⚠️ Données Binance injoignables pour le moment, nouvelle tentative dans une minute.';
+        ksLive.waiting='⚠️ Données or injoignables pour le moment, nouvelle tentative dans une minute.';
       }
       ksSave();ksRender();
     }
