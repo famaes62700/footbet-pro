@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Turf - V62 Calcul Année & Bouton Vider Historique</title>
+    <title>Turf - V63 Trot Français Uniquement</title>
     
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -27,7 +27,7 @@
         <div class="max-w-3xl mx-auto flex justify-between items-center">
             <div class="flex items-center space-x-2">
                 <h1 class="text-base sm:text-lg font-black uppercase tracking-wider text-amber-400 flex items-center bg-zinc-800/80 px-3 py-1.5 rounded-xl border border-zinc-700">
-                    <i class="fa-solid fa-horse-head mr-2 text-amber-500"></i><span class="hidden sm:inline">Turf</span> <span class="text-[10px] ml-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.5 rounded font-bold">V62</span>
+                    <i class="fa-solid fa-horse-head mr-2 text-amber-500"></i><span class="hidden sm:inline">Turf</span> <span class="text-[10px] ml-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.5 rounded font-bold">V63</span>
                 </h1>
                 <input type="date" id="raceDate" class="bg-zinc-800 text-white text-[11px] sm:text-xs px-2.5 py-1.5 rounded-xl border border-zinc-700 cursor-pointer focus:outline-none focus:border-amber-500 shadow" onchange="onDateChange()">
             </div>
@@ -63,10 +63,7 @@
             <span class="text-zinc-400 font-bold ml-2"><i class="fa-solid fa-filter mr-1.5 text-amber-400"></i> Mode :</span>
             <div class="flex space-x-2">
                 <button id="btnFilterTrot" onclick="setDisciplineMode('TROT')" class="bg-amber-500 text-zinc-950 px-3 py-1.5 rounded-lg font-black transition shadow cursor-pointer">
-                    100% Trot
-                </button>
-                <button id="btnFilterAll" onclick="setDisciplineMode('ALL')" class="bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">
-                    Toutes Courses (Monde)
+                    100% Trot Français
                 </button>
             </div>
         </div>
@@ -88,7 +85,7 @@
         <div id="historyBlock" style="display: none;" class="bg-zinc-900 border border-emerald-500/40 rounded-2xl p-4 shadow-xl mb-2 space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-800 pb-2.5">
                 <h2 class="text-xs font-bold uppercase text-zinc-200 tracking-wider flex items-center">
-                    <i class="fa-solid fa-vault mr-1.5 text-emerald-400"></i> Vos Gains Cumulés (<span id="histModeLabel" class="text-amber-400 ml-1">100% Trot</span>)
+                    <i class="fa-solid fa-vault mr-1.5 text-emerald-400"></i> Vos Gains Cumulés (<span id="histModeLabel" class="text-amber-400 ml-1">100% Trot Français</span>)
                 </h2>
                 <div class="flex flex-wrap items-center gap-1.5">
                     <button id="btnSyncWeek" onclick="syncPeriodHistory('WEEK')" class="bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 px-2 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer flex items-center">
@@ -150,7 +147,7 @@
             <div class="flex flex-wrap justify-between items-center gap-2">
                 <h2 class="text-[11px] font-bold uppercase text-emerald-400 tracking-wider flex items-center">
                     <i class="fa-solid fa-sliders mr-1.5"></i> Mes Mises, Volume &amp; Plafonds
-                    <span id="settingsModeBadge" class="ml-2 text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded font-bold normal-case">100% Trot</span>
+                    <span id="settingsModeBadge" class="ml-2 text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded font-bold normal-case">100% Trot Français</span>
                 </h2>
                 <button onclick="applyStrategySettings()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black uppercase px-3 py-1 rounded-lg shadow transition cursor-pointer">
                     Recalculer
@@ -436,9 +433,9 @@
 
     <script>
         const CACHE_VERSION = "v55";
-        const STATS_VERSION = "v61";
+        const STATS_VERSION = "v62";
         
-        let currentDisciplineMode = 'TROT';
+        let currentDisciplineMode = 'TROT_FR';
 
         let STAKE_BASE = 8.0;
         let STAKE_PEPITE = 2.0;
@@ -455,7 +452,7 @@
         let statsUpdatedForRace = {};
 
         function getModeLabel() {
-            return currentDisciplineMode === 'TROT' ? '100% Trot' : 'Toutes Courses';
+            return '100% Trot Français';
         }
 
         function loadStrategySettings() {
@@ -468,7 +465,8 @@
             try {
                 let modeKey = `fabturf_${STATS_VERSION}_settings_${currentDisciplineMode}`;
                 let raw = localStorage.getItem(modeKey);
-                if (!raw && currentDisciplineMode === 'TROT') {
+                if (!raw) { raw = localStorage.getItem('fabturf_v61_settings_TROT'); }
+                if (!raw) {
                     raw = localStorage.getItem('fabturf_v60_settings')
                        || localStorage.getItem('fabturf_v59_settings')
                        || localStorage.getItem('fabturf_v58_settings');
@@ -824,18 +822,19 @@
         }
 
         function setDisciplineMode(mode) {
+            mode = 'TROT_FR';
             currentDisciplineMode = mode;
             let btnTrot = document.getElementById('btnFilterTrot');
             let btnAll = document.getElementById('btnFilterAll');
             let histLabel = document.getElementById('histModeLabel');
 
-            if (mode === 'TROT') {
+            if (mode === 'TROT_FR') {
                 btnTrot.className = "bg-amber-500 text-zinc-950 px-3 py-1.5 rounded-lg font-black transition shadow cursor-pointer";
-                btnAll.className = "bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer";
-                if (histLabel) histLabel.textContent = "100% Trot";
-                showToast("Mode 100% Trot activé");
+                if (btnAll) btnAll.className = "bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer";
+                if (histLabel) histLabel.textContent = "100% Trot Français";
+                showToast("Mode 100% Trot Français activé");
             } else {
-                btnAll.className = "bg-amber-500 text-zinc-950 px-3 py-1.5 rounded-lg font-black transition shadow cursor-pointer";
+                if (btnAll) btnAll.className = "bg-amber-500 text-zinc-950 px-3 py-1.5 rounded-lg font-black transition shadow cursor-pointer";
                 btnTrot.className = "bg-zinc-800 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg font-bold transition cursor-pointer";
                 if (histLabel) histLabel.textContent = "Toutes Courses";
                 showToast("Mode Toutes Courses activé");
@@ -989,7 +988,7 @@
                 let cancelTag = allCanceled ? " 🚫 [ANNULÉE]" : "";
                 let timeStr = (coursesList[0] && coursesList[0].heureDepart) ? ` 🕒 [${formatTime(getCourseTimeMs(coursesList[0]))}]` : "";
                 let hipName = r.hippodrome ? (r.hippodrome.libelleLong || r.hippodrome.libelleCourt || r.hippodrome.nom) : 'Hippodrome';
-                let pays = (r.hippodrome && r.hippodrome.codePays) ? ` [${r.hippodrome.codePays}]` : "";
+                let pays = ((r.pays && r.pays.code) || (r.hippodrome && r.hippodrome.codePays)) ? ` [${(r.pays && r.pays.code) || r.hippodrome.codePays}]` : "";
                 opt.textContent = `R${r.numOfficiel || (idx+1)} - ${hipName}${pays}${cancelTag}${timeStr} (${coursesList.length} courses)`;
             });
 
@@ -1022,14 +1021,18 @@
             checkStartAlarm();
         }, 10000);
 
+        function isFrenchMeeting(meeting) {
+            if (!meeting) return false;
+            let code = String((meeting.pays && meeting.pays.code) || (meeting.hippodrome && meeting.hippodrome.codePays) || '').toUpperCase().trim();
+            let label = String((meeting.pays && meeting.pays.libelle) || '').toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+            return code === 'FRA' || code === 'FR' || label === 'FRANCE';
+        }
+
         function isTargetDisciplineRace(course) {
             let d = String(course.discipline || '').toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
             let s = String(course.specialite || '').toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            if (currentDisciplineMode === 'TROT') {
-                return d.includes('TROT') || d.includes('ATTEL') || d.includes('MONTE') || 
-                       s.includes('TROT') || s.includes('ATTEL') || s.includes('MONTE');
-            }
-            return true; 
+            return d.includes('TROT') || d.includes('ATTEL') || d.includes('MONTE') ||
+                   s.includes('TROT') || s.includes('ATTEL') || s.includes('MONTE');
         }
 
         function toggleHistoryStats() {
@@ -1384,6 +1387,7 @@
                 
                 let filteredReunions = [];
                 rawReunions.forEach(r => {
+                    if (!isFrenchMeeting(r)) return;
                     let allCourses = r.courses || r.races || r.lesCourses || [];
                     let targetCourses = allCourses.filter(c => isTargetDisciplineRace(c));
                     if (targetCourses.length > 0) {
@@ -1427,7 +1431,7 @@
                             timeStr = ` 🕒 [${formatTime(r.heurereunion || r.heurePremierDepart)}]`;
                         }
                         let hipName = r.hippodrome ? (r.hippodrome.libelleLong || r.hippodrome.libelleCourt || r.hippodrome.nom) : 'Hippodrome';
-                        let pays = (r.hippodrome && r.hippodrome.codePays) ? ` [${r.hippodrome.codePays}]` : "";
+                        let pays = ((r.pays && r.pays.code) || (r.hippodrome && r.hippodrome.codePays)) ? ` [${(r.pays && r.pays.code) || r.hippodrome.codePays}]` : "";
                         opt.textContent = `R${r.numOfficiel || (idx+1)} - ${hipName}${pays}${cancelTag}${timeStr} (${coursesList.length} courses)`;
                         select.appendChild(opt);
                     });
@@ -2425,6 +2429,7 @@
                 let data = await smartFetchPMU(`${ddmmyyyy}?specialisation=INTERNET`, false, !isPastDate);
                 let rawR = data.programme?.reunions || data.reunions || data.programme?.lesReunions || [];
                 rawR.forEach(r => {
+                    if (!isFrenchMeeting(r)) return;
                     if (isMeetingCanceled(r)) return;
                     let allC = r.courses || r.races || r.lesCourses || [];
                     let targetC = allC.filter(c => isTargetDisciplineRace(c) && !isCourseCanceled(c, r));
